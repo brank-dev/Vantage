@@ -1,0 +1,61 @@
+{
+  "name": "fitness-progress-tracker",
+  "version": "1.1.11",
+  "private": true,
+  "description": "Offline fitness tracker for Android, Windows and the web",
+  "author": "Vantage",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "postinstall": "node scripts/build.cjs",
+    "build": "node scripts/build.cjs",
+    "serve": "node scripts/serve.cjs",
+    "start": "npm run build && electron .",
+    "test": "node --test tracker.test.cjs app.test.cjs",
+    "test:browser": "node --test browser.test.cjs",
+    "test:desktop": "node --test desktop.test.cjs",
+    "desktop": "npm run build && electron-builder --win --x64 && node scripts/clean-release.cjs",
+    "release:clean": "node scripts/clean-release.cjs",
+    "android:sync": "npm run build && cap sync android",
+    "android:open": "npm run android:sync && cap open android",
+    "android:apk": "npm run android:sync && cd android && gradlew.bat assembleDebug && cd .. && node scripts/copy-apk.cjs",
+    "android:bundle": "npm run android:sync && cd android && gradlew.bat bundleRelease"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "dependencies": {
+    "@capacitor/android": "7.6.11",
+    "@capacitor/core": "7.6.11",
+    "chart.js": "4.5.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "7.6.11",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "playwright": "1.58.2",
+    "rcedit": "5.0.2",
+    "sharp": "0.35.6"
+  },
+  "build": {
+    "appId": "com.fitnessprogresstracker.app",
+    "productName": "Vantage",
+    "directories": {
+      "output": "release"
+    },
+    "afterPack": "desktop/after-pack.cjs",
+    "files": [
+      "dist/**/*",
+      "desktop/main.cjs",
+      "package.json"
+    ],
+    "win": {
+      "target": ["nsis", "portable"],
+      "icon": "dist/icons/icon.ico",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}
