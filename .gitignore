@@ -4,7 +4,11 @@ build/
 vendor/
 icons/*.png
 icons/*.ico
-release/
+release/win-unpacked/
+release/*.7z
+release/builder-debug.yml
+release/builder-effective-config.yaml
+release/latest.yml
 android/.gradle/
 android/local.properties
 android/**/build/
