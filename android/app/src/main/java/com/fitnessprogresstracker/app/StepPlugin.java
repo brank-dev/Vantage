@@ -12,6 +12,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
 import java.util.Map;
+import java.util.Iterator;
 
 @CapacitorPlugin(name = "VantageSteps", permissions = {
     @Permission(strings = { "android.permission.ACTIVITY_RECOGNITION" }, alias = "activity"),
@@ -27,7 +28,50 @@ public class StepPlugin extends Plugin {
         boolean permission = Build.VERSION.SDK_INT < 29 || getPermissionState("activity") == PermissionState.GRANTED;
         call.resolve(new JSObject().put("supported", StepService.supported(getContext()))
             .put("enabled", StepService.prefs(getContext()).getBoolean("enabled", false))
-            .put("permission", permission).put("days", days));
+            .put("permission", permission).put("notifications", Build.VERSION.SDK_INT < 33 || getPermissionState("notifications") == PermissionState.GRANTED)
+            .put("days", days));
+    }
+
+    @PluginMethod public void enableNotifications(PluginCall call) {
+        if (Build.VERSION.SDK_INT >= 33 && getPermissionState("notifications") != PermissionState.GRANTED) {
+            requestPermissionForAlias("notifications", call, "notificationPermission"); return;
+        }
+        call.resolve(new JSObject().put("granted", true));
+    }
+
+    @PermissionCallback private void notificationPermission(PluginCall call) {
+        if (call != null) call.resolve(new JSObject().put("granted", getPermissionState("notifications") == PermissionState.GRANTED));
+    }
+
+    @PluginMethod public void setGoals(PluginCall call) {
+        JSObject goals = call.getObject("goals"), manual = call.getObject("manual");
+        if (goals == null) goals = new JSObject();
+        if (manual == null) manual = new JSObject();
+        android.content.SharedPreferences prefs = StepService.prefs(getContext());
+        android.content.SharedPreferences.Editor editor = prefs.edit();
+        for (String key : prefs.getAll().keySet()) if (key.startsWith("goal-") || key.startsWith("manual-")) editor.remove(key);
+        for (Iterator<String> keys = goals.keys(); keys.hasNext();) {
+            String date = keys.next(); long value = goals.optLong(date, -1);
+            if (value > 0) editor.putLong("goal-" + date, value);
+        }
+        for (Iterator<String> keys = manual.keys(); keys.hasNext();) {
+            String date = keys.next();
+            if (manual.optBoolean(date)) editor.putBoolean("manual-" + date, true);
+        }
+        editor.apply();
+        String today = StepService.today();
+        StepService.notifyIfReached(getContext(), today, prefs.getLong("day-" + today, 0), false);
+        call.resolve();
+    }
+
+    @PluginMethod public void notifyGoal(PluginCall call) {
+        String date = call.getString("date");
+        if (date == null) { call.reject("A date is required."); return; }
+        long goal = call.getInt("goal", 0);
+        if (goal > 0) StepService.prefs(getContext()).edit().putLong("goal-" + date, goal).apply();
+        if (call.getBoolean("manual", false)) StepService.prefs(getContext()).edit().putBoolean("manual-" + date, true).apply();
+        boolean notified = StepService.notifyIfReached(getContext(), date, call.getInt("steps", 0), true);
+        call.resolve(new JSObject().put("notified", notified));
     }
 
     @PluginMethod public void enable(PluginCall call) {

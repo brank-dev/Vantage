@@ -129,6 +129,8 @@ test("automatic backups persist a single native target and Android steps use a f
   assert.match(read("android/app/src/main/java/com/fitnessprogresstracker/app/StepPlugin.java"), /ACTIVITY_RECOGNITION/);
   assert.match(read("android/app/src/main/java/com/fitnessprogresstracker/app/StepService.java"), /TYPE_STEP_COUNTER/);
   assert.match(read("android/app/src/main/java/com/fitnessprogresstracker/app/StepService.java"), /startForeground/);
+  assert.match(read("android/app/src/main/java/com/fitnessprogresstracker/app/StepService.java"), /notified-.*date/);
+  assert.match(read("android/app/src/main/java/com/fitnessprogresstracker/app/StepService.java"), /notifyIfReached/);
   assert.match(read("android/app/src/main/AndroidManifest.xml"), /FOREGROUND_SERVICE_HEALTH/);
   assert.match(read("android/app/src/main/AndroidManifest.xml"), /foregroundServiceType="health"/);
   assert.match(read("desktop/main.cjs"), /fs\.renameSync\(temporary, target\)/);

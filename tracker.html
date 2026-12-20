@@ -855,9 +855,9 @@
       #overviewStrengthPanel { grid-column: span 7; }
       #overview .overview-grid { grid-column: span 9; gap: 12px; }
       #overviewDietPanel { grid-column: span 3; }
-      #strength, #nutrition, #weightNavelMeasurements, #muscleMeasurements { display: grid; gap: 14px; }
-      #strength > .workspace-nav, #nutrition > .workspace-nav { margin-bottom: 0; }
-      #strength > .panel, #nutrition > .panel, #weightNavelMeasurements > .panel, #muscleMeasurements > .panel { margin-top: 0; }
+      #strength, #nutrition, #steps, #weightNavelMeasurements, #muscleMeasurements { display: grid; gap: 14px; }
+      #strength > .workspace-nav, #nutrition > .workspace-nav, #steps > .workspace-nav { margin-bottom: 0; }
+      #strength > .panel, #nutrition > .panel, #steps > .panel, #weightNavelMeasurements > .panel, #muscleMeasurements > .panel { margin-top: 0; }
       #weightNavelMeasurements .grid > .panel, #muscleMeasurements .grid > .panel { margin-top: 0; }
       #strength[data-workspace-view="insights"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       #strength[data-workspace-view="insights"] [data-wide] { grid-column: 1 / -1; }
@@ -945,10 +945,10 @@
           justify-self: center; width: 52px; height: 52px; min-width: 0; min-height: 52px; padding: 4px 2px; font-size: 11px; }
         .mobile-nav button[aria-pressed="true"] { color: #fff; border-color: var(--accent); background: var(--red-dark); }
         .mobile-nav svg { width: 21px; height: 21px; }
-        .mobile-tracking-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;
-          position: sticky; top: var(--mobile-header-height, 64px); z-index: 100; padding: 8px 10px; background: var(--bg); border-bottom: 1px solid var(--line); }
+        .mobile-tracking-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px;
+          position: sticky; top: var(--mobile-header-height, 64px); z-index: 100; padding: 4px 10px 8px; background: var(--bg); border-bottom: 1px solid var(--line); }
         .mobile-tracking-tabs[hidden] { display: none; }
-        .mobile-tracking-tabs button { min-width: 0; padding: 8px 4px; font-size: 12px; }
+        .mobile-tracking-tabs button { min-width: 0; padding: 8px 2px; font-size: 11px; }
         .mobile-tracking-tabs button[aria-pressed="true"] { background: var(--red-dark); border-color: var(--accent); }
         .tracker-header, .tracker-tabs { display: none !important; }
         main { padding-top: 12px; }
@@ -957,10 +957,10 @@
         .workspace-nav .responsive-menu-items { display: flex !important; position: static !important; width: 100% !important;
           max-width: none !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; flex-direction: row !important; }
         .workspace-nav .responsive-menu-items > button { flex: 1; min-width: 0; white-space: normal; text-align: center; }
-        #strength > .workspace-nav, #nutrition > .workspace-nav { position: sticky; top: calc(var(--mobile-header-height, 64px) + var(--mobile-tracking-height, 52px)); z-index: 90; }
-        #measurementTabs { position: sticky; top: calc(var(--mobile-header-height, 64px) + var(--mobile-tracking-height, 52px)); z-index: 95;
+        #strength > .workspace-nav, #nutrition > .workspace-nav, #steps > .workspace-nav { position: sticky; top: calc(var(--mobile-tracker-header-offset, 64px) + var(--mobile-tracker-tracking-offset, 52px) + 4px); z-index: 90; }
+        #measurementTabs { position: sticky; top: calc(var(--mobile-tracker-header-offset, 64px) + var(--mobile-tracker-tracking-offset, 52px)); z-index: 95;
           background: var(--bg); margin: 0 0 8px; padding: 8px 0; }
-        #body > .workspace-nav { position: sticky; top: calc(var(--mobile-header-height, 64px) + var(--mobile-tracking-height, 52px) + var(--mobile-measurement-height, 54px)); z-index: 90; }
+        #body > .workspace-nav { position: sticky; top: calc(var(--mobile-tracker-header-offset, 64px) + var(--mobile-tracker-tracking-offset, 52px) + var(--mobile-measurement-height, 54px) + 4px); z-index: 90; }
         #measurementTabs .responsive-menu-toggle { display: none !important; }
         #measurementTabs .responsive-menu-items { display: flex !important; position: static !important; width: 100% !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; }
         #measurementTabs .responsive-menu-items > button { flex: 1; min-width: 0; text-align: center; font-weight: 400; }
@@ -1029,7 +1029,8 @@
     <nav class="mobile-tracking-tabs" id="mobileTrackingTabs" aria-label="Tracking sections" hidden>
       <button type="button" data-mobile-track="strength" aria-pressed="true">Training</button>
       <button type="button" data-mobile-track="body" aria-pressed="false">Measurements</button>
-      <button type="button" data-mobile-track="nutrition" aria-pressed="false">Nutrition &amp; Steps</button>
+      <button type="button" data-mobile-track="nutrition" aria-pressed="false">Nutrition</button>
+      <button type="button" data-mobile-track="steps" aria-pressed="false">Steps</button>
     </nav>
     <nav class="mobile-nav" id="mobileNav" aria-label="Mobile navigation">
       <button type="button" data-mobile-page="home" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/></svg><span>Home</span></button>
@@ -1048,6 +1049,7 @@
             <button type="button" data-jump-tab="strength" data-jump-group="loggers">Log Workout</button>
             <button type="button" data-jump-tab="body" data-jump-group="loggers">Log Measurements</button>
             <button type="button" data-jump-tab="nutrition" data-jump-group="loggers">Log Nutrition</button>
+            <button type="button" data-jump-tab="steps" data-jump-group="loggers">Log Steps</button>
           </div>
         </div>
       </header>
@@ -1055,7 +1057,8 @@
         <button class="active" data-tab="overview" aria-pressed="true">Overview</button
         ><button data-tab="strength" aria-pressed="false">Strength Training</button
         ><button data-tab="body" aria-pressed="false">Measurements</button
-        ><button data-tab="nutrition" aria-pressed="false">Nutrition &amp; Steps</button
+        ><button data-tab="nutrition" aria-pressed="false">Nutrition</button
+        ><button data-tab="steps" aria-pressed="false">Steps</button
         ><button data-tab="milestones" aria-pressed="false">Journey</button>
       </div>
       <section id="overview">
@@ -1476,12 +1479,11 @@
           <button type="button" data-workspace="nutrition" data-view="history" aria-pressed="false">History</button>
         </nav>
         <div class="panel" data-workspace-group="nutrition" data-group="loggers">
-          <h2>Daily Nutrition &amp; Steps</h2>
-          <p class="note">Log steps and follow the meal plan assigned to the diet phase for that date. Exclude any meal you swapped for something with unknown nutrition; the remaining meals still count. Android can track steps automatically from Settings; manual steps take priority. Select a date to load and overwrite its saved entry.</p>
+          <h2>Daily Nutrition</h2>
+          <p class="note">Follow the meal plan assigned to the diet phase for that date. Exclude any meal you swapped for something with unknown nutrition; the remaining meals still count. Select a date to load and overwrite its saved nutrition entry.</p>
           <form id="nutritionDayForm">
             <div class="controls">
               <label>Date <input id="nutritionDayDate" type="date" required /></label>
-              <label>Steps <input id="nutritionDaySteps" type="number" min="0" step="1" /></label>
             </div>
             <div class="controls nutrition-actions">
               <label>Nutrition <select id="nutritionDayMode"><option value="plan">Follow Meal Plan</option><option value="manual">Enter Totals Manually</option></select></label>
@@ -1508,27 +1510,13 @@
           <p class="nutrition-summary" id="nutritionSummary"></p>
         </div>
         <div class="panel workspace-history" data-workspace-group="nutrition" data-group="history">
-          <h2>Nutrition &amp; Steps History</h2>
-          <div class="scroll history-scroll nutrition-history" tabindex="0" role="region" aria-label="Daily nutrition and steps history">
+          <h2>Nutrition History</h2>
+          <div class="scroll history-scroll nutrition-history" tabindex="0" role="region" aria-label="Daily nutrition history">
             <table>
-              <thead><tr><th>Date</th><th>Steps</th><th>Calories</th><th>Protein</th><th>Carbs</th><th>Fat</th><th>Fibre</th><th>Source / Note</th></tr></thead>
+              <thead><tr><th>Date</th><th>Calories</th><th>Protein</th><th>Carbs</th><th>Fat</th><th>Fibre</th><th>Source / Note</th></tr></thead>
               <tbody id="nutritionHistory"></tbody>
             </table>
           </div>
-        </div>
-        <div class="panel" data-workspace-group="nutrition" data-group="insights">
-          <h2>Steps</h2>
-          <p class="note">See your recorded daily steps, their 7-day average and progress toward the goals in your meal plans. Missing days are not counted as zero.</p>
-          <div class="controls"><label>Lookback <select id="stepsWindow"><option value="7">7 Days</option><option value="30">30 Days</option><option value="phase">Current Phase</option><option value="all">All Time</option></select></label></div>
-          <div class="steps-stats">
-            <div><span>Average per logged day</span><strong id="stepsAverage">—</strong></div>
-            <div><span>Total steps</span><strong id="stepsTotal">—</strong></div>
-            <div><span>Highest day</span><strong id="stepsHighest">—</strong></div>
-            <div><span>Days logged</span><strong id="stepsLogged">—</strong></div>
-            <div><span>Goals reached</span><strong id="stepsGoals">—</strong></div>
-          </div>
-          <p class="note" id="stepsStatus" role="status"></p>
-          <div class="chart" id="stepsChartContainer" hidden><canvas id="stepsChart" role="img" aria-label="Daily steps, 7-day average and step goals"></canvas></div>
         </div>
         <div class="panel" data-workspace-group="nutrition" data-group="insights">
           <h2>Estimated Maintenance Calories</h2>
@@ -1544,6 +1532,47 @@
             <div class="maintenance-stat"><span>Daily Step Target</span><strong id="maintenanceSteps">—</strong></div>
           </div>
           <p class="note">Current Phase uses dates from the phase start through today. It needs at least 7 complete calorie-log days and weight readings spanning 7 days; the 7-day option needs 3 complete days and readings spanning 2 days. Partial calorie days are excluded. Weight trend uses the first and last 7-day averages when available (3-day averages for short windows); otherwise it uses the earliest and latest readings. The estimate adjusts average intake by 500 kcal per lb of weekly weight change. Activity filters use days with recorded steps.</p>
+        </div>
+      </section>
+      <section id="steps" class="hidden">
+        <nav class="workspace-nav" data-workspace-nav="steps" aria-label="Steps views" data-responsive-menu data-menu-title="Steps Views" data-menu-label="Steps">
+          <button type="button" data-workspace="steps" data-view="loggers" aria-pressed="true"><span class="desktop-label">Loggers</span><span class="mobile-label">Logger</span></button>
+          <button type="button" data-workspace="steps" data-view="insights" aria-pressed="false">Graphs &amp; Stats</button>
+          <button type="button" data-workspace="steps" data-view="history" aria-pressed="false">History</button>
+        </nav>
+        <div class="panel" data-workspace-group="steps" data-group="loggers">
+          <h2>Daily Steps</h2>
+          <p class="note">Enter steps for a date or enable automatic tracking in Android Settings. Manual entries take priority over automatic counts.</p>
+          <form id="stepsDayForm" class="form">
+            <label>Date <input id="stepsDayDate" type="date" required /></label>
+            <label>Steps <input id="nutritionDaySteps" type="number" min="0" step="1" /></label>
+            <label>Note <input id="stepsDayNote" maxlength="500" /></label>
+            <button type="submit" class="primary">Save Steps</button>
+          </form>
+          <p class="note" id="stepsDayStatus" role="status"></p>
+        </div>
+        <div class="panel" data-workspace-group="steps" data-group="insights">
+          <h2>Steps</h2>
+          <p class="note">See your recorded daily steps, their 7-day average and progress toward the goals in your meal plans. Missing days are not counted as zero.</p>
+          <div class="controls"><label>Lookback <select id="stepsWindow"><option value="7">7 Days</option><option value="30">30 Days</option><option value="phase">Current Phase</option><option value="all">All Time</option></select></label></div>
+          <div class="steps-stats">
+            <div><span>Average per logged day</span><strong id="stepsAverage">—</strong></div>
+            <div><span>Total steps</span><strong id="stepsTotal">—</strong></div>
+            <div><span>Highest day</span><strong id="stepsHighest">—</strong></div>
+            <div><span>Days logged</span><strong id="stepsLogged">—</strong></div>
+            <div><span>Goals reached</span><strong id="stepsGoals">—</strong></div>
+          </div>
+          <p class="note" id="stepsStatus" role="status"></p>
+          <div class="chart" id="stepsChartContainer" hidden><canvas id="stepsChart" role="img" aria-label="Daily steps, 7-day average and step goals"></canvas></div>
+        </div>
+        <div class="panel workspace-history" data-workspace-group="steps" data-group="history">
+          <h2>Steps History</h2>
+          <div class="scroll history-scroll" tabindex="0" role="region" aria-label="Daily steps history">
+            <table>
+              <thead><tr><th>Date</th><th>Steps</th><th>Source / Note</th></tr></thead>
+              <tbody id="stepsHistory"></tbody>
+            </table>
+          </div>
         </div>
       </section>
       <section id="milestones" class="hidden">
@@ -1591,7 +1620,7 @@
             </div>
             <label class="nutrition-wide">Plan Name <input id="nutritionPlanName" maxlength="100" placeholder="e.g. My Meal Plan" /></label>
             <label>Plan Schedule <select id="nutritionPlanSchedule"><option value="scheduled">Days already decided</option><option value="choose">Choose a plan each day</option></select></label>
-            <p class="note">With “Choose a plan each day”, select from your saved plans in Nutrition &amp; Steps when you log a day. Existing plans keep their scheduled days unless you change this setting.</p>
+            <p class="note">With “Choose a plan each day”, select from your saved plans in Nutrition when you log a day. Existing plans keep their scheduled days unless you change this setting.</p>
             <div class="controls nutrition-actions">
               <label>Plan Day <select id="nutritionPlanDay"></select></label>
               <label>Copy To <select id="nutritionCopyTarget"></select></label>
@@ -1643,6 +1672,8 @@
           <p class="note" id="autoBackupStatus" role="status"></p>
           <div class="controls"><button type="button" id="autoStepsToggle" hidden>Enable Automatic Steps</button></div>
           <p class="note" id="autoStepsStatus" role="status">Automatic steps are available in the Android app. Windows and web browsers do not provide a standard step sensor; enter steps manually.</p>
+          <div class="controls"><button type="button" id="stepGoalNotifications" hidden>Enable Step Goal Notifications</button></div>
+          <p class="note" id="stepGoalNotificationStatus" role="status"></p>
           <p class="note">Appearance settings are saved on this device and included in your Vantage backup.</p>
           <form id="settingsForm" class="customization-form">
             <label class="scale-setting">Display Scale <input id="settingsScale" type="range" min="70" max="100" step="5" value="100" /><output id="settingsScaleValue" for="settingsScale">100%</output></label>
@@ -2720,14 +2751,17 @@
         const header = document.querySelector(".mobile-header");
         const tracking = document.getElementById("mobileTrackingTabs");
         const measurements = document.getElementById("measurementTabs");
+        const scale = Number.parseFloat(getComputedStyle(trackerPage).zoom) || 1;
         document.documentElement.style.setProperty("--mobile-header-height", `${header.offsetHeight}px`);
         document.documentElement.style.setProperty("--mobile-tracking-height", `${tracking.hidden ? 0 : tracking.offsetHeight}px`);
         document.documentElement.style.setProperty("--mobile-measurement-height", `${measurements.getClientRects().length ? measurements.offsetHeight : 0}px`);
+        document.documentElement.style.setProperty("--mobile-tracker-header-offset", `${header.offsetHeight / scale}px`);
+        document.documentElement.style.setProperty("--mobile-tracker-tracking-offset", `${tracking.hidden ? 0 : tracking.offsetHeight / scale}px`);
       }
       function syncMobileNavigation() {
         const active = document.querySelector("[data-tab].active")?.dataset.tab || "overview";
         const page = trackerPage.dataset.page || "tracker";
-        const tracking = page === "tracker" && ["strength", "body", "nutrition"].includes(active);
+        const tracking = page === "tracker" && ["strength", "body", "nutrition", "steps"].includes(active);
         if (tracking) mobileTrackingTab = active;
         const selected = page === "settings" ? "" : page === "routine" || page === "routine-editor" ? "routine" :
           page === "meals" || page === "meal-editor" ? "meals" : tracking ? "tracking" :
@@ -2752,7 +2786,7 @@
       function resizeEmbeddedPage(frame) {
         const doc = frame.contentDocument;
         if (frame.hidden || !doc?.body) return;
-        const height = Math.max(doc.body.scrollHeight, doc.body.offsetHeight);
+        const height = Math.ceil(doc.body.getBoundingClientRect().height);
         if (height && frame.style.height !== `${height}px`) frame.style.height = `${height}px`;
       }
       function watchEmbeddedPage(frame) {
@@ -2908,7 +2942,7 @@
         showMealPlans.setAttribute("aria-pressed", String(page === "meals" || page === "meal-editor"));
         showSettings.setAttribute("aria-pressed", String(page === "settings"));
         if (page === "settings" || page === "routine-editor" || page === "meal-editor") {
-          ["overview", "strength", "body", "nutrition", "milestones"].forEach((id) => $(id).classList.add("hidden"));
+          ["overview", "strength", "body", "nutrition", "steps", "milestones"].forEach((id) => $(id).classList.add("hidden"));
           if (page === "settings" && typeof renderSettings === "function") renderSettings();
           if (page === "routine-editor" && typeof renderRoutineSettings === "function") renderRoutineSettings();
           if (page === "meal-editor" && typeof renderNutrition === "function") renderNutrition();
@@ -3200,12 +3234,17 @@
       function applyScale(value = 100) {
         const scale = Number.isFinite(value) && value >= 70 && value <= 100 ? value : 100;
         document.documentElement.style.zoom = "1";
-        for (const element of [$("trackerPage"), routinePage, mealPlansPage]) element.style.zoom = String(scale / 100);
+        $("trackerPage").style.zoom = String(scale / 100);
+        for (const frame of [routinePage, mealPlansPage]) {
+          frame.style.zoom = "1";
+          if (frame.contentDocument?.documentElement) frame.contentDocument.documentElement.style.zoom = String(scale / 100);
+        }
         document.documentElement.dataset.uiScale = String(scale);
         if ($("settingsScale")) $("settingsScale").value = String(scale);
         if ($("settingsScaleValue")) $("settingsScaleValue").textContent = `${scale}%`;
         requestAnimationFrame(updateMobileOffsets);
         requestAnimationFrame(fitCharts);
+        requestAnimationFrame(() => { resizeEmbeddedPage(routinePage); resizeEmbeddedPage(mealPlansPage); });
       }
       function downloadBackup(blob, filename) {
         const url = URL.createObjectURL(blob);
@@ -3219,6 +3258,7 @@
       }
       const autoBackupName = "vantage-backup.json";
       let autoBackupTarget = null, autoBackupTimer = null, autoBackupBusy = false, autoBackupPending = false;
+      let stepGoalsTimer = null;
       function backupContent() {
         return JSON.stringify({ ...data, type: "vantage-backup", version: 2, routineSettings: routineSettings(), settings: { ...data.settings } }, null, 2);
       }
@@ -3437,6 +3477,7 @@
       }
       function renderSettings() {
         renderAutomaticBackup();
+        renderStepGoalNotifications();
         const list = $("settingsChartColors");
         list.replaceChildren();
         chartGroups.forEach(([title, keys]) => {
@@ -3707,6 +3748,7 @@
       const save = () => {
         localStorage.setItem(KEY, JSON.stringify(data));
         scheduleAutomaticBackup();
+        scheduleStepGoals();
       };
       function migrateExerciseNames(target) {
         const names = new Map([
@@ -3956,7 +3998,7 @@
       function milestoneId() {
         return `custom-${globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`}`;
       }
-      const workspaceViews = { strength: "loggers", body: "loggers", nutrition: "loggers", milestones: "training" };
+      const workspaceViews = { strength: "loggers", body: "loggers", nutrition: "loggers", steps: "loggers", milestones: "training" };
       function setWorkspaceView(workspace, view) {
         if (!workspaceViews[workspace] || !view) return;
         workspaceViews[workspace] = view;
@@ -3974,7 +4016,7 @@
         document.querySelectorAll(`[data-workspace-group="${workspace}"]`).forEach((item) => {
           item.hidden = !item.dataset.group.split(" ").includes(view);
         });
-        if (workspace === "nutrition" && view === "insights" && typeof renderSteps === "function") renderSteps();
+        if (workspace === "steps" && view === "insights" && typeof renderSteps === "function") renderSteps();
         setTimeout(fitCharts, 0);
       }
       function jumpToWorkspace(workspace, view) {
@@ -4040,6 +4082,7 @@
             (row.planName == null || typeof row.planName === "string") &&
             (row.planDay == null || nutritionDays.includes(row.planDay)) &&
             (row.stepsSource == null || ["automatic", "manual"].includes(row.stepsSource)) &&
+            (row.stepsNote == null || typeof row.stepsNote === "string") &&
             (row.meals == null || (Array.isArray(row.meals) && row.meals.every(nutritionMealValid))) &&
             (row.excluded == null || (Array.isArray(row.excluded) && row.excluded.every((meal) =>
               meal && typeof meal.id === "string" && typeof meal.name === "string")))) &&
@@ -4219,6 +4262,24 @@
         if (row.steps == null && !nutritionHasTotals(row.totals) && !row.note && !row.excluded?.length)
           throw Error("Enter steps, nutrition totals, or a note to save this day.");
         return row;
+      }
+      function nutritionRecord(row) {
+        const nutrition = nutritionHasTotals(row.totals) || !!row.planId || !!row.meals?.length || !!row.excluded?.length;
+        return nutrition || (!!row.note && row.steps == null);
+      }
+      function saveStepsRecord(date, steps, note) {
+        if (!parseMilestoneDate(date) || date > today()) throw Error("Choose a valid date through today.");
+        if (!nutritionValue(steps, true)) throw Error("Enter a non-negative whole number of steps.");
+        const existing = data.nutrition.daily.find((row) => row.date === date);
+        if (steps == null && existing?.steps == null && !existing?.stepsNote) throw Error("Enter steps to save this date.");
+        const row = { ...(existing || { date, mode: "manual" }), stepsSource: "manual" };
+        if (steps == null) delete row.steps; else row.steps = steps;
+        if (note.trim()) row.stepsNote = note.trim(); else delete row.stepsNote;
+        if (row.steps == null && !row.stepsNote && !nutritionRecord(row) && existing?.stepsSource !== "automatic") {
+          data.nutrition.daily = data.nutrition.daily.filter((item) => item.date !== date);
+          return;
+        }
+        data.nutrition.daily = [...data.nutrition.daily.filter((item) => item.date !== date), row];
       }
       function nutritionSummary(rows, todayKey) {
         const start = parseMilestoneDate(todayKey);
@@ -5989,8 +6050,7 @@
         nutritionUseSavedMeals = !!row?.meals;
         nutritionExcluded = row?.excluded ? structuredClone(row.excluded) : [];
         $("nutritionDayDate").value = date;
-        $("nutritionDaySteps").value = row?.steps ?? "";
-        $("nutritionDayMode").value = row?.mode || "plan";
+        $("nutritionDayMode").value = nutritionRecord(row || {}) ? row.mode || "plan" : "plan";
         $("nutritionDayPlan").value = row?.planId || "";
         if (row?.planId && ![...$("nutritionDayPlan").options].some((option) => option.value === row.planId)) {
           nutritionOption($("nutritionDayPlan"), row.planId, row.planName || "Saved Plan");
@@ -6005,14 +6065,14 @@
         nutritionDayLoaded = true;
       }
       function nutritionHistory() {
-        const rows = [...data.nutrition.daily].sort((a, b) => b.date.localeCompare(a.date));
+        const rows = [...data.nutrition.daily].filter(nutritionRecord).sort((a, b) => b.date.localeCompare(a.date));
         const list = $("nutritionHistory");
         list.replaceChildren();
         rows.forEach((row) => {
           const tr = document.createElement("tr");
-          const values = [dateLabel(row.date), nutritionFormat(row.steps, "steps"),
+          const values = [dateLabel(row.date),
             ...nutritionMetrics.map((key) => nutritionFormat(row.totals?.[key], key)),
-            [row.stepsSource === "automatic" ? "Automatic steps" : row.mode === "plan" ? row.planName || "Steps / note only" : "Manual totals",
+            [row.mode === "plan" ? row.planName || "Meal plan" : "Manual totals",
               row.excluded?.length ? `Excluded: ${row.excluded.map((meal) => meal.name).join(", ")} (partial day)` : "",
               row.note].filter(Boolean).join("\n")];
           values.forEach((value) => {
@@ -6023,7 +6083,24 @@
           list.append(tr);
         });
         const summary = nutritionSummary(rows, milestoneToday().toISOString().slice(0, 10));
-        $("nutritionSummary").textContent = `Last 7 days: ${summary.days} day${summary.days === 1 ? "" : "s"} logged · Average steps: ${nutritionFormat(summary.steps, "steps")} · Average calories: ${nutritionFormat(summary.calories, "calories")}. Averages use only days with that value; calorie averages exclude partial days.`;
+        $("nutritionSummary").textContent = `Last 7 days: ${summary.days} day${summary.days === 1 ? "" : "s"} logged · Average calories: ${nutritionFormat(summary.calories, "calories")}. Calorie averages exclude partial days.`;
+      }
+      function renderStepsHistory() {
+        const list = $("stepsHistory");
+        list.replaceChildren();
+        data.nutrition.daily.filter((row) => row.steps != null).sort((a, b) => b.date.localeCompare(a.date)).forEach((row) => {
+          const tr = document.createElement("tr");
+          const source = row.stepsSource === "automatic" ? "Automatic" : "Manual";
+          [dateLabel(row.date), nutritionFormat(row.steps, "steps"), [source, row.stepsNote || (!nutritionRecord(row) ? row.note : "")].filter(Boolean).join(" · ")]
+            .forEach((value) => { const td = document.createElement("td"); td.textContent = value; tr.append(td); });
+          list.append(tr);
+        });
+      }
+      function loadStepsDay(date) {
+        const row = data.nutrition.daily.find((item) => item.date === date);
+        $("stepsDayDate").value = date;
+        $("nutritionDaySteps").value = row?.steps ?? "";
+        $("stepsDayNote").value = row?.stepsNote || (!nutritionRecord(row || {}) ? row?.note || "" : "");
       }
       function stepStats(rows, todayKey, days) {
         const end = parseMilestoneDate(todayKey);
@@ -6072,7 +6149,7 @@
         $("stepsGoals").textContent = stats.goals ? `${stats.reached} / ${stats.goals}` : "—";
         $("stepsStatus").textContent = !stats.available ? "No active diet phase. Set phase dates in Meal Plans to use Current Phase." :
           stats.logged ? "Goals are counted only on logged days with an assigned step target." :
-          "No steps logged in this period. Add steps in Daily Nutrition & Steps to see your trends.";
+          "No steps logged in this period. Add steps in the Steps logger to see your trends.";
         $("stepsChartContainer").hidden = !stats.logged;
         if (!stats.logged) {
           if (charts.stepsChart) { charts.stepsChart.destroy(); delete charts.stepsChart; }
@@ -6143,11 +6220,84 @@
         nutritionHistory();
         renderMaintenanceCalories();
         renderSteps();
+        renderStepsHistory();
       }
       function nativeStepsPlugin() {
         return window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins?.VantageSteps : null;
       }
       let automaticStepsEnabled = false;
+      function dailyStepGoal(date) {
+        const row = data.nutrition.daily.find((item) => item.date === date);
+        const plan = row?.planId ? nutritionPlanById(row.planId) : nutritionAssignedPlan(date);
+        const goal = nutritionPlanDay(plan, row?.planId && row.planDay ? row.planDay : nutritionDayForDate(date))?.steps;
+        return Number.isInteger(goal) && goal > 0 ? goal : null;
+      }
+      async function renderStepGoalNotifications() {
+        const plugin = nativeStepsPlugin();
+        let permission = typeof Notification === "function" ? Notification.permission : "unsupported";
+        if (plugin?.status) {
+          try { permission = (await plugin.status()).notifications ? "granted" : "default"; }
+          catch (error) { console.warn("Could not check step notification permission.", error); }
+        }
+        const button = $("stepGoalNotifications"), status = $("stepGoalNotificationStatus");
+        button.hidden = permission === "unsupported";
+        button.disabled = permission === "granted" || permission === "denied";
+        button.textContent = permission === "granted" ? "Step Goal Notifications Enabled" : "Enable Step Goal Notifications";
+        status.textContent = permission === "unsupported" ? "This browser does not support step-goal notifications." :
+          permission === "denied" ? "Step-goal notifications are blocked. Enable notifications in your browser or device settings." :
+            permission === "granted" ? "Vantage will notify you once per day when you reach the step goal in your assigned meal plan." :
+              "Enable notifications to be alerted once per day when you reach the step goal in your assigned meal plan.";
+      }
+      async function enableStepGoalNotifications() {
+        try {
+          const plugin = nativeStepsPlugin();
+          if (plugin?.enableNotifications) await plugin.enableNotifications();
+          else if (typeof Notification === "function") await Notification.requestPermission();
+          await renderStepGoalNotifications();
+          await checkCurrentStepGoal();
+        } catch (error) {
+          console.error("Could not enable step-goal notifications.", error);
+          $("stepGoalNotificationStatus").textContent = "Could not enable step-goal notifications: " + (error.message || String(error));
+        }
+      }
+      async function notifyStepGoal(date, steps, goal, manual = false) {
+        if (date !== today() || steps == null || goal == null || steps < goal) return;
+        const plugin = nativeStepsPlugin();
+        if (plugin?.notifyGoal) {
+          await plugin.notifyGoal({ date, steps, goal, manual });
+          return;
+        }
+        if (typeof Notification !== "function" || Notification.permission !== "granted") return;
+        const key = "vantage-step-goal-notified";
+        if (localStorage.getItem(key) === date) return;
+        new Notification("Daily step goal reached!", { body: `${nutritionFormat(steps, "steps")} steps — goal: ${nutritionFormat(goal, "steps")}`, tag: `vantage-step-goal-${date}` });
+        localStorage.setItem(key, date);
+      }
+      async function checkCurrentStepGoal() {
+        const date = today(), row = data.nutrition.daily.find((item) => item.date === date);
+        if (row?.steps != null) await notifyStepGoal(date, row.steps, dailyStepGoal(date));
+      }
+      async function syncStepGoals() {
+        const plugin = nativeStepsPlugin();
+        if (!plugin?.setGoals) return;
+        const goals = {}, manual = {};
+        const start = parseMilestoneDate(today());
+        for (let index = 0; index < 366; index++) {
+          const date = new Date(start); date.setUTCDate(date.getUTCDate() + index);
+          const key = date.toISOString().slice(0, 10), goal = dailyStepGoal(key);
+          if (goal) goals[key] = goal;
+          const row = data.nutrition.daily.find((item) => item.date === key);
+          if (row?.stepsSource === "manual" || (row?.steps != null && row?.stepsSource !== "automatic")) manual[key] = true;
+        }
+        await plugin.setGoals({ goals, manual });
+      }
+      function scheduleStepGoals() {
+        if (stepGoalsTimer) clearTimeout(stepGoalsTimer);
+        stepGoalsTimer = setTimeout(() => {
+          stepGoalsTimer = null;
+          syncStepGoals().then(checkCurrentStepGoal).catch((error) => console.warn("Could not sync step-goal notifications.", error));
+        }, 200);
+      }
       function mergeAutomaticSteps(days) {
         if (!days || typeof days !== "object") return false;
         let changed = false;
@@ -6175,14 +6325,15 @@
           !status.enabled ? "Track steps from your phone while Vantage runs in the background. Counts start when you enable this feature." :
             !status.permission ? "Step tracking needs Physical activity permission. Re-enable it in Settings." :
               "Automatic steps are on. Manually saved steps take priority; Android may pause tracking if the app is force-stopped or battery restrictions apply.";
-        const previous = data.nutrition.daily.find((row) => row.date === $("nutritionDayDate").value);
+        const previous = data.nutrition.daily.find((row) => row.date === $("stepsDayDate").value);
         if (mergeAutomaticSteps(status.days)) {
           save();
-          const current = data.nutrition.daily.find((row) => row.date === $("nutritionDayDate").value);
+          const current = data.nutrition.daily.find((row) => row.date === $("stepsDayDate").value);
           if (current?.stepsSource === "automatic" && document.activeElement !== $("nutritionDaySteps") &&
               (!$("nutritionDaySteps").value || $("nutritionDaySteps").value === String(previous?.steps ?? "")))
             $("nutritionDaySteps").value = current.steps;
-          nutritionHistory(); renderSteps(); renderOverview();
+          nutritionHistory(); renderSteps(); renderStepsHistory(); renderOverview();
+          checkCurrentStepGoal().catch((error) => console.warn("Could not send step-goal notification.", error));
         }
       }
       async function toggleAutomaticSteps() {
@@ -7584,6 +7735,7 @@
       limitHistoryHeight("bodyRows");
       limitHistoryHeight("muscleRows");
       limitHistoryHeight("nutritionHistory");
+      limitHistoryHeight("stepsHistory");
       limitVisibleItems($("plateauExercises"), 10);
       limitVisibleItems($("overviewPlateauList"), 10);
       $("day").onchange = loadSession;
@@ -7611,7 +7763,7 @@
         $("personalRecordsPanel").scrollIntoView({ block: "start" });
       };
       $("viewSteps").onclick = () => {
-        jumpToWorkspace("nutrition", "insights");
+        jumpToWorkspace("steps", "insights");
         $("stepsWindow").scrollIntoView({ block: "start" });
       };
       document.querySelectorAll("[data-workspace]").forEach((button) => {
@@ -7780,7 +7932,6 @@
         nutritionDayOptions();
         $("nutritionDayPlan").value = "";
         $("nutritionDayMode").value = "plan";
-        $("nutritionDaySteps").value = "";
         $("nutritionDayNote").value = "";
         $("nutritionDayPlanDay").value = nutritionDayForDate(today());
         nutritionPlanRefreshed = true;
@@ -7797,7 +7948,6 @@
           $("nutritionDayStatus").textContent = "Choose a valid date through today.";
           return;
         }
-        const steps = nutritionNumber($("nutritionDaySteps").value);
         const totals = {};
         document.querySelectorAll("[data-nutrition-day]").forEach((input) => {
           const value = nutritionNumber(input.value);
@@ -7816,19 +7966,19 @@
             !existing.planId) plan = null;
         let row;
         try {
-          if (!nutritionValue(steps, true) || !nutritionTotalsValid(totals))
-            throw Error("Enter non-negative totals and whole-number steps.");
+          if (!nutritionTotalsValid(totals))
+            throw Error("Enter non-negative nutrition totals.");
           if (mode === "plan" && existing?.planId && (selected === existing.planId || (!selected && nutritionAssignedPlan(date)?.id === existing.planId)) &&
               existing.planDay === day && !nutritionPlanRefreshed) {
             row = { ...existing };
-            if (steps == null) { delete row.steps; if (existing.stepsSource === "automatic") row.stepsSource = "manual"; }
-            else { row.steps = steps; row.stepsSource = "manual"; }
             if ($("nutritionDayNote").value.trim()) row.note = $("nutritionDayNote").value.trim(); else delete row.note;
           }
-          else if (steps == null && existing?.stepsSource === "automatic" && !nutritionHasTotals(totals) &&
-              !$("nutritionDayNote").value.trim() && !nutritionExcluded.length)
-            row = { date, mode, stepsSource: "manual" };
-          else row = nutritionSnapshot(date, steps, mode, plan, day, totals, $("nutritionDayNote").value, nutritionExcluded);
+          else {
+            row = nutritionSnapshot(date, null, mode, plan, day, totals, $("nutritionDayNote").value, nutritionExcluded);
+            if (existing?.steps != null) row.steps = existing.steps;
+            if (existing?.stepsSource) row.stepsSource = existing.stepsSource;
+            if (existing?.stepsNote) row.stepsNote = existing.stepsNote;
+          }
         } catch (error) {
           $("nutritionDayStatus").textContent = error.message;
           return;
@@ -7844,6 +7994,25 @@
         nutritionLoadDay(date);
         renderNutrition();
         $("nutritionDayStatus").textContent = "Day saved.";
+      });
+      $("stepsDayDate").value = today();
+      $("stepsDayDate").onchange = () => {
+        if (parseMilestoneDate($("stepsDayDate").value)) loadStepsDay($("stepsDayDate").value);
+      };
+      $("stepsDayForm").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const previous = data.nutrition.daily;
+        try {
+          saveStepsRecord($("stepsDayDate").value, nutritionNumber($("nutritionDaySteps").value), $("stepsDayNote").value);
+          save();
+          renderStepsHistory(); renderSteps(); renderOverview();
+          notifyStepGoal($("stepsDayDate").value, nutritionNumber($("nutritionDaySteps").value), dailyStepGoal($("stepsDayDate").value), true)
+            .catch((error) => console.warn("Could not send step-goal notification.", error));
+          $("stepsDayStatus").textContent = "Steps saved.";
+        } catch (error) {
+          data.nutrition.daily = previous;
+          $("stepsDayStatus").textContent = error.message;
+        }
       });
       $("cancelOneRepMaxEdit").onclick = () => {
         editingOneRepMax = null;
@@ -8025,6 +8194,7 @@
             $("strength").classList.toggle("hidden", b.dataset.tab !== "strength");
             $("body").classList.toggle("hidden", b.dataset.tab !== "body");
             $("nutrition").classList.toggle("hidden", b.dataset.tab !== "nutrition");
+            $("steps").classList.toggle("hidden", b.dataset.tab !== "steps");
             $("milestones").classList.toggle("hidden", b.dataset.tab !== "milestones");
             $("settings").classList.toggle("hidden", b.dataset.tab !== "settings");
             $("routineEditor").classList.add("hidden");
@@ -8035,6 +8205,7 @@
             }
             if (b.dataset.tab === "body") renderStats();
             if (b.dataset.tab === "nutrition") renderNutrition();
+            if (b.dataset.tab === "steps") { loadStepsDay($("stepsDayDate").value || today()); renderSteps(); renderStepsHistory(); }
             if (b.dataset.tab === "milestones") renderMilestones();
             if (b.dataset.tab === "settings") renderSettings();
             if (b.dataset.tab === "overview") renderOverview();
@@ -8049,6 +8220,7 @@
       $("autoBackupChoose").onclick = chooseAutomaticBackup;
       $("autoBackupDisable").onclick = disableAutomaticBackup;
       $("autoStepsToggle").onclick = toggleAutomaticSteps;
+      $("stepGoalNotifications").onclick = enableStepGoalNotifications;
       $("closeRoutineEditor").onclick = () => switchPage("routine");
       $("settingsForm").addEventListener("submit", (event) => {
         event.preventDefault();
@@ -8422,6 +8594,8 @@
         console.error("Could not load automatic steps.", error);
         $("autoStepsStatus").textContent = "Could not load automatic steps: " + (error.message || String(error));
       });
+      syncStepGoals().catch((error) => console.warn("Could not sync step-goal notifications.", error));
+      renderStepGoalNotifications();
       Object.entries(workspaceViews).forEach(([workspace, view]) => setWorkspaceView(workspace, view));
       refreshRoutineData();
       applySettings();

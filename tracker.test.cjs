@@ -837,11 +837,11 @@ test("daily nutrition history keeps all rows without row actions and uses the sh
     context.nutritionHistory();
     const rows = element("nutritionHistory").children;
     assert.equal(rows.length, 15);
-    assert.equal(rows[0].children.length, 8);
+    assert.equal(rows[0].children.length, 7);
     assert.equal(rows[0].children[0].textContent, "15 Dec 2026");
     assert.equal(rows[14].children[0].textContent, "1 Dec 2026");
     assert.equal(rows[0].children.some((cell) => cell.tag === "button"), false);
-    assert.match(html, /class="scroll history-scroll nutrition-history"[^>]*aria-label="Daily nutrition and steps history"/);
+    assert.match(html, /class="scroll history-scroll nutrition-history"[^>]*aria-label="Daily nutrition history"/);
     assert.match(html, /limitHistoryHeight\("nutritionHistory"\)/);
   } finally {
     context.data.nutrition = previous;

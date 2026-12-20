@@ -123,7 +123,7 @@ test("the navigation icon stays left of the buttons and indirect volume is light
   }
 });
 
-test("mobile tracking exposes three top tabs and three sub-tabs without a menu", async () => {
+test("mobile tracking exposes four top tabs and three sub-tabs without a menu", async () => {
   const context = await browser.newContext({ viewport: { width: 360, height: 900 } });
   const page = await context.newPage();
   try {
@@ -177,7 +177,7 @@ test("mobile tracking exposes three top tabs and three sub-tabs without a menu",
     await page.locator('[data-mobile-page="tracking"]').click();
     const tabs = page.locator("#mobileTrackingTabs");
     assert.equal(await tabs.isVisible(), true);
-    assert.deepEqual(await tabs.locator("button").allTextContents(), ["Training", "Measurements", "Nutrition & Steps"]);
+    assert.deepEqual(await tabs.locator("button").allTextContents(), ["Training", "Measurements", "Nutrition", "Steps"]);
     assert.equal(await page.locator("#measurementTabs button").first().evaluate((element) => getComputedStyle(element).fontWeight), "400");
     assert.deepEqual(await page.locator('#strength [data-workspace-nav] .responsive-menu-items button').allTextContents(), ["LoggersLogger", "Graphs & Stats", "History"]);
     assert.equal(await page.locator('#strength [data-workspace-nav]').getByRole("button", { name: "Logger" }).isVisible(), true);
@@ -189,17 +189,86 @@ test("mobile tracking exposes three top tabs and three sub-tabs without a menu",
     const measurementSubtabs = await page.locator('#body [data-workspace-nav]').boundingBox();
     assert.ok(measurementTabs.y < measurementSubtabs.y);
     assert.ok(Math.abs(measurementSubtabs.y - (measurementTabs.y + measurementTabs.height)) <= 20);
-    await tabs.getByRole("button", { name: "Nutrition & Steps" }).click();
+    await tabs.getByRole("button", { name: "Nutrition" }).click();
     assert.equal(await page.locator("#nutrition").isVisible(), true);
     assert.equal(await page.locator('#nutrition [data-workspace-nav]').getByRole("button", { name: "Logger" }).isVisible(), true);
+    await tabs.getByRole("button", { name: "Steps" }).click();
+    assert.equal(await page.locator("#steps").isVisible(), true);
+    assert.equal(await page.locator('#steps [data-workspace-nav]').getByRole("button", { name: "Logger" }).isVisible(), true);
     await page.locator('[data-mobile-page="home"]').click();
     assert.equal(await page.locator("#overview").isVisible(), true);
     assert.equal(await tabs.isVisible(), false);
     await page.locator('[data-mobile-page="tracking"]').click();
-    assert.equal(await page.locator("#nutrition").isVisible(), true);
+    assert.equal(await page.locator("#steps").isVisible(), true);
   } finally {
     await context.close();
   }
+});
+
+test("sticky tracking rows clear each other at reduced display scale", async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  try {
+    await page.goto(origin);
+    await page.evaluate(() => applyScale(80));
+    await page.locator('[data-mobile-page="tracking"]').click();
+    await page.locator("#strength").evaluate((element) => { element.style.minHeight = "1800px"; });
+    await page.evaluate(() => window.scrollTo(0, 500));
+    await page.waitForFunction(() => {
+      const tabs = document.getElementById("mobileTrackingTabs").getBoundingClientRect();
+      const sub = document.querySelector('#strength [data-workspace-nav]').getBoundingClientRect();
+      return sub.y - tabs.bottom >= 2 && sub.y - tabs.bottom <= 6;
+    });
+    await page.locator('[data-mobile-track="body"]').click();
+    await page.locator("#body").evaluate((element) => { element.style.minHeight = "1800px"; });
+    await page.evaluate(() => window.scrollTo(0, 500));
+    await page.waitForFunction(() => {
+      const tabs = document.getElementById("mobileTrackingTabs").getBoundingClientRect();
+      const measurements = document.getElementById("measurementTabs").getBoundingClientRect();
+      const sub = document.querySelector('#body [data-workspace-nav]').getBoundingClientRect();
+      return Math.abs(measurements.y - tabs.bottom) <= 1 && sub.y - measurements.bottom >= 2 && sub.y - measurements.bottom <= 6;
+    });
+  } finally { await context.close(); }
+});
+
+test("nutrition and steps have separate loggers and histories without overwriting each other", async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  try {
+    await page.goto(origin);
+    await page.locator('[data-tab="nutrition"]').click();
+    await page.locator("#nutritionDayMode").selectOption("manual");
+    await page.locator('[data-nutrition-day="calories"]').fill("2000");
+    await page.locator("#nutritionDayForm button[type=submit]").click();
+    await page.locator('[data-tab="steps"]').click();
+    await page.locator("#nutritionDaySteps").fill("8000");
+    await page.locator("#stepsDayNote").fill("Walk");
+    await page.locator("#stepsDayForm button[type=submit]").click();
+    await page.locator('[data-tab="nutrition"]').click();
+    await page.locator('[data-nutrition-day="calories"]').fill("2100");
+    await page.locator("#nutritionDayForm button[type=submit]").click();
+    await page.locator('[data-tab="steps"]').click();
+    await page.locator("#nutritionDaySteps").fill("9000");
+    await page.locator("#stepsDayForm button[type=submit]").click();
+    const row = await page.evaluate(() => data.nutrition.daily.find((item) => item.date === today()));
+    assert.equal(row.totals.calories, 2100);
+    assert.equal(row.steps, 9000);
+    assert.equal(row.stepsNote, "Walk");
+    const yesterday = await page.evaluate(() => { const date = new Date(); date.setDate(date.getDate() - 1); return date.toLocaleDateString("en-CA"); });
+    await page.locator("#stepsDayDate").fill(yesterday);
+    await page.locator("#nutritionDaySteps").fill("4000");
+    await page.locator("#stepsDayNote").fill("");
+    await page.locator("#stepsDayForm button[type=submit]").click();
+    await page.locator('[data-workspace="steps"][data-view="history"]').click();
+    assert.equal(await page.locator("#stepsHistory tr").count(), 2);
+    assert.match(await page.locator("#stepsHistory tr").first().textContent(), /9,000.*Manual.*Walk/);
+    await page.locator('[data-tab="nutrition"]').click();
+    await page.locator('[data-workspace="nutrition"][data-view="history"]').click();
+    assert.equal(await page.locator("#nutritionHistory tr").count(), 1);
+    assert.equal(await page.locator("#nutritionHistory").locator("..").locator("thead th").count(), 7);
+    assert.match(await page.locator("#nutritionHistory tr").textContent(), /2,100 kcal/);
+    assert.doesNotMatch(await page.locator("#nutritionHistory tr").textContent(), /9,000|Walk/);
+  } finally { await context.close(); }
 });
 
 test("overview and meal plans show the current phase and day with appropriate text sizes", async () => {
@@ -309,8 +378,8 @@ test("graphs scroll through calendar weeks and only project two weeks ahead", as
       assert.equal(projection.atEnd, true);
       assert.equal((new Date(projection.labels.at(-1)) - new Date(projection.labels[100])) / 86400000, 14);
       assert.equal(projection.projected.filter((value) => value != null).length, 3);
-      await page.locator('[data-tab="nutrition"]').evaluate((button) => button.click());
-      await page.locator('[data-workspace="nutrition"][data-view="insights"]').evaluate((button) => button.click());
+      await page.locator('[data-tab="steps"]').evaluate((button) => button.click());
+      await page.locator('[data-workspace="steps"][data-view="insights"]').evaluate((button) => button.click());
       await page.locator("#stepsWindow").selectOption("all");
       const steps = page.locator("#stepsChartContainer");
       await page.waitForFunction(() => {
@@ -887,13 +956,49 @@ test("Android step tracking merges counts without overwriting manually saved ste
     assert.equal(await page.evaluate(() => data.nutrition.daily.find((row) => row.date === today()).steps), 7000);
     assert.equal(await page.evaluate(() => data.nutrition.daily.find((row) => row.date === today()).stepsSource), "automatic");
     await page.locator('[data-mobile-page="tracking"]').click();
-    await page.locator('[data-mobile-track="nutrition"]').click();
-    await page.locator("#nutritionDayMode").selectOption("manual");
+    await page.locator('[data-mobile-track="steps"]').click();
     await page.locator("#nutritionDaySteps").fill("9999");
-    await page.locator("#nutritionDayForm button[type=submit]").click();
+    await page.locator("#stepsDayForm button[type=submit]").click();
     await page.evaluate(() => { window.nativeSteps.days[today()] = 8000; return syncAutomaticSteps(); });
     assert.equal(await page.evaluate(() => data.nutrition.daily.find((row) => row.date === today()).steps), 9999);
     assert.equal(await page.evaluate(() => data.nutrition.daily.find((row) => row.date === today()).stepsSource), "manual");
+  } finally { await context.close(); }
+});
+
+test("daily step goal notifications fire once and only when the goal is reached", async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  try {
+    await page.goto(origin);
+    await page.evaluate(() => {
+      window.goalNotifications = [];
+      class TestNotification {
+        static permission = "granted";
+        constructor(title, options) { window.goalNotifications.push({ title, options }); }
+      }
+      Object.defineProperty(window, "Notification", { configurable: true, value: TestNotification });
+      const date = today(), weekday = nutritionDayForDate(date);
+      milestoneGroupsForData([
+        { title: "Achievements", type: "achievement", items: [] },
+        { title: "Training", type: "training", items: [] },
+        { title: "Diet", type: "diet", items: [["goalPhase", "Goal Phase", "maintenance"]] },
+      ]);
+      data.milestones = { goalPhase: date };
+      data.nutrition.plans = [{ id: "goal", name: "Goal", days: { [weekday]: { steps: 8000 } } }];
+      data.nutrition.phasePlans = { goalPhase: "goal" };
+    });
+    await page.locator('[data-tab="steps"]').click();
+    await page.locator("#nutritionDaySteps").fill("7999");
+    await page.locator("#stepsDayForm button[type=submit]").click();
+    assert.equal(await page.evaluate(() => window.goalNotifications.length), 0);
+    await page.locator("#nutritionDaySteps").fill("8000");
+    await page.locator("#stepsDayForm button[type=submit]").click();
+    await page.waitForFunction(() => window.goalNotifications.length === 1);
+    assert.equal(await page.evaluate(() => window.goalNotifications[0].title), "Daily step goal reached!");
+    assert.match(await page.evaluate(() => window.goalNotifications[0].options.body), /8,000 steps.*8,000/);
+    await page.locator("#nutritionDaySteps").fill("8500");
+    await page.locator("#stepsDayForm button[type=submit]").click();
+    assert.equal(await page.evaluate(() => window.goalNotifications.length), 1);
   } finally { await context.close(); }
 });
 
@@ -1055,14 +1160,15 @@ test("the meal editor lives in Meal Plans and step stats use logged days and goa
     await page.locator('[data-tab="nutrition"]').click();
     assert.equal(await page.locator('[data-workspace="nutrition"][data-view="plans"]').count(), 0);
     await page.locator("#nutritionDayMode").selectOption("manual");
+    await page.locator('[data-tab="steps"]').click();
     await page.locator("#nutritionDaySteps").fill("8000");
-    await page.locator("#nutritionDayForm button[type=submit]").click();
+    await page.locator("#stepsDayForm button[type=submit]").click();
     await page.locator("#showTracker").click();
     await page.locator('[data-tab="overview"]').click();
     assert.equal(await page.locator("#overviewStepsPanel").isVisible(), true);
     assert.equal(await page.locator("#overviewStepsTotal").textContent(), "8,000");
-    await page.locator('[data-tab="nutrition"]').click();
-    await page.locator('[data-workspace="nutrition"][data-view="insights"]').click();
+    await page.locator('[data-tab="steps"]').click();
+    await page.locator('[data-workspace="steps"][data-view="insights"]').click();
     assert.equal(await page.locator("#stepsTotal").textContent(), "8,000");
     assert.equal(await page.locator("#stepsAverage").textContent(), "8,000");
     assert.equal(await page.locator("#stepsHighest").textContent(), "8,000");

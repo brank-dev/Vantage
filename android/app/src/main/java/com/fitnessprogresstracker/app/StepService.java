@@ -3,6 +3,7 @@ package com.fitnessprogresstracker.app;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
@@ -13,6 +14,7 @@ import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 import android.os.Build;
 import android.os.IBinder;
+import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.util.Calendar;
 import java.util.Locale;
@@ -20,6 +22,7 @@ import java.util.Locale;
 public class StepService extends Service implements SensorEventListener {
     static final String PREFS = "vantage-steps";
     private static final String CHANNEL = "vantage-steps";
+    private static final String GOAL_CHANNEL = "vantage-step-goal";
     private SensorManager manager;
     private Sensor sensor;
 
@@ -37,6 +40,29 @@ public class StepService extends Service implements SensorEventListener {
         Intent intent = new Intent(context, StepService.class);
         if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(intent);
         else context.startService(intent);
+    }
+    static synchronized boolean notifyIfReached(Context context, String date, long count, boolean manual) {
+        SharedPreferences prefs = prefs(context);
+        long goal = prefs.getLong("goal-" + date, -1);
+        if (goal <= 0 || count < goal || (!manual && prefs.getBoolean("manual-" + date, false)) ||
+            prefs.getBoolean("notified-" + date, false)) return false;
+        if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return false;
+        NotificationManager manager = (NotificationManager) context.getSystemService(NOTIFICATION_SERVICE);
+        if (manager == null) return false;
+        if (Build.VERSION.SDK_INT >= 26 && manager.getNotificationChannel(GOAL_CHANNEL) == null)
+            manager.createNotificationChannel(new NotificationChannel(GOAL_CHANNEL, "Step goal reached", NotificationManager.IMPORTANCE_DEFAULT));
+        Intent intent = new Intent(context, MainActivity.class);
+        PendingIntent open = PendingIntent.getActivity(context, 2, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0));
+        NumberFormat format = NumberFormat.getIntegerInstance();
+        Notification.Builder builder = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(context, GOAL_CHANNEL) : new Notification.Builder(context);
+        Notification notification = builder.setContentTitle("Daily step goal reached!")
+            .setContentText(format.format(count) + " steps — goal: " + format.format(goal))
+            .setSmallIcon(R.mipmap.ic_launcher).setContentIntent(open).setAutoCancel(true)
+            .setPriority(Notification.PRIORITY_DEFAULT).build();
+        manager.notify(2, notification);
+        prefs.edit().putBoolean("notified-" + date, true).apply();
+        return true;
     }
 
     @Override public void onCreate() {
@@ -84,6 +110,7 @@ public class StepService extends Service implements SensorEventListener {
         long count = base + Math.max(0, raw - baseline);
         prefs.edit().putLong("day-" + date, count).putLong("baseline", baseline)
             .putLong("lastRaw", raw).putString("lastDate", date).apply();
+        notifyIfReached(this, date, count, false);
     }
 
     @Override public void onAccuracyChanged(Sensor sensor, int accuracy) {}
