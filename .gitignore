@@ -21,5 +21,4 @@ android/app/src/main/assets/capacitor.plugins.json
 *.jks
 *.keystore
 *.log
-
 vantage-backup.json
