@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#0a0a0a" />
-    <meta name="description" content="Track workouts, measurements, nutrition and fitness milestones offline." />
+    <meta name="description" content="Track workouts, measurements, nutrition and your fitness journey offline." />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./icons/icon-192.png" />
@@ -141,6 +141,7 @@
         display: block;
         margin-top: 8px;
       }
+      #overviewPhase { overflow-wrap: anywhere; }
       .stat small {
         color: var(--muted);
       }
@@ -349,6 +350,12 @@
       #trackerPage[data-page="meal-editor"] .tracker-tabs { display: none; }
       #nutritionPlansPanel, #plateauPanel { scroll-margin-top: 80px; }
       .nutrition-phase-controls { margin-top: 18px; }
+      .editor-navigation { display: grid; gap: 10px; margin-bottom: 14px; }
+      .editor-tabs { display: flex; gap: 8px; margin: 0; }
+      .editor-tabs button { flex: 1; min-width: 0; }
+      .back-button { display: inline-flex; align-items: center; gap: 6px; }
+      .back-button svg { width: 16px; height: 16px; flex: 0 0 16px; }
+      [data-editor-panel][hidden] { display: none; }
       .scale-setting { display: grid; gap: 8px; max-width: 360px; }
       .scale-setting input { width: 100%; }
       body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
@@ -358,6 +365,7 @@
       .customization-form { display: grid; gap: 12px; }
       .customization-form .controls { align-items: end; }
       .customization-form label { display: grid; gap: 5px; }
+      .customization-form label[hidden], .milestone-edit label[hidden] { display: none; }
       .routine-schedule { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
       .routine-schedule label { display: grid; gap: 5px; }
       .routine-schedule select { width: 100%; min-width: 0; }
@@ -441,7 +449,15 @@
       .chart {
         height: 260px;
         position: relative;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: thin;
+        scrollbar-color: var(--control-border) var(--panel);
       }
+      .chart-surface { position: relative; min-width: 100%; }
+      .chart canvas { display: block; }
+      .chart[data-chart-virtual="true"] .chart-surface { position: sticky; left: 0; z-index: 1; }
+      .chart[data-chart-virtual="true"]::after { content: ""; position: absolute; top: 0; left: 0; width: var(--chart-scroll-width); height: 1px; pointer-events: none; }
       .strength-chart { height: 320px; }
       .workout-set-label, .workout-done, .workout-add-cell, .workout-previous { display: none; }
       .workout-add { color: var(--accent); }
@@ -832,6 +848,7 @@
       .workspace-nav button { padding: 7px 11px; font-size: 13px; }
       .workspace-nav button[aria-pressed="true"] { color: #fff; background: var(--red-dark); border-color: var(--accent); }
       #overview { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; }
+      #overviewTitle { grid-column: 1 / -1; text-align: center; }
       #overview > .stats { grid-column: 1 / -1; margin-top: 0; }
       #overview > .panel, #overview .overview-grid > .panel { margin-top: 0; }
       #weeklyInsightsPanel { grid-column: span 5; }
@@ -921,16 +938,12 @@
         #mobileInstallApp[hidden] { display: none; }
         .mobile-nav {
           display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); position: fixed; bottom: 0; left: 0; right: 0;
-          z-index: 120; padding: 6px 4px max(6px, env(safe-area-inset-bottom)); background: rgba(10, 10, 10, .98);
+          z-index: 120; padding: 6px max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); background: rgba(10, 10, 10, .98);
           border-top: 1px solid var(--line);
         }
         .mobile-nav button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-          min-width: 0; min-height: 56px; padding: 5px 2px; border-color: transparent; background: transparent; font-size: 11px;
-          position: relative; isolation: isolate; }
-        .mobile-nav button[aria-pressed="true"] { color: #fff; border-color: transparent; background: transparent; }
-        .mobile-nav button[aria-pressed="true"]::before { content: ""; position: absolute; width: 60px; height: 60px;
-          left: 50%; top: 2px; transform: translateX(-50%); border-radius: 50%; background: var(--red-dark);
-          border: 1px solid var(--accent); z-index: -1; }
+          justify-self: center; width: 52px; height: 52px; min-width: 0; min-height: 52px; padding: 4px 2px; font-size: 11px; }
+        .mobile-nav button[aria-pressed="true"] { color: #fff; border-color: var(--accent); background: var(--red-dark); }
         .mobile-nav svg { width: 21px; height: 21px; }
         .mobile-tracking-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;
           position: sticky; top: var(--mobile-header-height, 64px); z-index: 100; padding: 8px 10px; background: var(--bg); border-bottom: 1px solid var(--line); }
@@ -950,14 +963,21 @@
         #body > .workspace-nav { position: sticky; top: calc(var(--mobile-header-height, 64px) + var(--mobile-tracking-height, 52px) + var(--mobile-measurement-height, 54px)); z-index: 90; }
         #measurementTabs .responsive-menu-toggle { display: none !important; }
         #measurementTabs .responsive-menu-items { display: flex !important; position: static !important; width: 100% !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; }
-        #measurementTabs .responsive-menu-items > button { flex: 1; min-width: 0; text-align: center; font-weight: 700; }
+        #measurementTabs .responsive-menu-items > button { flex: 1; min-width: 0; text-align: center; font-weight: 400; }
         .desktop-label { display: none; }
         .mobile-label { display: inline; }
         #routinePage, #mealPlansPage { min-height: calc(100vh - 142px); }
       }
       @media (min-width: 761px) { .mobile-label { display: none; } }
       #measurementTabs { margin-top: 0; }
-      #measurementTabs button { font-weight: 700; }
+      #measurementTabs button { font-weight: 400; }
+    </style>
+    <style id="selectionStyles">
+      body { -webkit-user-select: none; user-select: none; }
+      button, select, option, input { -webkit-user-select: none; user-select: none; }
+      input:is(:not([type]), [type="text"], [type="search"], [type="email"], [type="url"], [type="tel"], [type="password"],
+        [type="number"], [type="date"], [type="datetime-local"], [type="month"], [type="week"], [type="time"]),
+      textarea, [contenteditable]:not([contenteditable="false"]) { -webkit-user-select: text; user-select: text; }
     </style>
     <style id="responsiveMenuStyles">
       .responsive-menu[data-responsive-menu] { display: flex; align-items: center; position: relative; }
@@ -997,7 +1017,7 @@
       <img class="nav-brand" src="./icons/icon.svg" alt="" aria-hidden="true" />
       <button type="button" id="showTracker" aria-pressed="true">Vantage</button>
       <button type="button" id="showRoutine" aria-pressed="false">Routine</button>
-      <button type="button" id="showMealPlans" aria-pressed="false">Meal Plans</button>
+      <button type="button" id="showMealPlans" aria-pressed="false">Diets</button>
       <button type="button" id="showSettings" aria-pressed="false">Settings</button>
       <button type="button" id="installApp" hidden>Install App</button>
     </nav>
@@ -1015,8 +1035,8 @@
       <button type="button" data-mobile-page="home" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/></svg><span>Home</span></button>
       <button type="button" data-mobile-page="tracking" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5m0 14h16M8 15l4-5 4 2 4-7"/></svg><span>Tracking</span></button>
       <button type="button" data-mobile-page="routine" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8v8m12-8v8M3 10v4m18-4v4M6 12h12"/></svg><span>Routine</span></button>
-      <button type="button" data-mobile-page="meals" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3v6a3 3 0 0 0 6 0V3M7 3v18M18 3c-3 3-3 7 0 9h2V3m0 9v9"/></svg><span>Meal Plans</span></button>
-      <button type="button" data-mobile-page="milestones" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V3m0 1c5-3 9 3 14 0v10c-5 3-9-3-14 0"/></svg><span>Milestones</span></button>
+      <button type="button" data-mobile-page="meals" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3v6a3 3 0 0 0 6 0V3M7 3v18M18 3c-3 3-3 7 0 9h2V3m0 9v9"/></svg><span>Diets</span></button>
+      <button type="button" data-mobile-page="milestones" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V3m0 1c5-3 9 3 14 0v10c-5 3-9-3-14 0"/></svg><span>Journey</span></button>
     </nav>
     <main id="trackerPage">
       <header class="tracker-header">
@@ -1036,9 +1056,10 @@
         ><button data-tab="strength" aria-pressed="false">Strength Training</button
         ><button data-tab="body" aria-pressed="false">Measurements</button
         ><button data-tab="nutrition" aria-pressed="false">Nutrition &amp; Steps</button
-        ><button data-tab="milestones" aria-pressed="false">Milestones</button>
+        ><button data-tab="milestones" aria-pressed="false">Journey</button>
       </div>
       <section id="overview">
+        <h1 id="overviewTitle">Overview</h1>
         <div class="stats">
           <div class="stat"><small>Current Weight</small><strong id="overviewWeight">—</strong><small id="overviewWeightDate"></small></div>
           <div class="stat"><small>Current Diet Phase</small><strong id="overviewPhase">—</strong><small id="overviewPhaseDate"></small></div>
@@ -1336,7 +1357,7 @@
               <p class="note" id="navelProjectionStatus">Daily measurements, trailing 7-day average and projected trend.</p>
             </div>
           </div>
-          <p class="note" data-workspace-group="body" data-group="insights" data-wide>Diet phases are shaded from their saved dates. Dashed projections use recent trends; future phases use earlier phases of the same type when available, otherwise they stay flat. Projections are estimates, not targets.</p>
+          <p class="note" data-workspace-group="body" data-group="insights" data-wide>Diet phases are shaded from their saved dates. Dashed projections cover the next two weeks by continuing the trend from the last 7 days, even if a new phase starts. Projections are estimates, not targets.</p>
           <div class="panel" data-workspace-group="body" data-group="insights" data-wide>
             <h2>Weekly Averages</h2>
             <div class="scroll">
@@ -1456,7 +1477,7 @@
         </nav>
         <div class="panel" data-workspace-group="nutrition" data-group="loggers">
           <h2>Daily Nutrition &amp; Steps</h2>
-          <p class="note">Log steps and follow the meal plan assigned to the diet phase for that date. Exclude any meal you swapped for something with unknown nutrition; the remaining meals still count. Nothing is logged automatically; select a date to load and overwrite its saved entry.</p>
+          <p class="note">Log steps and follow the meal plan assigned to the diet phase for that date. Exclude any meal you swapped for something with unknown nutrition; the remaining meals still count. Android can track steps automatically from Settings; manual steps take priority. Select a date to load and overwrite its saved entry.</p>
           <form id="nutritionDayForm">
             <div class="controls">
               <label>Date <input id="nutritionDayDate" type="date" required /></label>
@@ -1526,12 +1547,12 @@
         </div>
       </section>
       <section id="milestones" class="hidden">
-        <nav class="workspace-nav" data-workspace-nav="milestones" aria-label="Milestone views" data-responsive-menu data-menu-title="Milestone Views" data-menu-label="Milestones">
+        <nav class="workspace-nav" data-workspace-nav="milestones" aria-label="Journey views" data-responsive-menu data-menu-title="Journey Views" data-menu-label="Journey">
           <button type="button" data-workspace="milestones" data-view="training" aria-pressed="true">Training Phases</button>
           <button type="button" data-workspace="milestones" data-view="achievement" aria-pressed="false">Achievements</button>
         </nav>
         <div class="panel">
-          <h2>Milestones</h2>
+          <h2>Journey</h2>
           <p>Select a milestone to edit its dates. Saved dates are included in your fitness backup.</p>
           <p class="note">Time is shown as completed calendar years and months, followed by remaining weeks and days. For dates at the end of a month, anniversaries fall on the last day of shorter months. Phase progress uses calendar days between the start and end dates; a same-day phase is 100% complete on that date.</p>
           <form id="milestoneAddForm" class="customization-form">
@@ -1546,10 +1567,16 @@
         </div>
       </section>
       <section id="mealEditor" class="hidden">
-        <div class="panel" id="nutritionPlansPanel">
+        <div class="editor-navigation">
+          <div class="controls"><button type="button" id="closeMealEditor" class="back-button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7M5 12h14"/></svg><span>Back to Diets</span></button></div>
+          <nav class="tabs editor-tabs" role="tablist" aria-label="Diets editor">
+            <button type="button" role="tab" id="showMealPlansEditor" data-editor="meals" data-editor-view="plans" aria-controls="nutritionPlansPanel" aria-selected="true" tabindex="0" class="active">Edit Meal Plans</button>
+            <button type="button" role="tab" id="manageDietPhases" data-editor="meals" data-editor-view="phases" aria-controls="dietPhasesPanel" aria-selected="false" tabindex="-1">Edit Diet Phases</button>
+          </nav>
+        </div>
+        <div class="panel" id="nutritionPlansPanel" data-editor-panel="meals" role="tabpanel" aria-labelledby="showMealPlansEditor">
           <h2>Meal Plans By Diet Phase</h2>
           <p class="note">Each previous, current, or upcoming diet phase has its own plan. Select a phase to add or overwrite its plan. Saved daily logs keep their original totals.</p>
-          <div class="controls"><button type="button" id="closeMealEditor">Back to Meal Plans</button><button type="button" id="manageDietPhases">Diet Phases</button></div>
           <p class="note" id="nutritionPhaseRequired" role="status" hidden>Create a diet phase before making a meal plan so you can assign the plan to it.</p>
           <button type="button" id="createDietPhase" hidden>Create Diet Phase</button>
           <div class="controls nutrition-phase-controls">
@@ -1584,7 +1611,7 @@
             <p class="note" id="nutritionPlanStatus" role="status"></p>
           </form>
         </div>
-        <div class="panel" id="dietPhasesPanel">
+        <div class="panel" id="dietPhasesPanel" data-editor-panel="meals" role="tabpanel" aria-labelledby="manageDietPhases" hidden>
           <h2>Diet Phases</h2>
           <p class="note">Create a phase to assign meal plans and track progress. Completed phases show weight, navel, nutrition and strength reports.</p>
           <form id="dietPhaseAddForm" class="customization-form">
@@ -1593,10 +1620,11 @@
               <label>Phase Type <select id="dietPhaseKind"><option value="maintenance">Maintenance</option><option value="bulk">Bulk</option><option value="cut">Cut</option></select></label>
               <label>Goal Weight (lb) <input id="dietPhaseGoalWeight" type="number" min="0.1" step="0.1" /></label>
               <label>Total Gain / Loss (lb) <input id="dietPhaseGoalChange" type="number" step="0.1" /></label>
-              <label>Weekly Gain / Loss (lb/week) <input id="dietPhaseWeeklyChange" type="number" step="0.1" /></label>
+              <label>Weekly Gain / Loss <input id="dietPhaseWeeklyChange" type="number" step="0.01" /></label>
+              <label>Weekly Goal Unit <select id="dietPhaseWeeklyUnit"><option value="lb">lb/week</option><option value="percent">% body weight/week</option></select></label>
               <button type="submit" class="primary">Add Diet Phase</button>
             </div>
-            <p class="note">Weight goals are optional. Use negative numbers to lose weight and positive numbers to gain; goal weight takes priority over total change if both are set.</p>
+            <p class="note" id="dietPhaseGoalsHelp">Maintenance tracks weight trends without weight goals. Cut and bulk phases can use a goal weight and weekly gain or loss in pounds or as a percentage of the latest logged body weight.</p>
             <p class="note" id="dietPhaseAddStatus" role="status"></p>
           </form>
           <div id="dietPhaseList"></div>
@@ -1611,6 +1639,10 @@
             <input id="import" type="file" accept="application/json,.json" hidden />
           </div>
           <p class="note" id="backupStatus" role="status"></p>
+          <div class="controls"><button type="button" id="autoBackupChoose">Choose Backup File</button><button type="button" id="autoBackupDisable" hidden>Disable Automatic Backup</button></div>
+          <p class="note" id="autoBackupStatus" role="status"></p>
+          <div class="controls"><button type="button" id="autoStepsToggle" hidden>Enable Automatic Steps</button></div>
+          <p class="note" id="autoStepsStatus" role="status">Automatic steps are available in the Android app. Windows and web browsers do not provide a standard step sensor; enter steps manually.</p>
           <p class="note">Appearance settings are saved on this device and included in your Vantage backup.</p>
           <form id="settingsForm" class="customization-form">
             <label class="scale-setting">Display Scale <input id="settingsScale" type="range" min="70" max="100" step="5" value="100" /><output id="settingsScaleValue" for="settingsScale">100%</output></label>
@@ -1625,10 +1657,16 @@
         </div>
       </section>
       <section id="routineEditor" class="hidden">
-        <div class="panel">
+        <div class="editor-navigation">
+          <div class="controls"><button type="button" id="closeRoutineEditor" class="back-button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7M5 12h14"/></svg><span>Back to Routine</span></button></div>
+          <nav class="tabs editor-tabs" role="tablist" aria-label="Routine editor">
+            <button type="button" role="tab" id="showRoutineSettings" data-editor="routine" data-editor-view="edit" aria-controls="routineSettingsPanel" aria-selected="true" tabindex="0" class="active">Edit Routine</button>
+            <button type="button" role="tab" id="showRoutineWeek" data-editor="routine" data-editor-view="week" aria-controls="routineWeekPanel" aria-selected="false" tabindex="-1">Restructure Week</button>
+          </nav>
+        </div>
+        <div class="panel" id="routineSettingsPanel" data-editor-panel="routine" role="tabpanel" aria-labelledby="showRoutineSettings">
           <h2>Edit Routine</h2>
           <p class="note">Choose a split, assign each workout to a weekday, then add predefined exercises or customize their prescription.</p>
-          <div class="controls"><button type="button" id="closeRoutineEditor">Back to Routine</button><button type="button" id="showRoutineWeek">Restructure Week</button></div>
           <form id="routineSettingsForm" class="customization-form">
             <div class="controls">
               <label>Split <select id="routineSplit"><option value="custom">Custom</option><option value="full-body-1">Full Body (1 day)</option><option value="full-body-2">Full Body (2 days)</option><option value="full-body">Full Body (3 days)</option><option value="full-body-4">Full Body (4 days)</option><option value="full-body-5">Full Body (5 days)</option><option value="full-body-6">Full Body (6 days)</option><option value="full-body-7">Full Body (7 days)</option><option value="upper-lower">Upper / Lower</option><option value="push-pull-legs">Push / Pull / Legs</option><option value="bro">Bro Split</option></select></label>
@@ -1657,7 +1695,7 @@
             <p class="note" id="routineSettingsStatus" role="status"></p>
           </form>
         </div>
-        <section class="panel" id="routineWeekPanel" aria-labelledby="routineWeekHeading">
+        <section class="panel" id="routineWeekPanel" data-editor-panel="routine" role="tabpanel" aria-labelledby="showRoutineWeek" hidden>
           <h2 id="routineWeekHeading">Restructure Week</h2>
           <div class="controls">
             <label>Week containing <input id="routineWeekDate" type="date" /></label>
@@ -2292,6 +2330,7 @@
 
       savedDetails = nextDetails;
       renderDetails();
+      window.parent.scheduleAutomaticBackup?.();
       editDialog.close();
       showNotice(`${title} settings saved.`);
     });
@@ -2372,12 +2411,13 @@
       header { padding: 8px 0; background: var(--bg); border-bottom: 1px solid var(--line); }
       .meal-header-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
       .meal-header-top .meal-actions { margin: 0; }
+      .meal-header-top h1 { min-width: 0; overflow-wrap: anywhere; }
       .meal-navigation { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding-bottom: 12px; }
       .meal-navigation > nav { min-width: 0; }
       #meal-plan-days { flex: 1; }
       #phase-buttons { flex: 0 0 auto; margin-left: auto; }
       #phase-buttons .responsive-menu-items { left: auto !important; right: 0; }
-      .intro { color: var(--muted); margin: 4px 0 20px; }
+      .intro { color: var(--muted); margin: 4px 0 20px; font-size: 14px; }
       .days {
         display: grid;
         grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -2481,7 +2521,7 @@
         </div>
       </header>
 
-      <section aria-labelledby="plan-title">
+      <section id="meal-plan-content" aria-labelledby="plan-title">
         <div class="plan-heading" id="meal-plan-heading" hidden>
           <p id="selected-day" aria-live="polite">Meal plan</p>
           <h2 id="plan-title">No meal plan selected</h2>
@@ -2495,8 +2535,6 @@
         <div id="flexible-plan" hidden><p class="phase-note">Choose from your saved meal plans when you log a day.</p><button type="button" id="choose-daily-plan">Choose Today’s Plan</button></div>
         <div id="phase-meals" class="meals" hidden></div>
         <div id="phase-summary" class="summary" hidden></div>
-        <div class="meal-actions"><button type="button" id="edit-phase-plan" hidden>Edit This Phase’s Plan</button></div>
-
         <div class="meals" id="original-meals" hidden></div>
         <div class="summary" id="original-step-goal" hidden></div>
       </section>
@@ -2555,12 +2593,16 @@
         const empty = !mealState.phases.length;
         const flexible = plan?.scheduleMode === "choose";
         document.querySelector("header").hidden = empty;
-        document.getElementById("meal-page-title").hidden = empty;
-        document.getElementById("meal-page-intro").hidden = empty;
-        document.getElementById("meal-plan-heading").hidden = empty;
+        const pageTitle = document.getElementById("meal-page-title");
+        const intro = document.getElementById("meal-page-intro");
+        pageTitle.hidden = empty;
+        pageTitle.textContent = plan ? `${days[selectedWeekday]}'s Meal Plan` : "Meal Plans";
+        intro.hidden = empty;
+        intro.textContent = plan ? plan.name : "Choose a diet phase and day to view your meal plan.";
+        document.getElementById("meal-plan-content").setAttribute("aria-labelledby", plan ? "meal-page-title" : "plan-title");
+        document.getElementById("meal-plan-heading").hidden = empty || !!plan;
         document.getElementById("meal-empty-box").hidden = !empty;
         document.getElementById("edit-meal-plans").hidden = empty;
-        document.getElementById("edit-phase-plan").hidden = empty;
         document.getElementById("phase-buttons").hidden = empty;
         document.getElementById("meal-plan-days").hidden = !plan || flexible;
         document.getElementById("flexible-plan").hidden = !flexible;
@@ -2631,7 +2673,6 @@
           selectedPhase = state.current || state.phases[0]?.key || "";
         renderPhasePlan();
       };
-      document.getElementById("edit-phase-plan").onclick = () => window.parent.openNutritionPhase?.(selectedPhase);
       document.getElementById("edit-meal-plans").onclick = () => window.parent.openNutritionPhase?.(selectedPhase);
       document.getElementById("create-diet-phase").onclick = () => window.parent.openDietPhases?.();
       document.getElementById("choose-daily-plan").onclick = () => window.parent.jumpToWorkspace?.("nutrition", "loggers");
@@ -2648,7 +2689,33 @@
       const showMealPlans = document.getElementById("showMealPlans");
       const showSettings = document.getElementById("showSettings");
       const mobileLayout = matchMedia("(max-width: 760px)");
+      const editorPanels = {
+        routine: { edit: "routineSettingsPanel", week: "routineWeekPanel" },
+        meals: { plans: "nutritionPlansPanel", phases: "dietPhasesPanel" },
+      };
       let mobileTrackingTab = "strength";
+      function setEditorView(editor, view) {
+        const panels = editorPanels[editor];
+        if (!panels || !panels[view]) return;
+        Object.entries(panels).forEach(([key, id]) => { document.getElementById(id).hidden = key !== view; });
+        document.querySelectorAll(`[data-editor="${editor}"]`).forEach((button) => {
+          const selected = button.dataset.editorView === view;
+          button.classList.toggle("active", selected);
+          button.setAttribute("aria-selected", String(selected));
+          button.tabIndex = selected ? 0 : -1;
+        });
+      }
+      document.querySelectorAll("[data-editor]").forEach((button) => {
+        button.addEventListener("click", () => setEditorView(button.dataset.editor, button.dataset.editorView));
+        button.addEventListener("keydown", (event) => {
+          if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+          const tabs = [...document.querySelectorAll(`[data-editor="${button.dataset.editor}"]`)];
+          const index = tabs.indexOf(button);
+          const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 :
+            (index + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+          event.preventDefault(); tabs[next].focus(); tabs[next].click();
+        });
+      });
       function updateMobileOffsets() {
         const header = document.querySelector(".mobile-header");
         const tracking = document.getElementById("mobileTrackingTabs");
@@ -2716,11 +2783,14 @@
       new ResizeObserver(updateMobileOffsets).observe(document.getElementById("measurementTabs"));
       let responsiveMenuSequence = 0;
       function setupResponsiveMenus(root = document) {
-        if (root !== document && !root.getElementById("responsiveMenuStyles")) {
-          const style = root.createElement("style");
-          style.id = "responsiveMenuStyles";
-          style.textContent = document.getElementById("responsiveMenuStyles").textContent;
-          root.head.append(style);
+        if (root !== document) {
+          ["selectionStyles", "responsiveMenuStyles"].forEach((id) => {
+            if (root.getElementById(id)) return;
+            const style = root.createElement("style");
+            style.id = id;
+            style.textContent = document.getElementById(id).textContent;
+            root.head.append(style);
+          });
         }
         const view = root.defaultView || window;
         root.querySelectorAll("[data-responsive-menu]").forEach((element) => {
@@ -2865,12 +2935,12 @@
       mobileLayout.addEventListener("change", syncMobileNavigation);
       function openRoutineEditor(day, week = false) {
         switchPage("routine-editor");
+        setEditorView("routine", week ? "week" : "edit");
         if (typeof loadExerciseCatalog === "function") loadExerciseCatalog();
         if (day && document.getElementById("routineDaySelect")) {
           document.getElementById("routineDaySelect").value = day;
           if (typeof renderRoutineDaySettings === "function") renderRoutineDaySettings();
         }
-        if (week) document.getElementById("routineWeekPanel").scrollIntoView({ block: "start" });
       }
       window.openRoutineEditor = openRoutineEditor;
     </script>
@@ -3147,6 +3217,140 @@
         try { link.click(); } finally { link.remove(); }
         setTimeout(() => URL.revokeObjectURL(url), 60000);
       }
+      const autoBackupName = "vantage-backup.json";
+      let autoBackupTarget = null, autoBackupTimer = null, autoBackupBusy = false, autoBackupPending = false;
+      function backupContent() {
+        return JSON.stringify({ ...data, type: "vantage-backup", version: 2, routineSettings: routineSettings(), settings: { ...data.settings } }, null, 2);
+      }
+      function automaticBackupStore(handle) {
+        return new Promise((resolve, reject) => {
+          if (!window.indexedDB) { reject(Error("This browser cannot remember backup files.")); return; }
+          const request = indexedDB.open("vantage-automation", 1);
+          request.onupgradeneeded = () => request.result.createObjectStore("targets");
+          request.onerror = () => reject(request.error);
+          request.onsuccess = () => {
+            const database = request.result, transaction = database.transaction("targets", handle === undefined ? "readonly" : "readwrite");
+            const store = transaction.objectStore("targets");
+            const operation = handle === undefined ? store.get("backup") : handle === null ? store.delete("backup") : store.put(handle, "backup");
+            transaction.oncomplete = () => { database.close(); resolve(operation.result); };
+            transaction.onerror = () => { database.close(); reject(transaction.error); };
+            transaction.onabort = () => { database.close(); reject(transaction.error || Error("Could not save the backup preference.")); };
+          };
+        });
+      }
+      async function automaticBackupPermission(handle) {
+        return typeof handle.queryPermission === "function" ? handle.queryPermission({ mode: "readwrite" }) : "granted";
+      }
+      function nativeBackupPlugin() {
+        return window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins?.VantageBackup : null;
+      }
+      async function automaticBackupStatus() {
+        const native = nativeBackupPlugin();
+        if (native) return native.autoStatus ? native.autoStatus() : { supported: false };
+        if (window.vantageDesktop?.backupStatus) return window.vantageDesktop.backupStatus();
+        if (typeof window.showSaveFilePicker !== "function") return { supported: false };
+        const handle = await automaticBackupStore();
+        if (!handle) return { supported: true, configured: false };
+        autoBackupTarget = handle;
+        const permission = await automaticBackupPermission(handle);
+        return { supported: true, configured: true, permission, name: handle.name };
+      }
+      async function renderAutomaticBackup() {
+        try {
+          const status = await automaticBackupStatus();
+          const supported = status.supported !== false;
+          $("autoBackupChoose").hidden = !supported;
+          $("autoBackupDisable").hidden = !status.configured;
+          $("autoBackupStatus").textContent = !supported ? "Automatic backups are unavailable in this browser. Use Export Data to save a copy manually." :
+            !status.configured ? "Choose a file to automatically replace it after each change. Your backup stays on this device or in the folder you choose." :
+              status.permission === "granted" || status.permission == null ? `Automatic backup: ${status.name || autoBackupName}. The same file is replaced after each change.` :
+                `Automatic backup needs permission again: ${status.name || autoBackupName}. Choose Backup File to reconnect.`;
+        } catch (error) {
+          console.error("Could not load automatic backup settings.", error);
+          $("autoBackupStatus").textContent = "Could not load automatic backup settings: " + error.message;
+        }
+      }
+      async function writeAutomaticBackup() {
+        if (autoBackupBusy) { autoBackupPending = true; return; }
+        autoBackupBusy = true;
+        try {
+          const native = nativeBackupPlugin(), content = backupContent();
+          if (native) {
+            if (!native.autoWrite) return;
+            const status = await native.autoStatus();
+            if (!status.configured) return;
+            await native.autoWrite({ content });
+          } else if (window.vantageDesktop?.backupWrite) {
+            const status = await window.vantageDesktop.backupStatus();
+            if (!status.configured) return;
+            await window.vantageDesktop.backupWrite(content);
+          } else {
+            if (typeof window.showSaveFilePicker !== "function") return;
+            const handle = autoBackupTarget || await automaticBackupStore();
+            if (!handle) return;
+            autoBackupTarget = handle;
+            if (await automaticBackupPermission(handle) !== "granted") {
+              $("autoBackupStatus").textContent = "Automatic backup paused. Choose Backup File to reconnect permission.";
+              return;
+            }
+            const writable = await handle.createWritable();
+            try { await writable.write(content); await writable.close(); }
+            catch (error) { try { await writable.abort(); } catch (abortError) { console.warn("Could not discard the automatic backup.", abortError); } throw error; }
+          }
+          $("autoBackupStatus").textContent = `Automatic backup updated: ${autoBackupName}.`;
+        } catch (error) {
+          console.error("Could not update automatic backup.", error);
+          $("autoBackupStatus").textContent = "Could not update automatic backup: " + (error.message || String(error));
+        } finally {
+          autoBackupBusy = false;
+          if (autoBackupPending) { autoBackupPending = false; scheduleAutomaticBackup(); }
+        }
+      }
+      function scheduleAutomaticBackup() {
+        if (autoBackupTimer) clearTimeout(autoBackupTimer);
+        autoBackupTimer = setTimeout(() => { autoBackupTimer = null; writeAutomaticBackup(); }, 500);
+      }
+      async function chooseAutomaticBackup() {
+        const button = $("autoBackupChoose"); button.disabled = true;
+        try {
+          const native = nativeBackupPlugin();
+          if (native?.autoChoose) {
+            const result = await native.autoChoose({ filename: autoBackupName });
+            if (result.cancelled) return;
+          } else if (window.vantageDesktop?.backupChoose) {
+            const result = await window.vantageDesktop.backupChoose();
+            if (result.cancelled) return;
+          } else {
+            if (autoBackupTarget && await automaticBackupPermission(autoBackupTarget) !== "granted") {
+              if (typeof autoBackupTarget.requestPermission === "function" &&
+                  await autoBackupTarget.requestPermission({ mode: "readwrite" }) === "granted") {
+                await writeAutomaticBackup(); await renderAutomaticBackup(); return;
+              }
+            }
+            const handle = await window.showSaveFilePicker({ suggestedName: autoBackupName,
+              types: [{ description: "JSON backup", accept: { "application/json": [".json"] } }] });
+            await automaticBackupStore(handle); autoBackupTarget = handle;
+          }
+          await writeAutomaticBackup(); await renderAutomaticBackup();
+        } catch (error) {
+          if (error.name === "AbortError" || error.message?.includes("cancel")) return;
+          console.error("Could not choose automatic backup.", error);
+          $("autoBackupStatus").textContent = "Could not choose automatic backup: " + (error.message || String(error));
+        } finally { button.disabled = false; }
+      }
+      async function disableAutomaticBackup() {
+        try {
+          const native = nativeBackupPlugin();
+          if (native?.autoDisable) await native.autoDisable();
+          else if (window.vantageDesktop?.backupDisable) await window.vantageDesktop.backupDisable();
+          else await automaticBackupStore(null);
+          autoBackupTarget = null;
+          await renderAutomaticBackup();
+        } catch (error) {
+          console.error("Could not disable automatic backup.", error);
+          $("autoBackupStatus").textContent = "Could not disable automatic backup: " + (error.message || String(error));
+        }
+      }
       async function exportVantageBackup() {
         const button = $("export");
         const status = $("backupStatus");
@@ -3154,9 +3358,8 @@
         button.disabled = true;
         status.textContent = "";
         try {
-          const backup = { ...data, type: "vantage-backup", version: 2, routineSettings: routineSettings(), settings: { ...data.settings } };
           const filename = "vantage-backup.json";
-          const content = JSON.stringify(backup, null, 2);
+          const content = backupContent();
           const capacitor = window.Capacitor;
           if (capacitor?.isNativePlatform?.()) {
             if (!capacitor.Plugins?.VantageBackup?.save) throw Error("The Android save dialog is unavailable.");
@@ -3233,6 +3436,7 @@
         if ($("settingsAccent")) $("settingsAccent").value = accent;
       }
       function renderSettings() {
+        renderAutomaticBackup();
         const list = $("settingsChartColors");
         list.replaceChildren();
         chartGroups.forEach(([title, keys]) => {
@@ -3500,7 +3704,10 @@
       const currentDay = new Date().toLocaleDateString("en-GB", { weekday: "long" });
       if (dayExercises[currentDay]) $("day").value = currentDay;
       let charts = {};
-      const save = () => localStorage.setItem(KEY, JSON.stringify(data));
+      const save = () => {
+        localStorage.setItem(KEY, JSON.stringify(data));
+        scheduleAutomaticBackup();
+      };
       function migrateExerciseNames(target) {
         const names = new Map([
           ["Lat Pulldown", "Lat Pulldown (Wide Grip)"],
@@ -3633,24 +3840,62 @@
         return item?.[2] || (key?.toLowerCase().includes("cut") ? "cut" :
           key?.toLowerCase().includes("bulk") ? "bulk" : "maintenance");
       }
+      function dietPhaseGoalKind(phase) {
+        return phase?.kind || (phase?.key ? milestoneKind(phase.key) : null);
+      }
       function dietPhaseGoalsValid(value, groups = milestoneGroups) {
         if (value == null) return true;
         if (typeof value !== "object" || Array.isArray(value)) return false;
         const keys = new Set(groups.find((group) => group.type === "diet").items.map(([key]) => key));
         return Object.entries(value).every(([key, goals]) => keys.has(key) && goals &&
           typeof goals === "object" && !Array.isArray(goals) &&
-          Object.entries(goals).every(([field, number]) => ["targetWeight", "change", "weekly"].includes(field) &&
-            Number.isFinite(number) && (field !== "targetWeight" || number > 0)));
+          (goals.weeklyUnit == null || (["lb", "percent"].includes(goals.weeklyUnit) && goals.weekly != null)) &&
+          (goals.weeklyUnit !== "percent" || Math.abs(goals.weekly) <= 100) &&
+          Object.entries(goals).every(([field, number]) => field === "weeklyUnit" ||
+            (["targetWeight", "change", "weekly"].includes(field) && Number.isFinite(number) &&
+              (field !== "targetWeight" || number > 0))));
       }
-      function dietPhaseGoalValues(target, change, weekly) {
+      function dietPhaseGoalValues(target, change, weekly, unit = "lb", kind = null) {
         const goals = {};
+        if (kind === "maintenance") return goals;
+        unit ||= "lb";
+        const direction = kind === "cut" ? -1 : kind === "bulk" ? 1 : null;
+        const signed = (value) => direction ? Math.abs(Number(value)) * direction : Number(value);
         if (target !== "" && target != null) goals.targetWeight = Number(target);
-        if (change !== "" && change != null) goals.change = Number(change);
-        if (weekly !== "" && weekly != null) goals.weekly = Number(weekly);
+        if (change !== "" && change != null) goals.change = signed(change);
+        if (weekly !== "" && weekly != null) {
+          goals.weekly = signed(weekly);
+          if (unit !== "lb") goals.weeklyUnit = unit;
+        }
         return goals;
+      }
+      function dietPhaseGoalsForPhase(phase, goals) {
+        const kind = dietPhaseGoalKind(phase);
+        if (!kind || !goals) return goals;
+        const normalized = dietPhaseGoalValues(goals.targetWeight, goals.change, goals.weekly, goals.weeklyUnit || "lb", kind);
+        if (kind !== "maintenance" && goals.change != null) normalized.change = goals.change;
+        return normalized;
+      }
+      function syncDietPhaseGoalFields(kind, fields) {
+        const cut = kind === "cut", bulk = kind === "bulk";
+        [fields.target, fields.change, fields.weekly, fields.unit].forEach((input) => {
+          input.parentElement.hidden = !cut && !bulk;
+        });
+        fields.change.parentElement.firstChild.textContent = cut ? "Total Weight Loss (lb)" : bulk ? "Total Weight Gain (lb)" : "Total Gain / Loss (lb)";
+        fields.weekly.parentElement.firstChild.textContent = cut ? "Weekly Weight Loss" : bulk ? "Weekly Weight Gain" : "Weekly Gain / Loss";
+        if (fields.note) fields.note.hidden = !cut && !bulk;
+      }
+      function formatDietWeekly(value, unit) {
+        if (value == null) return "—";
+        const rounded = Number(value.toFixed(2));
+        const number = Math.abs(rounded) < 0.005 ? "0.0" : Math.abs(rounded).toLocaleString("en-GB",
+          { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+        return `${rounded > 0 ? "+" : rounded < 0 ? "-" : ""}${number}${unit === "percent" ? "% body weight/week" : " lb/week"}`;
       }
       function dietPhaseGoalProgress(phase, goals, measurements, todayKey) {
         if (!phase) return { available: false, message: "Set a diet phase start date in Meal Plans to track weight goals." };
+        if (dietPhaseGoalKind(phase) === "maintenance") return { available: false, message: "Maintenance phases track weight trends without a goal weight or weekly gain/loss goal." };
+        goals = dietPhaseGoalsForPhase(phase, goals);
         if (!goals || !Object.keys(goals).length) return { available: false, message: "Set a goal weight, total change or weekly change for this diet phase." };
         const rows = measurements.filter((row) => parseMilestoneDate(row.date || "") && row.date <= todayKey &&
           Number.isFinite(row.weight) && row.weight > 0).sort((a, b) => a.date.localeCompare(b.date));
@@ -3666,16 +3911,19 @@
         const desired = target == null ? null : target - baseline.weight;
         const remaining = target == null ? null : target - latest.weight;
         const percent = desired ? Math.max(0, Math.min(100, Math.round(change / desired * 100))) : null;
-        const goalWeekly = goals.weekly ?? null;
+        const weeklyUnit = goals.weeklyUnit || "lb";
+        const weeklyPercent = weekly == null ? null : weekly / latest.weight * 100;
+        const goalWeekly = goals.weekly == null ? null : weeklyUnit === "percent" ? goals.weekly / 100 * latest.weight : goals.weekly;
         let pace = null;
         if (goalWeekly != null && weekly != null) {
           const direction = Math.sign(goalWeekly);
-          const difference = direction ? (weekly - goalWeekly) * direction : Math.abs(weekly);
-          pace = direction && weekly * direction < -0.05 ? "Opposite direction" :
-            Math.abs(difference) <= 0.1 ? "On track" : !direction ? "Off track" : difference < 0 ? "Behind pace" : "Ahead of pace";
+          const difference = weeklyUnit === "percent" ? (direction ? (weeklyPercent - goals.weekly) * direction : Math.abs(weeklyPercent))
+            : direction ? (weekly - goalWeekly) * direction : Math.abs(weekly);
+          pace = direction && (weeklyUnit === "percent" ? weeklyPercent : weekly) * direction < (weeklyUnit === "percent" ? -0.005 : -0.05) ? "Opposite direction" :
+            Math.abs(difference) <= (weeklyUnit === "percent" ? 0.05 : 0.1) ? "On track" : !direction ? "Off track" : difference < 0 ? "Behind pace" : "Ahead of pace";
         }
         const reached = desired != null && (desired === 0 ? Math.abs(change) < 0.05 : change / desired >= 1);
-        return { available: true, baseline, latest, change, weekly, target, remaining, percent, goalWeekly, pace, reached };
+        return { available: true, baseline, latest, change, weekly, weeklyUnit, weeklyPercent, target, remaining, percent, goalWeekly, goalWeeklyValue: goals.weekly ?? null, pace, reached };
       }
       function dietPhaseGoalText(result) {
         if (!result.available) return result.message;
@@ -3686,15 +3934,16 @@
             `${fmt(Math.abs(result.remaining))} lb ${result.remaining > 0 ? "to gain" : "to lose"}`}${result.percent != null ? ` · ${result.percent}% of goal` : ""}`);
         } else if (result.change != null) parts.push(`Change: ${formatStatsChange(result.change, "lb")}`);
         if (result.goalWeekly != null) {
-          parts.push(`Weekly goal: ${formatStatsChange(result.goalWeekly, "lb/week")}`);
+          const percent = result.weeklyUnit === "percent";
+          parts.push(`Weekly goal: ${formatDietWeekly(percent ? result.goalWeeklyValue : result.goalWeekly, result.weeklyUnit)}`);
           parts.push(result.weekly == null ? "Log weight on two different days to compare your weekly pace." :
-            `${result.pace}: ${formatStatsChange(result.weekly, "lb/week")}`);
+            `${result.pace}: ${formatDietWeekly(percent ? result.weeklyPercent : result.weekly, result.weeklyUnit)}`);
         } else if (result.target != null) parts.push(`Change so far: ${formatStatsChange(result.change, "lb")}`);
         return parts.join(" · ");
       }
       function renderWeightGoals() {
         const phase = currentDietPhase(milestoneToday());
-        const goals = phase ? data.dietPhaseGoals?.[phase.key] : null;
+        const goals = dietPhaseGoalsForPhase(phase, phase ? data.dietPhaseGoals?.[phase.key] : null);
         const container = $("overviewWeightGoals");
         container.replaceChildren();
         container.hidden = !goals || !Object.keys(goals).length;
@@ -3790,6 +4039,7 @@
             (row.planId == null || typeof row.planId === "string") &&
             (row.planName == null || typeof row.planName === "string") &&
             (row.planDay == null || nutritionDays.includes(row.planDay)) &&
+            (row.stepsSource == null || ["automatic", "manual"].includes(row.stepsSource)) &&
             (row.meals == null || (Array.isArray(row.meals) && row.meals.every(nutritionMealValid))) &&
             (row.excluded == null || (Array.isArray(row.excluded) && row.excluded.every((meal) =>
               meal && typeof meal.id === "string" && typeof meal.name === "string")))) &&
@@ -3892,14 +4142,14 @@
       }
       function openNutritionPhase(key) {
         switchPage("meal-editor");
+        setEditorView("meals", "plans");
         if (key && [...$("nutritionPhase").options].some((option) => option.value === key)) {
           $("nutritionPhase").value = key; nutritionSelectPhase(key);
         }
-        $("nutritionPlansPanel").scrollIntoView({ block: "start" });
       }
       function openDietPhases() {
         switchPage("meal-editor");
-        $("dietPhasesPanel").scrollIntoView({ block: "start" });
+        setEditorView("meals", "phases");
         $("dietPhaseName").focus({ preventScroll: true });
       }
       window.openDietPhases = openDietPhases;
@@ -3942,6 +4192,7 @@
       function nutritionSnapshot(date, steps, mode, plan, day, totals, note = "", excluded = []) {
         const row = { date, mode };
         if (steps != null) row.steps = steps;
+        if (steps != null) row.stepsSource = "manual";
         if (note.trim()) row.note = note.trim();
         if (mode === "plan") {
           const entry = nutritionPlanDay(plan, day);
@@ -4450,7 +4701,7 @@
             }
             const startInput = addDate("Start date");
             const endInput = type === "achievement" ? null : addDate("End date");
-            let goalWeightInput = null, goalChangeInput = null, weeklyChangeInput = null;
+            let goalWeightInput = null, goalChangeInput = null, weeklyChangeInput = null, weeklyUnitInput = null;
             if (type === "diet") {
               const addGoal = (labelText, minimum) => {
                 const label = document.createElement("label"); label.textContent = labelText;
@@ -4460,10 +4711,20 @@
               };
               goalWeightInput = addGoal("Goal Weight (lb)", 0.1);
               goalChangeInput = addGoal("Total Gain / Loss (lb)");
-              weeklyChangeInput = addGoal("Weekly Gain / Loss (lb/week)");
+              weeklyChangeInput = addGoal("Weekly Gain / Loss");
+              weeklyChangeInput.step = "0.01";
+              const unitLabel = document.createElement("label"); unitLabel.textContent = "Weekly Goal Unit";
+              weeklyUnitInput = document.createElement("select");
+              [["lb", "lb/week"], ["percent", "% body weight/week"]].forEach(([value, text]) => {
+                const option = document.createElement("option"); option.value = value; option.textContent = text; weeklyUnitInput.append(option);
+              });
+              unitLabel.append(weeklyUnitInput); form.append(unitLabel);
               const note = document.createElement("p"); note.className = "note";
-              note.textContent = "Use negative numbers to lose and positive numbers to gain. Goal weight takes priority over total change if both are set.";
+              note.textContent = "Goals are optional. Enter a weekly amount in pounds or as a percentage of your latest logged body weight. The phase sets the direction; goal weight takes priority over total change if both are set.";
               form.append(note);
+              const fields = { target: goalWeightInput, change: goalChangeInput, weekly: weeklyChangeInput, unit: weeklyUnitInput, note };
+              kindInput.onchange = () => syncDietPhaseGoalFields(kindInput.value, fields);
+              syncDietPhaseGoalFields(kindInput.value, fields);
             }
             const saveButton = document.createElement("button");
             saveButton.type = "submit";
@@ -4551,11 +4812,14 @@
               nameInput.value = name;
               if (kindInput) kindInput.value = milestoneKind(key);
               if (goalWeightInput) {
-                const goals = data.dietPhaseGoals?.[key] || {};
+                const goals = dietPhaseGoalsForPhase({ key, kind: kindInput.value }, data.dietPhaseGoals?.[key]) || {};
                 goalWeightInput.value = goals.targetWeight ?? "";
-                goalChangeInput.value = goals.change ?? "";
-                weeklyChangeInput.value = goals.weekly ?? "";
+                goalChangeInput.value = goals.change == null ? "" : Math.abs(goals.change);
+                weeklyChangeInput.value = goals.weekly == null ? "" : Math.abs(goals.weekly);
+                weeklyUnitInput.value = goals.weeklyUnit || "lb";
               }
+              if (kindInput) syncDietPhaseGoalFields(kindInput.value,
+                { target: goalWeightInput, change: goalChangeInput, weekly: weeklyChangeInput, unit: weeklyUnitInput, note: form.querySelector(".note") });
               errorMessage.textContent = "";
               form.hidden = false;
               summary.setAttribute("aria-expanded", "true");
@@ -4585,9 +4849,9 @@
               const previousKind = kindInput ? milestoneKind(key) : null;
               const previousGoals = data.dietPhaseGoals;
               if (goalWeightInput) {
-                const goals = dietPhaseGoalValues(goalWeightInput.value, goalChangeInput.value, weeklyChangeInput.value);
+                const goals = dietPhaseGoalValues(goalWeightInput.value, goalChangeInput.value, weeklyChangeInput.value, weeklyUnitInput.value, kindInput.value);
                 if (!dietPhaseGoalsValid({ [key]: goals })) {
-                  errorMessage.textContent = "Enter a positive goal weight and valid signed gain or loss amounts."; return;
+                  errorMessage.textContent = "Enter a positive goal weight and valid gain or loss amounts (percentages must be 100 or less)."; return;
                 }
                 data.dietPhaseGoals = { ...previousGoals };
                 if (Object.keys(goals).length) data.dietPhaseGoals[key] = goals;
@@ -4637,31 +4901,124 @@
         borderColor: chartColor("overall"), pointBackgroundColor: chartColor("overall"),
         backgroundColor: strengthChartFill, fill: true,
       };
+      const chartWeekDays = 42;
+      const chartMaxWidth = 16000;
+      const chartPointerPlugin = {
+        id: "vantagePointer",
+        beforeEvent(chart, args) {
+          const event = args.event, native = event.native;
+          if (args.replay || !native) return;
+          const source = native.touches?.[0] || native.changedTouches?.[0] || native;
+          if (!Number.isFinite(source.clientX) || !Number.isFinite(source.clientY)) return;
+          const rect = chart.canvas.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+          // Chart.js uses offsetX/Y, which remain scaled when the app applies CSS zoom.
+          event.x = (source.clientX - rect.left) * chart.width / rect.width;
+          event.y = (source.clientY - rect.top) * chart.height / rect.height;
+          args.inChartArea = chart.isPointInArea(event);
+        },
+      };
+      function chartDateRange(labels) {
+        const dates = [...new Set(labels.filter((date) => parseMilestoneDate(date || "")))].sort();
+        if (!dates.length) return null;
+        const start = parseMilestoneDate(dates[0]), end = parseMilestoneDate(dates.at(-1));
+        return { start, end, span: (end - start) / 86400000 };
+      }
+      function chartDateOffset(date, range) {
+        const parsed = parseMilestoneDate(date || "");
+        return parsed && range ? (parsed - range.start) / 86400000 : null;
+      }
+      function chartTickDate(value, labels) {
+        const range = chartDateRange(labels);
+        if (!range || !Number.isFinite(value)) return null;
+        const date = new Date(range.start); date.setUTCDate(date.getUTCDate() + value);
+        return date.toISOString().slice(0, 10);
+      }
+      function chartTickLabel(value, labels) {
+        const date = chartTickDate(value, labels);
+        return date ? parseMilestoneDate(date).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }) : "";
+      }
+      function chartViewport(outer) {
+        if (!outer.dataset.chartScrollReady) {
+          outer.dataset.chartScrollReady = "true";
+          outer.dataset.chartAtEnd = "true";
+          outer.tabIndex = 0;
+          outer.setAttribute("role", "region");
+          outer.setAttribute("aria-label", outer.querySelector("canvas")?.getAttribute("aria-label") ||
+            outer.closest(".panel")?.querySelector("h2")?.textContent || "Chart");
+          outer.title = "Scroll horizontally to see earlier or later weeks.";
+          outer.addEventListener("scroll", () => {
+            const canvas = outer.querySelector("canvas");
+            const range = chartDateRange(canvas?.vantageChartLabels || []);
+            if (!range) return;
+            const maximum = outer.scrollWidth - outer.clientWidth;
+            outer.dataset.chartAtEnd = String(maximum - outer.scrollLeft <= 2);
+            if (maximum > 0 && outer.dataset.chartAtEnd === "false")
+              outer.dataset.chartScrollDate = String(range.start.getTime() + Math.round(outer.scrollLeft / maximum * (range.span - chartWeekDays)) * 86400000);
+            if (outer.dataset.chartVirtual === "true") updateChartWindow(charts[canvas.id], outer, range);
+          }, { passive: true });
+        }
+      }
+      function updateChartWindow(chart, outer, range) {
+        if (!chart || !range) return;
+        const maximum = Math.max(0, range.span - chartWeekDays);
+        const day = outer.dataset.chartScrollDate ? (Number(outer.dataset.chartScrollDate) - range.start.getTime()) / 86400000 : 0;
+        const start = outer.dataset.chartVirtual === "true" ? (outer.dataset.chartAtEnd !== "false" ? maximum :
+          Math.max(0, Math.min(maximum, day))) : (range.span ? 0 : -1);
+        const end = outer.dataset.chartVirtual === "true" ? start + chartWeekDays : (range.span || 1);
+        const axis = chart.options.scales.x;
+        if (axis.min !== start || axis.max !== end) {
+          axis.min = start; axis.max = end; chart.update("none");
+        }
+      }
       function chart(id, labels, datasets, percentAxis = false, tooltipLabel, axis = {}, plugins = []) {
+        const canvas = $(id);
+        const previous = charts[id];
+        const range = chartDateRange(labels);
+        const outer = canvas.closest(".chart");
+        chartViewport(outer);
+        if (!canvas.parentElement.classList.contains("chart-surface")) {
+          const surface = document.createElement("div"); surface.className = "chart-surface";
+          canvas.before(surface); surface.append(canvas);
+        }
+        if (!range || !chartDateRange(canvas.vantageChartLabels || [])) outer.dataset.chartAtEnd = "true";
+        canvas.vantageChartLabels = labels;
+        if (previous && outer.dataset.chartAtEnd !== "false") outer.dataset.chartAtEnd = "true";
         if (charts[id]) charts[id].destroy();
-        charts[id] = new Chart($(id), {
+        charts[id] = new Chart(canvas, {
           type: "line",
-          plugins,
+          plugins: [chartPointerPlugin, ...plugins],
           data: {
             labels,
             datasets: datasets.map((d, i) => ({
               ...d,
+              data: range ? d.data.map((value, index) => ({ x: chartDateOffset(labels[index], range), y: value })) : d.data,
               borderColor: d.borderColor ?? (i ? chartColor("average") : chartColor("overall")),
               backgroundColor: d.backgroundColor ?? d.borderColor ?? (i ? chartColor("average") : chartColor("overall")),
               tension: d.tension ?? 0.22,
               spanGaps: d.spanGaps ?? true,
               pointRadius: d.pointRadius ?? 3,
+              pointHitRadius: d.pointHitRadius ?? 6,
             })),
           },
           options: {
             responsive: false,
             maintainAspectRatio: false,
+            animation: false,
+            layout: axis.layout || {},
             plugins: {
               legend: axis.legend === false ? { display: false } : { labels: { color: "#d4d4d4" }, ...axis.legend },
-              ...(tooltipLabel ? { tooltip: { callbacks: { label: tooltipLabel } } } : {}),
+              tooltip: { callbacks: {
+                title: (items) => labels[items[0]?.dataIndex] ? dateLabel(labels[items[0].dataIndex]) : "",
+                ...(tooltipLabel ? { label: tooltipLabel } : {}),
+              } },
             },
             scales: {
-              x: { ticks: { color: "#a3a3a3", maxTicksLimit: 8, ...axis.x }, grid: { color: "#303030" } },
+              x: range ? { type: "linear", min: range.span ? 0 : -1, max: range.span || 1,
+                ticks: { color: "#a3a3a3", autoSkip: false, stepSize: Math.max(1, Math.ceil(Math.min(range.span, chartWeekDays) / 6)),
+                  ...axis.x, callback: axis.x?.callback || ((value) => range.span || value === 0 ? chartTickLabel(value, labels) : "") },
+                grid: { color: "#303030" } } :
+                { ticks: { color: "#a3a3a3", maxTicksLimit: 8, ...axis.x }, grid: { color: "#303030" } },
               y: {
                 ticks: {
                   color: "#a3a3a3",
@@ -4674,17 +5031,31 @@
           },
         });
         fitChart(charts[id]);
-        if (!$(id).parentElement.dataset.chartObserved) {
-          $(id).parentElement.dataset.chartObserved = "true";
-          new ResizeObserver(() => fitChart(charts[id])).observe($(id).parentElement);
+        if (!outer.dataset.chartObserved) {
+          outer.dataset.chartObserved = "true";
+          new ResizeObserver(() => fitChart(charts[id])).observe(outer);
         }
       }
       function fitChart(chart) {
-        if (!chart?.canvas?.parentElement) return;
-        const parent = chart.canvas.parentElement;
-        if (!parent.clientWidth || !parent.clientHeight) return;
-        if (chart.width !== parent.clientWidth || chart.height !== parent.clientHeight)
-          chart.resize(parent.clientWidth, parent.clientHeight);
+        const canvas = chart?.canvas, surface = canvas?.parentElement, outer = surface?.parentElement;
+        if (!outer?.clientWidth || !outer.clientHeight) return;
+        const range = chartDateRange(canvas.vantageChartLabels || []);
+        const fullWidth = range && range.span > chartWeekDays ? outer.clientWidth * range.span / chartWeekDays : outer.clientWidth;
+        const virtual = fullWidth > chartMaxWidth;
+        outer.dataset.chartVirtual = String(virtual);
+        if (virtual) outer.style.setProperty("--chart-scroll-width", `${chartMaxWidth}px`);
+        else outer.style.removeProperty("--chart-scroll-width");
+        const width = virtual ? outer.clientWidth : fullWidth;
+        surface.style.width = `${width}px`;
+        surface.style.height = `${outer.clientHeight}px`;
+        if (chart.width !== width || chart.height !== outer.clientHeight) chart.resize(width, outer.clientHeight);
+        if (outer.dataset.chartAtEnd !== "false") outer.scrollLeft = outer.scrollWidth - outer.clientWidth;
+        else if (range && outer.dataset.chartScrollDate) {
+          const day = (Number(outer.dataset.chartScrollDate) - range.start.getTime()) / 86400000;
+          outer.scrollLeft = Math.max(0, Math.min(1, day / Math.max(1, range.span - chartWeekDays))) *
+            (outer.scrollWidth - outer.clientWidth);
+        }
+        updateChartWindow(chart, outer, range);
       }
       function fitCharts() { Object.values(charts).forEach(fitChart); }
       const workoutExtras = new Map();
@@ -5641,7 +6012,7 @@
           const tr = document.createElement("tr");
           const values = [dateLabel(row.date), nutritionFormat(row.steps, "steps"),
             ...nutritionMetrics.map((key) => nutritionFormat(row.totals?.[key], key)),
-            [row.mode === "plan" ? row.planName || "Steps / note only" : "Manual totals",
+            [row.stepsSource === "automatic" ? "Automatic steps" : row.mode === "plan" ? row.planName || "Steps / note only" : "Manual totals",
               row.excluded?.length ? `Excluded: ${row.excluded.map((meal) => meal.name).join(", ")} (partial day)` : "",
               row.note].filter(Boolean).join("\n")];
           values.forEach((value) => {
@@ -5714,8 +6085,8 @@
           { label: "Step goal", data: stats.points.map((point) => point.goal), borderColor: chartColor("projection"), pointBackgroundColor: chartColor("projection"), borderDash: [6, 4], fill: false, spanGaps: true },
         ], false, (context) => {
           const point = stats.points[context.dataIndex];
-          return `${dateLabel(point.date)}: ${nutritionFormat(context.raw, "steps")} steps`;
-        }, { x: { callback: (value, index) => stats.period <= 7 || index % Math.max(1, Math.ceil(stats.period / 8)) === 0 || index === labels.length - 1 ? dateLabel(labels[index]) : "" },
+          return `${dateLabel(point.date)}: ${nutritionFormat(context.parsed.y, "steps")} steps`;
+        }, { x: { callback: (value) => chartTickLabel(value, labels) },
           y: { callback: (value) => Number(value).toLocaleString("en-GB") } });
       }
       function renderMaintenanceCalories() {
@@ -5748,8 +6119,6 @@
           return;
         }
         const labels = history.points.map((point) => point.date);
-        const month = (date) => parseMilestoneDate(date).toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" });
-        const distinctMonths = new Set(labels.map((date) => date.slice(0, 7))).size;
         chart("maintenanceChart", labels, [{
           label: "Estimated maintenance (kcal)", data: history.points.map((point) => Math.round(point.estimate)),
           borderColor: chartColor("maintenance"), pointBackgroundColor: chartColor("maintenance"),
@@ -5760,11 +6129,7 @@
             `Average intake: ${maintenanceCalories(point.intake)}`, `Weight trend: ${formatStatsChange(point.weeklyChange, "lb/week")}`,
             `${point.calorieDays} calorie days · ${point.weightDays} weight readings`];
         }, {
-          x: { callback: (value, index) => {
-            if (!labels[index]) return "";
-            if (distinctMonths <= 1) return parseMilestoneDate(labels[index]).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
-            return index === 0 || labels[index].slice(0, 7) !== labels[index - 1].slice(0, 7) ? month(labels[index]) : "";
-          } },
+          x: { callback: (value) => chartTickLabel(value, labels) },
           y: { callback: (value) => `${(value / 1000).toFixed(1)}K kcal` },
         });
       }
@@ -5778,6 +6143,60 @@
         nutritionHistory();
         renderMaintenanceCalories();
         renderSteps();
+      }
+      function nativeStepsPlugin() {
+        return window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins?.VantageSteps : null;
+      }
+      let automaticStepsEnabled = false;
+      function mergeAutomaticSteps(days) {
+        if (!days || typeof days !== "object") return false;
+        let changed = false;
+        const previous = data.nutrition.daily;
+        const rows = new Map(previous.map((row) => [row.date, row]));
+        Object.entries(days).forEach(([date, steps]) => {
+          if (!parseMilestoneDate(date) || date > today() || !Number.isInteger(steps) || steps < 0) return;
+          const row = rows.get(date);
+          if (row?.stepsSource === "manual" || (row?.steps != null && row?.stepsSource !== "automatic")) return;
+          if (row?.steps === steps && row?.stepsSource === "automatic") return;
+          rows.set(date, { ...(row || { date, mode: "manual" }), steps, stepsSource: "automatic" });
+          changed = true;
+        });
+        if (changed) data.nutrition.daily = [...rows.values()];
+        return changed;
+      }
+      async function syncAutomaticSteps() {
+        const plugin = nativeStepsPlugin();
+        if (!plugin?.status) return;
+        const status = await plugin.status();
+        automaticStepsEnabled = !!status.enabled;
+        $("autoStepsToggle").hidden = !status.supported;
+        $("autoStepsToggle").textContent = status.enabled ? "Disable Automatic Steps" : "Enable Automatic Steps";
+        $("autoStepsStatus").textContent = !status.supported ? "This device has no step-counter sensor. You can still enter steps manually." :
+          !status.enabled ? "Track steps from your phone while Vantage runs in the background. Counts start when you enable this feature." :
+            !status.permission ? "Step tracking needs Physical activity permission. Re-enable it in Settings." :
+              "Automatic steps are on. Manually saved steps take priority; Android may pause tracking if the app is force-stopped or battery restrictions apply.";
+        const previous = data.nutrition.daily.find((row) => row.date === $("nutritionDayDate").value);
+        if (mergeAutomaticSteps(status.days)) {
+          save();
+          const current = data.nutrition.daily.find((row) => row.date === $("nutritionDayDate").value);
+          if (current?.stepsSource === "automatic" && document.activeElement !== $("nutritionDaySteps") &&
+              (!$("nutritionDaySteps").value || $("nutritionDaySteps").value === String(previous?.steps ?? "")))
+            $("nutritionDaySteps").value = current.steps;
+          nutritionHistory(); renderSteps(); renderOverview();
+        }
+      }
+      async function toggleAutomaticSteps() {
+        const plugin = nativeStepsPlugin();
+        if (!plugin) return;
+        $("autoStepsToggle").disabled = true;
+        try {
+          if (automaticStepsEnabled) await plugin.disable();
+          else await plugin.enable();
+          await syncAutomaticSteps();
+        } catch (error) {
+          console.error("Could not change automatic step tracking.", error);
+          $("autoStepsStatus").textContent = "Could not change automatic steps: " + (error.message || String(error));
+        } finally { $("autoStepsToggle").disabled = false; }
       }
       function loadSession() {
         const d = $("sessionDate").value,
@@ -5837,7 +6256,7 @@
         const index = context.dataIndex;
         const group = context.datasetIndex > 0 ? context.dataset.label : null;
         if (group) {
-          values = context.dataset.data;
+          values = context.dataset.data.map((point) => point && typeof point === "object" ? point.y : point);
           changes = groupChanges.get(group) || [];
         }
         if (values[index] == null) return "";
@@ -6459,10 +6878,15 @@
         const sets = document.createElement("td");
         const values = document.createElement("div"); values.className = "history-sets";
         s.sets.forEach(([w, r]) => {
+          const timed = weightedTimeExercises.has(s.exercise);
+          const text = bodyweightExercises.has(s.exercise) ? (r == null ? "" : `${r} reps`) :
+            timeOnlyExercises.has(s.exercise) ? (r == null ? "" : `${r} sec`) :
+              optionalWeightExercises.has(s.exercise) && w == null ? (r == null ? "" : `bodyweight × ${r}`) :
+                w == null ? (r == null ? "" : `${r} ${timed ? "sec" : "reps"}`) :
+                  r == null ? `${w} kg` : `${w} kg × ${r}${timed ? " sec" : ""}`;
+          if (!text) return;
           const item = document.createElement("span"); item.className = "history-set";
-          item.textContent = w == null && r == null ? "—" : bodyweightExercises.has(s.exercise) ? `${r ?? "—"} reps` :
-            optionalWeightExercises.has(s.exercise) && w == null ? `bodyweight × ${r ?? "—"}` :
-              weightedTimeExercises.has(s.exercise) ? `${w ?? "—"} kg × ${r ?? "—"} sec` : `${w ?? "—"} kg × ${r ?? "—"}`;
+          item.textContent = text;
           values.append(item);
         });
         sets.append(values);
@@ -6567,7 +6991,7 @@
       }
       function weeklyInsightPhase(phase, measurements, todayKey) {
         if (!phase) return { title: "Current Phase", message: "No active diet phase. Set phase dates in Meal Plans to see whether you're on track." };
-        const goals = data.dietPhaseGoals?.[phase.key];
+        const goals = dietPhaseGoalsForPhase(phase, data.dietPhaseGoals?.[phase.key]);
         if (goals && Object.keys(goals).length) {
           const progress = dietPhaseGoalProgress(phase, goals, measurements, todayKey);
           return { title: progress.reached ? "Weight Goal Reached" : progress.pace ? `Weight Goals — ${progress.pace}` : "Weight Goals",
@@ -6587,8 +7011,7 @@
         });
         const weights = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
         const rate = averageWeeklyWeightChange(weights);
-        const kind = phase.key?.toLowerCase().includes("cut") ? "cut" :
-          phase.key?.toLowerCase().includes("bulk") ? "bulk" : "maintenance";
+        const kind = dietPhaseGoalKind(phase) || "maintenance";
         const label = kind === "cut" ? "Cut" : phase.key === "startedLeanBulk" ? "Lean bulk" :
           kind === "bulk" ? "Bulk" : "Maintenance";
         if (rate == null) return { title: label, message: "Log weight on at least two different days in this phase to see whether you're on track." };
@@ -6654,7 +7077,7 @@
           const end = parseMilestoneDate(endValue);
           if (!start || start > todayDate || (endValue && (!end || end < start || end < todayDate)))
             return null;
-          return { key, name, start, end };
+          return { key, name, kind: milestoneKind(key), start, end };
         }).filter(Boolean).sort((a, b) => b.start - a.start)[0] || null;
       }
       function dietPhaseKind(key) {
@@ -6702,13 +7125,7 @@
         const valid = rows.filter((row) => row && parseMilestoneDate(row.date || "") &&
           row.date <= todayKey && Number.isFinite(row[metric]) && row[metric] > 0).sort(dateSort);
         const latest = valid.at(-1);
-        const futureEnds = ranges.filter((range) => range.end && range.end > todayKey && range.start <= todayKey ||
-          range.start > todayKey && range.end).map((range) => range.end).sort();
-        const horizon = new Date(today); horizon.setUTCDate(horizon.getUTCDate() + 28);
-        if (futureEnds.length && futureEnds.at(-1) > horizon.toISOString().slice(0, 10))
-          horizon.setTime(parseMilestoneDate(futureEnds.at(-1)).getTime());
-        const maxHorizon = new Date(today); maxHorizon.setUTCDate(maxHorizon.getUTCDate() + 365);
-        if (horizon > maxHorizon) horizon.setTime(maxHorizon.getTime());
+        const horizon = new Date(today); horizon.setUTCDate(horizon.getUTCDate() + 14);
         const horizonKey = horizon.toISOString().slice(0, 10);
         const dates = new Set([todayKey, horizonKey]);
         valid.forEach((row) => dates.add(row.date));
@@ -6725,25 +7142,10 @@
         const actual = labels.map((date) => valid.find((row) => row.date === date)?.[metric] ?? null);
         const projected = labels.map(() => null);
         if (!latest) return { labels, actual, projected, ranges, trend: null };
-        const recentStart = new Date(today); recentStart.setUTCDate(recentStart.getUTCDate() - 27);
+        const recentStart = new Date(today); recentStart.setUTCDate(recentStart.getUTCDate() - 7);
         const recentKey = recentStart.toISOString().slice(0, 10);
-        const current = phaseAtDate(ranges, todayKey);
-        const currentStart = current?.start > recentKey ? current.start : recentKey;
-        const recent = measurementTrend(valid, metric, recentKey, todayKey);
-        const trend = measurementTrend(valid, metric, currentStart, todayKey) ?? recent;
+        const trend = measurementTrend(valid, metric, recentKey, todayKey);
         if (trend == null) return { labels, actual, projected, ranges, trend: null };
-        const phaseRates = new Map();
-        ranges.filter((range) => range.end && range.end < todayKey).sort((a, b) => b.start.localeCompare(a.start))
-          .forEach((range) => {
-            if (phaseRates.has(range.kind)) return;
-            const rate = measurementTrend(valid, metric, range.start, range.end);
-            if (rate != null) phaseRates.set(range.kind, rate);
-          });
-        const rateAt = (date) => {
-          const phase = phaseAtDate(ranges, date);
-          if (!phase || phase.start <= todayKey) return trend;
-          return phaseRates.get(phase.kind) ?? (phase.kind === current?.kind ? trend : 0);
-        };
         const anchor = labels.indexOf(latest.date);
         projected[anchor] = latest[metric];
         let previousDate = latest.date;
@@ -6751,7 +7153,7 @@
         for (let index = anchor + 1; index < labels.length; index++) {
           const date = labels[index];
           const days = (parseMilestoneDate(date) - parseMilestoneDate(previousDate)) / 86400000;
-          value += rateAt(previousDate) * days / 7;
+          value += trend * days / 7;
           if (value <= 0) break;
           projected[index] = Number(value.toFixed(2));
           previousDate = date;
@@ -6760,11 +7162,12 @@
       }
       function phaseChartPlugin(projection, todayKey) {
         const position = (chart, date) => {
-          const index = projection.labels.indexOf(date);
-          if (index >= 0) return chart.scales.x.getPixelForValue(index);
+          const range = chartDateRange(projection.labels);
+          const offset = chartDateOffset(date, range);
+          if (offset == null) return null;
           if (date < projection.labels[0]) return chart.chartArea.left;
           if (date > projection.labels.at(-1)) return chart.chartArea.right;
-          return null;
+          return chart.scales.x.getPixelForValue(offset);
         };
         return {
           id: "dietPhaseBackground",
@@ -6795,7 +7198,8 @@
             ctx.fillStyle = "#f2f2f2";
             ctx.font = "12px system-ui";
             ctx.textAlign = "center";
-            ctx.fillText("Today", x, chartArea.top - 7);
+            ctx.textBaseline = "bottom";
+            ctx.fillText("Today", x, chartArea.top - 6);
             ctx.restore();
           },
         };
@@ -6821,14 +7225,7 @@
         });
       }
       function measurementChartTicks(labels) {
-        const long = labels.length > 1 && (parseMilestoneDate(labels.at(-1)) - parseMilestoneDate(labels[0])) / 86400000 > 60;
-        return (value, index) => {
-          if (!labels[index]) return "";
-          const date = parseMilestoneDate(labels[index]);
-          if (!long) return date.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
-          return index === 0 || labels[index].slice(0, 7) !== labels[index - 1].slice(0, 7)
-            ? date.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" }) : "";
-        };
+        return (value) => chartTickLabel(value, labels);
       }
       function renderOverview() {
         const todayDate = milestoneToday();
@@ -6860,6 +7257,7 @@
           formatStatsChange(averageWeeklyWeightChange(weights), "lb");
         $("overviewWeightPeriod").textContent = `${statsPeriodLabels[statsRange]} · set in Measurements`;
         $("overviewPhase").textContent = phase ? phase.name : "—";
+        $("overviewPhase").style.fontSize = phase ? `${Math.max(15, 23 - Math.max(0, phase.name.length - 15) * 0.5)}px` : "";
         $("overviewPhaseDate").textContent = phase
           ? `Started ${dateLabel(phase.start.toISOString().slice(0, 10))}`
           : "No active diet phase";
@@ -7076,13 +7474,13 @@
               { label: "Projected", data: projection.projected, borderColor: chartColor("projection"), pointBackgroundColor: chartColor("projection"),
                 backgroundColor: chartColor("projection"), fill: false, borderDash: [6, 4], spanGaps: false, pointRadius: 2 },
             ],
-            false, undefined, { legend: false, x: { callback: measurementChartTicks(projection.labels), maxTicksLimit: 12 } },
+            false, undefined, { legend: false, layout: { padding: { top: 24 } }, x: { callback: measurementChartTicks(projection.labels), maxTicksLimit: 12 } },
             [phaseChartPlugin(projection, todayKey)],
           );
           const status = $(key === "weight" ? "weightProjectionStatus" : "navelProjectionStatus");
           status.textContent = projection.trend == null
-            ? "Daily readings and trailing 7-day average. Add at least two recent readings to show a projection."
-            : `Daily readings, trailing 7-day average and dashed projection. Recent trend: ${formatStatsChange(projection.trend, key === "weight" ? "lb/week" : "cm/week")}.`;
+            ? "Daily readings and trailing 7-day average. Add at least two readings in the last 7 days to show a projection."
+            : `Daily readings, trailing 7-day average and dashed projection. Last 7 days trend: ${formatStatsChange(projection.trend, key === "weight" ? "lb/week" : "cm/week")}.`;
         }
         const weeks = {};
         rows.forEach((r) => {
@@ -7228,7 +7626,6 @@
       });
       $("nutritionPhase").onchange = () => nutritionSelectPhase($("nutritionPhase").value);
       $("closeMealEditor").onclick = () => switchPage("meals");
-      $("manageDietPhases").onclick = openDietPhases;
       $("createDietPhase").onclick = openDietPhases;
       $("nutritionNewPlan").onclick = () => {
         if (!nutritionEditor || (nutritionEditorDirty && !confirm("Discard unsaved meal plan edits?"))) return;
@@ -7424,9 +7821,13 @@
           if (mode === "plan" && existing?.planId && (selected === existing.planId || (!selected && nutritionAssignedPlan(date)?.id === existing.planId)) &&
               existing.planDay === day && !nutritionPlanRefreshed) {
             row = { ...existing };
-            if (steps == null) delete row.steps; else row.steps = steps;
+            if (steps == null) { delete row.steps; if (existing.stepsSource === "automatic") row.stepsSource = "manual"; }
+            else { row.steps = steps; row.stepsSource = "manual"; }
             if ($("nutritionDayNote").value.trim()) row.note = $("nutritionDayNote").value.trim(); else delete row.note;
           }
+          else if (steps == null && existing?.stepsSource === "automatic" && !nutritionHasTotals(totals) &&
+              !$("nutritionDayNote").value.trim() && !nutritionExcluded.length)
+            row = { date, mode, stepsSource: "manual" };
           else row = nutritionSnapshot(date, steps, mode, plan, day, totals, $("nutritionDayNote").value, nutritionExcluded);
         } catch (error) {
           $("nutritionDayStatus").textContent = error.message;
@@ -7645,8 +8046,10 @@
           }),
       );
       $("export").onclick = exportVantageBackup;
+      $("autoBackupChoose").onclick = chooseAutomaticBackup;
+      $("autoBackupDisable").onclick = disableAutomaticBackup;
+      $("autoStepsToggle").onclick = toggleAutomaticSteps;
       $("closeRoutineEditor").onclick = () => switchPage("routine");
-      $("showRoutineWeek").onclick = () => $("routineWeekPanel").scrollIntoView({ block: "start" });
       $("settingsForm").addEventListener("submit", (event) => {
         event.preventDefault();
         const previous = data.settings;
@@ -7686,15 +8089,22 @@
         if (!name) { $("milestoneAddStatus").textContent = "Enter a name."; return; }
         addMilestone(type, name, null, $("milestoneAddStatus"));
       });
+      const dietPhaseAddGoalFields = () => ({
+        target: $("dietPhaseGoalWeight"), change: $("dietPhaseGoalChange"), weekly: $("dietPhaseWeeklyChange"), unit: $("dietPhaseWeeklyUnit"),
+      });
+      $("dietPhaseKind").onchange = () => syncDietPhaseGoalFields($("dietPhaseKind").value, dietPhaseAddGoalFields());
+      syncDietPhaseGoalFields($("dietPhaseKind").value, dietPhaseAddGoalFields());
       $("dietPhaseAddForm").addEventListener("submit", (event) => {
         event.preventDefault();
         const name = $("dietPhaseName").value.trim();
         if (!name) { $("dietPhaseAddStatus").textContent = "Enter a name."; return; }
-        const goals = dietPhaseGoalValues($("dietPhaseGoalWeight").value, $("dietPhaseGoalChange").value, $("dietPhaseWeeklyChange").value);
+        const kind = $("dietPhaseKind").value;
+        const goals = dietPhaseGoalValues($("dietPhaseGoalWeight").value, $("dietPhaseGoalChange").value,
+          $("dietPhaseWeeklyChange").value, $("dietPhaseWeeklyUnit").value, kind);
         if (!dietPhaseGoalsValid({ pending: goals }, [{ type: "diet", items: [["pending", name]] }])) {
-          $("dietPhaseAddStatus").textContent = "Enter a positive goal weight and valid signed gain or loss amounts."; return;
+          $("dietPhaseAddStatus").textContent = "Enter a positive goal weight and valid gain or loss amounts (percentages must be 100 or less)."; return;
         }
-        addMilestone("diet", name, $("dietPhaseKind").value, $("dietPhaseAddStatus"), goals);
+        addMilestone("diet", name, kind, $("dietPhaseAddStatus"), goals);
       });
       function addMilestone(type, name, kind, status, goals = {}) {
         const group = milestoneGroups.find((item) => item.type === type);
@@ -7712,6 +8122,7 @@
         $("milestoneAddName").value = "";
         $("dietPhaseName").value = "";
         $("dietPhaseGoalWeight").value = ""; $("dietPhaseGoalChange").value = ""; $("dietPhaseWeeklyChange").value = "";
+        $("dietPhaseWeeklyUnit").value = "lb";
         status.textContent = `${name} added.`;
         renderMilestones();
         if (type !== "diet") setWorkspaceView("milestones", type);
@@ -7982,6 +8393,10 @@
       let maintenanceDay = today();
       mealPlansPage.addEventListener("load", () => refreshMealPlansPage(true));
       setInterval(() => {
+        if (automaticStepsEnabled) syncAutomaticSteps().catch((error) => {
+          console.error("Could not sync automatic steps.", error);
+          $("autoStepsStatus").textContent = "Could not sync automatic steps: " + (error.message || String(error));
+        });
         if (!$("overview").classList.contains("hidden") && overviewDay !== today()) {
           renderOverview();
           overviewDay = today();
@@ -7997,6 +8412,16 @@
           });
         }
       }, 60000);
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden && automaticStepsEnabled) syncAutomaticSteps().catch((error) => {
+          console.error("Could not sync automatic steps.", error);
+          $("autoStepsStatus").textContent = "Could not sync automatic steps: " + (error.message || String(error));
+        });
+      });
+      syncAutomaticSteps().catch((error) => {
+        console.error("Could not load automatic steps.", error);
+        $("autoStepsStatus").textContent = "Could not load automatic steps: " + (error.message || String(error));
+      });
       Object.entries(workspaceViews).forEach(([workspace, view]) => setWorkspaceView(workspace, view));
       refreshRoutineData();
       applySettings();

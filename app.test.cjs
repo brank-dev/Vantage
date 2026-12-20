@@ -121,6 +121,21 @@ test("Android registers a native backup save dialog without storage permissions"
   assert.doesNotMatch(read("android/app/src/main/AndroidManifest.xml"), /WRITE_EXTERNAL_STORAGE|MANAGE_EXTERNAL_STORAGE/);
 });
 
+test("automatic backups persist a single native target and Android steps use a foreground sensor", () => {
+  const plugin = read("android/app/src/main/java/com/fitnessprogresstracker/app/BackupPlugin.java");
+  assert.match(plugin, /takePersistableUriPermission/);
+  assert.match(plugin, /openOutputStream\(Uri\.parse\(uri\), "wt"\)/);
+  assert.match(read("android/app/src/main/java/com/fitnessprogresstracker/app/MainActivity.java"), /registerPlugin\(StepPlugin\.class\)/);
+  assert.match(read("android/app/src/main/java/com/fitnessprogresstracker/app/StepPlugin.java"), /ACTIVITY_RECOGNITION/);
+  assert.match(read("android/app/src/main/java/com/fitnessprogresstracker/app/StepService.java"), /TYPE_STEP_COUNTER/);
+  assert.match(read("android/app/src/main/java/com/fitnessprogresstracker/app/StepService.java"), /startForeground/);
+  assert.match(read("android/app/src/main/AndroidManifest.xml"), /FOREGROUND_SERVICE_HEALTH/);
+  assert.match(read("android/app/src/main/AndroidManifest.xml"), /foregroundServiceType="health"/);
+  assert.match(read("desktop/main.cjs"), /fs\.renameSync\(temporary, target\)/);
+  assert.match(read("desktop/preload.cjs"), /backupWrite/);
+  assert.ok(JSON.parse(read("package.json")).build.files.includes("desktop/preload.cjs"));
+});
+
 test("release cleanup keeps current outputs and removes only generated old artifacts", () => {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), "vantage-release-"));
   const release = path.join(temp, "release"), unpacked = path.join(temp, "packaged");

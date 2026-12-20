@@ -6,7 +6,7 @@
 
 <p align="center"><strong>Your offline fitness tracker for Android, Windows and the web.</strong></p>
 
-Vantage helps you log workouts, manage routines and meal plans, and track measurements, nutrition and milestones. Your data stays on your device: there’s no account or automatic cross-device sync.
+Vantage helps you log workouts, manage routines and meal plans, and track measurements, nutrition and your fitness journey. Your data stays on your device: there’s no account or automatic cross-device sync.
 
 ## Download Vantage
 
@@ -22,7 +22,7 @@ If a GitHub Release hasn’t been published yet, browse the checked-in files in 
 
 - **Workouts:** Log exercises and sets, mark them done, and review your workout history and weekly comparisons.
 - **Routines:** Set up a weekly split, assign workouts to days, and customize exercises and form notes.
-- **Measurements and milestones:** Record measurements and manage training phases and achievements.
+- **Measurements and Journey:** Record measurements and manage training phases and achievements.
 - **Nutrition and steps:** Track meals and daily steps, manage meal plans and diet phases, and view progress toward your goals.
 - **Appearance:** Change the accent and chart colours or adjust the mobile display scale in **Settings**.
 
@@ -83,15 +83,20 @@ To use it on another device, deploy the contents of `dist/` to an HTTPS static h
 
 Android opens the system save dialog; mobile browsers may offer a save/share dialog or download directly. Imports replace existing data after confirmation. Backups include workouts, measurements, nutrition, meal plans, diet and training phases, milestones, routine settings and appearance preferences. Personal backups are not included in the repo. Older tracker-only and routine-only backups, including `fitness-backup.json`, can still be imported.
 
+**Automatic backups:** In **Settings**, choose **Choose Backup File** to replace the same file after each change while Vantage is open. Windows uses a native file picker; Android uses a persistent document permission; supported browsers use the file picker and may ask you to reconnect permission after reopening. Keep the file in a folder you back up separately if you also want cloud or external storage. If the file is moved or permission is revoked, choose it again. Browsers without file access still support manual export.
+
+**Automatic steps:** On Android, enable **Automatic Steps** in Settings and allow Physical activity and notifications. Vantage uses the phone's step-counter sensor and a foreground notification; counts start when enabled and are merged into Nutrition & Steps when you reopen the app. Manually entered steps take priority. Android battery restrictions or force-stopping the app can interrupt tracking; Windows and web browsers do not provide a standard step sensor and still support manual entry.
+
 ## Tips for using Vantage
 
-- **Navigation:** On mobile, use the bottom navigation for **Home**, **Tracking**, **Routine**, **Meal Plans** and **Milestones**. The Settings cog is in the centered header.
+- **Navigation:** On mobile, use the bottom navigation for **Home**, **Tracking**, **Routine**, **Diets** and **Journey**. The Settings cog is in the centered header. The navigation buttons use rounded squares; only text boxes allow text selection.
 - **Tracking:** Use the **Training**, **Measurements** and **Nutrition & Steps** tabs. Each has **Logger**, **Graphs & Stats** and **History** sections.
-- **Workout log:** Exercises appear as cards, with sets stacked vertically, **Done** checkboxes and an **Add set** button. History and weekly comparisons also stack vertically on mobile.
-- **Routines:** In **Routine > Edit Routine**, choose a split and assign workouts to weekdays. **Full Body** supports 1–7 days; **Upper / Lower** and **Push / Pull / Legs** offer A/B workouts. Add predefined exercises or customize their prescription and form notes. To move workouts for just one week without changing your usual routine or saved logs, use **Restructure Week** or **Workout Log**. If you have no routine, choose **Create Routine**.
-- **Meal plans:** In **Meal Plans > Edit Plans & Diets**, create a diet phase before assigning a plan. Edit meal names, times, ingredients, nutrition, targets and step goals. Use **Add Ingredient** for more rows; each ingredient has a separate name and amount. Plans default to scheduled weekdays; choose **Choose a plan each day** to select from saved plans when logging nutrition.
-- **Goals and progress:** Diet phases can store a goal weight, total gain/loss and weekly gain/loss; use negative values to lose weight and positive values to gain. See **Overview** for progress. **Nutrition & Steps > Graphs & Stats** shows daily steps, 7-day averages, totals, highest days and step-goal progress for 7 days, 30 days, the current phase or all time.
-- **Milestones:** Use **Milestones** to add, rename or delete training phases and achievements.
+- **Graphs:** Charts show up to six weeks at once. Scroll horizontally to view earlier or later weeks; weight and navel projections extend only two weeks beyond today and continue the trend from the last seven days.
+- **Workout log:** Exercises appear as cards, with sets stacked vertically, **Done** checkboxes and an **Add set** button. History and weekly comparisons also stack vertically on mobile; missing sets are left blank in history.
+- **Routines:** In **Routine > Edit Routine**, choose a split and assign workouts to weekdays. **Full Body** supports 1–7 days; **Upper / Lower** and **Push / Pull / Legs** offer A/B workouts. Add predefined exercises or customize their prescription and form notes. Use the **Restructure Week** tab to move workouts for just one week without changing your usual routine or saved logs; you can also open it from **Workout Log**. If you have no routine, choose **Create Routine**.
+- **Meal plans:** In **Diets > Edit Plans & Diets**, use **Edit Diet Phases** to create a diet phase before assigning a plan in **Edit Meal Plans**. The Diets tab shows today's meal plan and its name when available; select another weekday to view that day's plan. Edit meal names, times, ingredients, nutrition, targets and step goals. Use **Add Ingredient** for more rows; each ingredient has a separate name and amount. Plans default to scheduled weekdays; choose **Choose a plan each day** to select from saved plans when logging nutrition.
+- **Goals and progress:** Cut and bulk phases can store a goal weight, total change and weekly loss or gain in pounds or as a percentage of your latest logged body weight. Enter the amount; the phase determines whether it is a gain or loss. Goal weight takes priority over total change. Maintenance phases track weight trends without weight goals. See **Overview** for progress. **Nutrition & Steps > Graphs & Stats** shows daily steps, 7-day averages, totals, highest days and step-goal progress for 7 days, 30 days, the current phase or all time.
+- **Journey:** Use **Journey** to add, rename or delete training phases and achievements.
 
 ## Development and checks
 

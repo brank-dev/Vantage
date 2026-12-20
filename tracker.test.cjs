@@ -60,6 +60,7 @@ vm.runInContext([
   section("      const strengthGroupColors =", "      const muscleFields ="),
   section("      const milestoneGroups =", "      const nutritionDays ="),
   section("      const nutritionDays =", "      data.nutrition = nutritionMigrate("),
+  section("      const chartWeekDays =", "      function chartViewport(") + "\nglobalThis.chartWeekDays = chartWeekDays;",
   section("      function dateLabel(", "      function previousWeekDate("),
   section("      function utcDate(", "      function milestoneToday("),
   section("      function milestoneElapsed(", "      function updateMilestone("),
@@ -190,6 +191,36 @@ test("diet phase weight goals calculate total progress and signed weekly pace", 
   assert.equal(context.dietPhaseGoalProgress(phase, { weekly: -1 }, [], "2026-12-15").available, false);
   assert.equal(context.dietPhaseGoalsValid({ startedCut: { targetWeight: 175, weekly: -1 } }), true);
   assert.equal(context.dietPhaseGoalsValid({ startedCut: { targetWeight: 0 } }), false);
+});
+
+test("weekly diet goals support body-weight percentages and phase-specific directions", () => {
+  const cut = { key: "cut", start: "2026-12-01" };
+  const bulk = { key: "bulk", start: "2026-12-01" };
+  const maintenance = { key: "startedSecondMaintenance", start: "2026-12-01" };
+  const cutRows = [{ date: "2026-12-01", weight: 180 }, { date: "2026-12-08", weight: 179.1 }, { date: "2026-12-15", weight: 178.2 }];
+  const bulkRows = [{ date: "2026-12-01", weight: 180 }, { date: "2026-12-08", weight: 180.9 }];
+  const cutGoals = context.dietPhaseGoalValues("175", "2", "0.5", "percent", "cut");
+  assert.equal(cutGoals.change, -2);
+  assert.equal(cutGoals.weekly, -0.5);
+  assert.equal(cutGoals.weeklyUnit, "percent");
+  const progress = context.dietPhaseGoalProgress(cut, cutGoals, cutRows, "2026-12-15");
+  assert.ok(Math.abs(progress.weekly - -0.9) < 0.000001);
+  assert.ok(Math.abs(progress.goalWeekly - -0.891) < 0.000001);
+  assert.equal(progress.pace, "On track");
+  assert.match(context.dietPhaseGoalText(progress), /Weekly goal: -0\.5% body weight\/week/);
+  assert.match(context.dietPhaseGoalText(progress), /On track: -0\.51% body weight\/week/);
+  const bulkGoals = context.dietPhaseGoalValues("", "", "-0.5", "percent", "bulk");
+  assert.equal(bulkGoals.weekly, 0.5);
+  assert.equal(context.dietPhaseGoalProgress(bulk, bulkGoals, bulkRows, "2026-12-08").pace, "On track");
+  assert.equal(context.dietPhaseGoalProgress(cut, { weekly: -1 }, cutRows, "2026-12-15").goalWeekly, -1);
+  assert.equal(context.dietPhaseGoalProgress(cut, { weekly: -0.5, weeklyUnit: "percent" }, cutRows, "2026-12-01").pace, null);
+  assert.equal(context.dietPhaseGoalProgress(cut, { weekly: -0.5, weeklyUnit: "percent" }, [], "2026-12-15").available, false);
+  assert.equal(context.dietPhaseGoalProgress(maintenance, { targetWeight: 175, weekly: -1 }, cutRows, "2026-12-15").available, false);
+  assert.equal(Object.keys(context.dietPhaseGoalValues("175", "2", "0.5", "percent", "maintenance")).length, 0);
+  assert.equal(context.dietPhaseGoalsValid({ startedCut: { weekly: -0.5, weeklyUnit: "percent" } }), true);
+  assert.equal(context.dietPhaseGoalsValid({ startedCut: { weekly: -0.5, weeklyUnit: "invalid" } }), false);
+  assert.equal(context.dietPhaseGoalsValid({ startedCut: { weekly: 101, weeklyUnit: "percent" } }), false);
+  assert.equal(context.dietPhaseGoalsValid({ startedCut: { weeklyUnit: "percent" } }), false);
 });
 
 test("meal ingredient rows preserve legacy portions and flexible plans default to scheduled", () => {
@@ -753,14 +784,47 @@ test("weight and navel projections shade phases and start at the latest actual r
   assert.equal(context.measurementTrend(rows, "weight", "2026-12-01", "2026-12-08"), -1);
   const weight = context.measurementProjection(rows, "weight", ranges, "2026-12-19");
   assert.equal(weight.labels.includes("2026-12-19"), true);
-  assert.equal(weight.labels.includes("2027-02-28"), true);
+  assert.equal(weight.labels.includes("2027-01-02"), true);
+  assert.equal(weight.labels.includes("2027-02-28"), false);
   assert.equal(weight.actual[weight.labels.indexOf("2026-12-19")], 148);
   assert.equal(weight.projected[weight.labels.indexOf("2026-12-19")], 148);
-  assert.equal(weight.projected[weight.labels.indexOf("2027-02-28")] != null, true);
+  assert.equal(weight.projected[weight.labels.indexOf("2027-01-02")] != null, true);
+  assert.equal(weight.projected.filter((value) => value != null).length, 5);
+  assert.equal(weight.projected.every((value, index) => value == null || weight.labels[index] <= "2027-01-02"), true);
   assert.equal(weight.actual.includes(999), false);
   const navel = context.measurementProjection(rows, "navel", ranges, "2026-12-19");
   assert.equal(navel.projected[navel.labels.indexOf("2026-12-19")], 83);
   assert.equal(context.measurementProjection([], "weight", ranges, "2026-12-19").trend, null);
+});
+
+test("measurement projections continue only the last seven days across future phases", () => {
+  const ranges = [
+    { kind: "bulk", start: "2026-12-01", end: "2026-12-11" },
+    { kind: "cut", start: "2026-12-18", end: "2026-12-25" },
+    { kind: "bulk", start: "2026-12-26", end: "2027-01-20" },
+  ];
+  const rows = [{ date: "2026-12-01", weight: 140, navel: 80 }, { date: "2026-12-08", weight: 140, navel: 80 },
+    { date: "2026-12-12", weight: 150, navel: 85 }, { date: "2026-12-19", weight: 148, navel: 83 }];
+  const projection = context.measurementProjection(rows, "weight", ranges, "2026-12-19");
+  assert.equal(projection.trend, -2);
+  assert.equal(projection.projected[projection.labels.indexOf("2026-12-26")], 146);
+  assert.equal(projection.projected[projection.labels.indexOf("2027-01-02")], 144);
+  const navel = context.measurementProjection(rows, "navel", ranges, "2026-12-19");
+  assert.equal(navel.trend, -2);
+  assert.equal(navel.projected[navel.labels.indexOf("2027-01-02")], 79);
+  assert.equal(context.measurementProjection(rows.slice(0, 3), "weight", ranges, "2026-12-19").trend, null);
+});
+
+test("chart windows use calendar days and keep short ranges unscrollable", () => {
+  assert.equal(context.chartWeekDays, 42);
+  assert.equal(context.chartDateRange([]), null);
+  assert.equal(context.chartDateRange(["invalid"]), null);
+  const range = context.chartDateRange(["2026-12-19", "2026-10-01", "2026-12-01"]);
+  assert.equal(range.span, 79);
+  assert.equal(context.chartDateOffset("2026-12-19", range), 79);
+  assert.equal(context.chartTickDate(79, ["2026-12-19", "2026-10-01"]), "2026-12-19");
+  assert.equal(context.chartTickLabel(0, ["2026-10-01", "2026-12-19"]), "1 Oct");
+  assert.equal(context.chartDateRange(["2026-12-01", "2026-12-08"]).span, 7);
 });
 
 test("daily nutrition history keeps all rows without row actions and uses the shared scroll limit", () => {
@@ -876,7 +940,7 @@ test("plateau lists limit their height to ten workouts and account for scroll po
 });
 
 test("navigation rows opt into responsive menus and retain accessible toggle controls", () => {
-  for (const title of ["Fitness Pages", "Vantage Sections", "Strength Views", "Measurement Views", "Nutrition Views", "Milestone Views", "Routine Views", "Diet Phases", "Days of the Week"])
+  for (const title of ["Fitness Pages", "Vantage Sections", "Strength Views", "Measurement Views", "Nutrition Views", "Journey Views", "Routine Views", "Diet Phases", "Days of the Week"])
     assert.match(html, new RegExp(`data-responsive-menu data-menu-title="${title}"`));
   assert.match(html, /toggle\.className = "responsive-menu-toggle"/);
   assert.match(html, /aria-expanded/);
