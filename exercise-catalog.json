@@ -1,0 +1,912 @@
+[
+  {
+    "name": "Bench Press",
+    "trackerExercise": "Bench Press",
+    "muscles": "Chest, Front Delts, Triceps Brachii",
+    "primaryMuscles": [
+      "Chest"
+    ],
+    "description": "Plant feet flat on the floor, retract shoulder blades, maintain a slight natural arch in your back, grip the bar slightly wider than shoulder width, lower the bar to touch your chest, keep wrists straight above elbows.",
+    "fields": [
+      {
+        "label": "Current Weight",
+        "value": ""
+      },
+      {
+        "label": "Start Height",
+        "value": ""
+      },
+      {
+        "label": "Stopper Height",
+        "value": ""
+      }
+    ],
+    "sets": 3,
+    "min": 8,
+    "max": 12,
+    "unit": "reps",
+    "qualifier": "",
+    "recordMax": true,
+    "mode": "weighted",
+    "id": "Bench Press"
+  },
+  {
+    "name": "Lat Pulldown (Wide Grip)",
+    "trackerExercise": "Lat Pulldown (Wide Grip)",
+    "muscles": "Lats, Teres Major, Biceps Brachii, Brachialis, Brachioradialis, Rhomboids, Middle and Lower Traps, Rear Delts, Infraspinatus, Teres Minor, Forearm Flexors",
+    "primaryMuscles": [
+      "Back"
+    ],
+    "description": "Pull the bar down to your upper chest.",
+    "fields": [
+      {
+        "label": "Current Weight",
+        "value": ""
+      }
+    ],
+    "sets": 3,
+    "min": 10,
+    "max": 12,
+    "unit": "reps",
+    "qualifier": "",
+    "recordMax": true,
+    "mode": "weighted",
+    "id": "Lat Pulldown (Wide Grip)"
+  },
+  {
+    "name": "Machine Low Row",
+    "trackerExercise": "Machine Low Row",
+    "muscles": "Lats, Teres Major, Rhomboids, Middle and Lower Traps, Rear Delts, Brachialis, Biceps Brachii, Brachioradialis, Infraspinatus, Teres Minor, Chest, Forearm Flexors",
+    "primaryMuscles": [
+      "Back"
+    ],
+    "description": "Keep your chest pressed against the pad, maintain an upright torso and neutral spine. Pull your elbows straight back. Bring the handles to your torso.",
+    "fields": [
+      {
+        "label": "Current Weight",
+        "value": ""
+      },
+      {
+        "label": "Seat Adjustment",
+        "value": ""
+      }
+    ],
+    "sets": 3,
+    "min": 10,
+    "max": 12,
+    "unit": "reps",
+    "qualifier": "",
+    "recordMax": true,
+    "mode": "weighted",
+    "id": "Machine Low Row"
+  },
+  {
+    "name": "Machine Shoulder Press",
+    "trackerExercise": "Machine Shoulder Press",
+    "muscles": "Front Delts, Side Delts, Triceps Brachii, Upper Chest, Supraspinatus, Middle and Lower Traps, Serratus Anterior",
+    "primaryMuscles": [
+      "Shoulders"
+    ],
+    "description": "Ensure the handles start at about shoulder height. Keep your feet flat and back flat against the seat.",
+    "fields": [
+      {
+        "label": "Current Weight",
+        "value": ""
+      },
+      {
+        "label": "Seat Adjustment",
+        "value": ""
+      }
+    ],
+    "sets": 3,
+    "min": 10,
+    "max": 12,
+    "unit": "reps",
+    "qualifier": "",
+    "recordMax": true,
+    "mode": "weighted",
+    "id": "Machine Shoulder Press"
+  },
+  {
+    "name": "Machine Reverse Fly",
+    "trackerExercise": "Machine Reverse Fly",
+    "muscles": "Rear Delts, Rhomboids, Middle Traps, Infraspinatus, Teres Minor",
+    "primaryMuscles": [
+      "Shoulders"
+    ],
+    "description": "Ensure handles are at shoulder height. Focus on a controlled stretch at the start of the movement.",
+    "fields": [
+      {
+        "label": "Current Weight",
+        "value": ""
+      },
+      {
+        "label": "Seat Adjustment",
+        "value": ""
+      },
+      {
+        "label": "Reach Adjustment",
+        "value": ""
+      }
+    ],
+    "sets": 3,
+    "min": 12,
+    "max": 15,
+    "unit": "reps",
+    "qualifier": "",
+    "recordMax": false,
+    "mode": "weighted",
+    "id": "Machine Reverse Fly"
+  },
+  {
+    "name": "Barbell Finger Curls",
+    "trackerExercise": "Barbell Finger Curls",
+    "muscles": "Finger, Forearm & Wrist Flexors, Forearm and Hand Gripping Muscles",
+    "primaryMuscles": [
+      "Forearms & grip"
+    ],
+    "description": "Palms facing forward. Let the bar roll to your fingertips, then curl your fingers to bring it back up. Keep wrist movement minimal.",
+    "fields": [
+      {
+        "label": "Current Weight",
+        "value": ""
+      }
+    ],
+    "sets": 2,
+    "min": 12,
+    "max": 15,
+    "unit": "reps",
+    "qualifier": "",
+    "recordMax": false,
+    "mode": "weighted",
+    "id": "Barbell Finger Curls"
+  },
+  {
+    "name": "Dumbbell Wrist Curls",
+    "trackerExercise": "Dumbbell Wrist Curls",
+    "muscles": "Forearm, Wrist & Finger Flexors",
+    "primaryMuscles": [
+      "Forearms & grip"
+    ],
+    "description": "Sit with your forearms resting on your thighs, palms facing upwards and wrists extending beyond your knees. Slowly lower the dumbbells into a comfortable stretch, then curl your palms towards your forearms. Keep your forearms stationary throughout the movement.",
+    "fields": [
+      {
+        "label": "Current Weight",
+        "value": ""
+      }
+    ],
+    "sets": 2,
+    "min": 12,
+    "max": 20,
+    "unit": "reps",
+    "qualifier": "",
+    "recordMax": false,
+    "mode": "weighted",
+    "id": "Dumbbell Wrist Curls"
+  },
+  {
+    "name": "Face-Away Bayesian Cable Curls",
+    "trackerExercise": "Face-Away Bayesian Cable Curls",
+    "muscles": "Biceps Brachii (Long & Short Heads), Brachialis, Brachioradialis",
+    "primaryMuscles": [
+      "Biceps"
+    ],
+    "description": "Lower the cable to just below hand height and attach a D-handle. Step forwards into a staggered stance. Position your upper arm slightly behind your torso, approximately aligned with your back leg. Curl towards your shoulder without allowing your elbow to drift forwards. Slowly extend for a deep stretch.",
+    "fields": [
+      {
+        "label": "Current Weight",
+        "value": ""
+      },
+      {
+        "label": "Height Adjustment",
+        "value": ""
+      }
+    ],
+    "sets": 3,
+    "min": 10,
+    "max": 15,
+    "unit": "reps",
+    "qualifier": "per arm",
+    "recordMax": false,
+    "mode": "weighted",
+    "id": "Face-Away Bayesian Cable Curls"
+  },
+  {
+    "name": "Overhead Cable Triceps Extension",
+    "trackerExercise": "Overhead Cable Triceps Extension",
+    "muscles": "Triceps (All Heads)",
+    "primaryMuscles": [
+      "Triceps"
+    ],
+    "description": "Set the cable to waist height. Face away and step forward. Elbows beside your ears. Allow the cable to pull your hands behind your head until you feel a stretch between your elbows and armpits. Extend forwards and upwards while keeping your upper arms relatively stationary. Avoid arching lower back.",
+    "fields": [
+      {
+        "label": "Current Weight",
+        "value": ""
+      },
+      {
+        "label": "Height Adjustment",
+        "value": ""
+      }
+    ],
+    "sets": 3,
+    "min": 10,
+    "max": 12,
+    "unit": "reps",
+    "qualifier": "",
+    "recordMax": false,
+    "mode": "weighted",
+    "id": "Overhead Cable Triceps Extension"
+  },
+  {
+    "name": "Single-Arm Cable Lateral Raise",
+    "trackerExercise": "Single-Arm Cable Lateral Raise",
+    "muscles": "Side Delts, Supraspinatus, Front Delts, Middle and Lower Traps, Serratus Anterior",
+    "primaryMuscles": [
+      "Shoulders"
+    ],
+    "description": "(D Handle) Hold the pulley station for stability, lean to the side a little with your arm bent almost 90 degrees. Raise the upper arm to around shoulder height, or slightly higher if comfortable. Avoid shrugging.",
+    "fields": [
+      {
+        "label": "Current Weight",
+        "value": ""
+      },
+      {
+        "label": "Height Adjustment",
+        "value": ""
+      }
+    ],
+    "sets": 3,
+    "min": 12,
+    "max": 15,
+    "unit": "reps",
+    "qualifier": "per arm",
+    "recordMax": false,
+    "mode": "weighted",
+    "id": "Single-Arm Cable Lateral Raise"
+  },
+  {
+    "name": "Leg Press (Standard Foot Placement)",
+    "trackerExercise": "Leg Press (Standard Foot Placement)",
+    "muscles": "Quads, Gluteus Maximus, Hip Adductors, Soleus, Hamstrings",
+    "primaryMuscles": [
+      "Quadriceps",
+      "Glutes"
+    ],
+    "description": "Place feet shoulder-width apart around the middle of the platform. Keep heels planted, knees aligned with toes and pelvis against the pad.",
+    "fields": [
+      {
+        "label": "Current Weight",
+        "value": ""
+      },
+      {
+        "label": "Seat Adjustment",
+        "value": ""
+      }
+    ],
+    "sets": 4,
+    "min": 10,
+    "max": 12,
+    "unit": "reps",
+    "qualifier": "",
+    "recordMax": true,
+    "mode": "weighted",
+    "id": "Leg Press (Standard Foot Placement)"
+  },
+  {
+    "name": "Leg Extensions",
+    "trackerExercise": "Leg Extensions",
+    "muscles": "Quads (All Four Heads)",
+    "primaryMuscles": [
+      "Quadriceps"
+    ],
+    "description": "Align knees with the machine pivot. Set the pad just above ankles. Extend knees smoothly, squeeze quads and lower slowly.",
+    "fields": [
+      {
+        "label": "Current Weight",
+        "value": ""
+      },
+      {
+        "label": "Seat Adjustment",
+        "value": ""
+      },
+      {
+        "label": "Pad Adjustment",
+        "value": ""
+      },
+      {
+        "label": "Wheel Adjustment",
+        "value": ""
+      }
+    ],
+    "sets": 3,
+    "min": 10,
+    "max": 15,
+    "unit": "reps",
+    "qualifier": "",
+    "recordMax": false,
+    "mode": "weighted",
+    "id": "Leg Extensions"
+  },
+  {
+    "name": "Seated Leg Curls",
+    "trackerExercise": "Seated Leg Curls",
+    "muscles": "Hamstrings (All Heads), Gastrocnemius, Gracilis, Sartorius",
+    "primaryMuscles": [
+      "Hamstrings"
+    ],
+    "description": "Align knees with the pivot, secure thighs beneath the pad. Curl heels down and back without lifting hips. Slowly return to full comfortable extension.",
+    "fields": [
+      {
+        "label": "Current Weight",
+        "value": ""
+      },
+      {
+        "label": "Seat Adjustment",
+        "value": ""
+      },
+      {
+        "label": "Pad Adjustments",
+        "value": ""
+      },
+      {
+        "label": "Wheel Adjustment",
+        "value": ""
+      }
+    ],
+    "sets": 3,
+    "min": 10,
+    "max": 15,
+    "unit": "reps",
+    "qualifier": "",
+    "recordMax": false,
+    "mode": "weighted",
+    "id": "Seated Leg Curls"
+  },
+  {
+    "name": "Standing Dumbbell Calf Raises",
+    "trackerExercise": "Standing Dumbbell Calf Raises",
+    "muscles": "Gastrocnemius, Soleus",
+    "primaryMuscles": [
+      "Calves"
+    ],
+    "description": "Keep knees nearly straight. Hold a stable support if needed. Rise onto the balls of your feet, pause, then lower into a comfortable stretch.",
+    "fields": [
+      {
+        "label": "Current Weight",
+        "value": ""
+      }
+    ],
+    "sets": 4,
+    "min": 12,
+    "max": 20,
+    "unit": "reps",
+    "qualifier": "",
+    "recordMax": false,
+    "mode": "weighted",
+    "id": "Standing Dumbbell Calf Raises"
+  },
+  {
+    "name": "Cable Hip Abduction (Outwards)",
+    "trackerExercise": "Cable Hip Abduction (Outwards)",
+    "muscles": "Gluteus Medius, Gluteus Minimus, Tensor Fasciae Latae",
+    "primaryMuscles": [
+      "Glutes",
+      "Hip flexors"
+    ],
+    "description": "Attach an ankle strap to a low pulley. Stand sideways with working leg furthest from the machine. Move leg outwards without leaning or rotating hips.",
+    "fields": [
+      {
+        "label": "Current Weight",
+        "value": ""
+      },
+      {
+        "label": "Height Adjustment",
+        "value": ""
+      }
+    ],
+    "sets": 3,
+    "min": 12,
+    "max": 20,
+    "unit": "reps",
+    "qualifier": "per leg",
+    "recordMax": false,
+    "mode": "weighted",
+    "id": "Cable Hip Abduction (Outwards)"
+  },
+  {
+    "name": "Cable Hip Adduction (Inwards)",
+    "trackerExercise": "Cable Hip Adduction (Inwards)",
+    "muscles": "Hip Adductors, Gracilis, Pectineus",
+    "primaryMuscles": [
+      "Hip adductors"
+    ],
+    "description": "Attach an ankle strap to a low pulley. Stand sideways with working leg nearest the machine. Pull leg inwards and slightly across your body. Keep hips level.",
+    "fields": [
+      {
+        "label": "Current Weight",
+        "value": ""
+      },
+      {
+        "label": "Height Adjustment",
+        "value": ""
+      }
+    ],
+    "sets": 2,
+    "min": 12,
+    "max": 20,
+    "unit": "reps",
+    "qualifier": "per leg",
+    "recordMax": false,
+    "mode": "weighted",
+    "id": "Cable Hip Adduction (Inwards)"
+  },
+  {
+    "name": "Cable Pallof Press",
+    "trackerExercise": "Cable Pallof Press",
+    "muscles": "Obliques, Transverse Abdominis, Rectus Abdominis, Spinal Stabilisers",
+    "primaryMuscles": [
+      "Obliques",
+      "Abdominals",
+      "Core stabilisers"
+    ],
+    "description": "Set cable to chest height. Stand sideways, hold handle against chest with both hands. Brace and press straight forwards, hold 1–2 seconds without rotating.",
+    "fields": [
+      {
+        "label": "Current Weight",
+        "value": ""
+      },
+      {
+        "label": "Height Adjustment",
+        "value": ""
+      }
+    ],
+    "sets": 3,
+    "min": 10,
+    "max": 12,
+    "unit": "reps",
+    "qualifier": "per side",
+    "recordMax": false,
+    "mode": "weighted",
+    "id": "Cable Pallof Press"
+  },
+  {
+    "name": "Kneeling Cable Crunches",
+    "trackerExercise": "Kneeling Cable Crunches",
+    "muscles": "Rectus Abdominis, Obliques",
+    "primaryMuscles": [
+      "Abdominals"
+    ],
+    "description": "Attach rope to high pulley. Kneel facing machine, hold rope beside head. Curl ribcage towards pelvis while keeping hips relatively stationary.",
+    "fields": [
+      {
+        "label": "Current Weight",
+        "value": ""
+      },
+      {
+        "label": "Height Adjustment",
+        "value": ""
+      }
+    ],
+    "sets": 3,
+    "min": 12,
+    "max": 15,
+    "unit": "reps",
+    "qualifier": "",
+    "recordMax": false,
+    "mode": "weighted",
+    "id": "Kneeling Cable Crunches"
+  },
+  {
+    "name": "Plate-Loaded Dead Bugs",
+    "trackerExercise": "Plate-Loaded Dead Bugs",
+    "muscles": "Rectus Abdominis, Transverse Abdominis, Core Stabilisers, Obliques",
+    "primaryMuscles": [
+      "Abdominals",
+      "Core stabilisers"
+    ],
+    "description": "Lie on back with hips and knees at 90 degrees. Hold a light plate above chest. Extend one leg at a time without letting lower back arch off the mat.",
+    "fields": [
+      {
+        "label": "Current Weight",
+        "value": ""
+      }
+    ],
+    "sets": 3,
+    "min": 8,
+    "max": 12,
+    "unit": "reps",
+    "qualifier": "per side",
+    "recordMax": false,
+    "mode": "weighted",
+    "id": "Plate-Loaded Dead Bugs"
+  },
+  {
+    "name": "Incline Bench Press",
+    "trackerExercise": "Incline Bench Press",
+    "muscles": "Upper Chest, Chest, Front Delts, Triceps Brachii",
+    "primaryMuscles": [
+      "Chest"
+    ],
+    "description": "Set bench to 30–45 degrees. Plant feet, retract shoulder blades, grip slightly wider than shoulders. Lower bar to upper chest and press up and slightly back. Use safeties or a spotter.",
+    "fields": [
+      {
+        "label": "Current Weight",
+        "value": ""
+      },
+      {
+        "label": "Start Height",
+        "value": ""
+      },
+      {
+        "label": "Stopper Height",
+        "value": ""
+      }
+    ],
+    "sets": 3,
+    "min": 8,
+    "max": 12,
+    "unit": "reps",
+    "qualifier": "",
+    "recordMax": true,
+    "mode": "weighted",
+    "id": "Incline Bench Press"
+  },
+  {
+    "name": "Pull-Ups",
+    "trackerExercise": "Pull-ups",
+    "muscles": "Lats, Teres Major, Biceps Brachii, Brachialis, Brachioradialis, Rhomboids, Traps, Rear Delts, Infraspinatus, Teres Minor, Forearm Flexors",
+    "primaryMuscles": [
+      "Back"
+    ],
+    "description": "Palms facing away. Drive elbows down towards ribs until chin clears bar. Lower under control without swinging.",
+    "fields": [
+      {
+        "label": "Current Weight",
+        "value": ""
+      }
+    ],
+    "sets": 3,
+    "min": 6,
+    "max": 10,
+    "unit": "reps",
+    "qualifier": "",
+    "recordMax": true,
+    "mode": "bodyweight-load",
+    "id": "Pull-ups"
+  },
+  {
+    "name": "Dips",
+    "trackerExercise": "Dips",
+    "muscles": "Chest, Triceps Brachii, Front Delts, Lats, Teres Major, Rhomboids, Lower Traps",
+    "primaryMuscles": [
+      "Chest",
+      "Triceps"
+    ],
+    "description": "Lean slightly forwards. Lower to a comfortable shoulder depth and press upwards without bouncing.",
+    "fields": [
+      {
+        "label": "Current Weight",
+        "value": ""
+      }
+    ],
+    "sets": 2,
+    "min": 8,
+    "max": 12,
+    "unit": "reps",
+    "qualifier": "",
+    "recordMax": true,
+    "mode": "bodyweight-load",
+    "id": "Dips"
+  },
+  {
+    "name": "Preacher Curls",
+    "trackerExercise": "Preacher Curls",
+    "muscles": "Biceps Brachii (Long & Short Heads), Brachialis, Brachioradialis",
+    "primaryMuscles": [
+      "Biceps"
+    ],
+    "description": "Set seat so armpits rest comfortably against top of pad. Lean slightly forwards, keep upper arms against pad and lower slowly without bouncing.",
+    "fields": [
+      {
+        "label": "Current Weight",
+        "value": ""
+      },
+      {
+        "label": "Seat Adjustment",
+        "value": ""
+      }
+    ],
+    "sets": 2,
+    "min": 10,
+    "max": 12,
+    "unit": "reps",
+    "qualifier": "per arm",
+    "recordMax": false,
+    "mode": "weighted",
+    "id": "Preacher Curls"
+  },
+  {
+    "name": "Preacher Hammer Curls",
+    "trackerExercise": "Preacher Hammer Curls",
+    "muscles": "Brachialis, Brachioradialis, Biceps Brachii",
+    "primaryMuscles": [
+      "Biceps",
+      "Forearms & grip"
+    ],
+    "description": "Rest your upper arms against the preacher pad with palms facing inwards. Curl without swinging or bending wrists, then lower slowly.",
+    "fields": [
+      {
+        "label": "Current Weight",
+        "value": ""
+      },
+      {
+        "label": "Seat Adjustment",
+        "value": ""
+      }
+    ],
+    "sets": 2,
+    "min": 10,
+    "max": 12,
+    "unit": "reps",
+    "qualifier": "",
+    "recordMax": false,
+    "mode": "weighted",
+    "id": "Preacher Hammer Curls"
+  },
+  {
+    "name": "Farmer's Carries",
+    "trackerExercise": "Farmer's Carries",
+    "muscles": "Finger Flexors, Wrist Stabilisers, Upper Traps, Spinal Erectors, Core",
+    "primaryMuscles": [
+      "Back",
+      "Forearms & grip"
+    ],
+    "description": "Hold a heavy dumbbell in each hand. Stand tall, brace core and walk with controlled steps without leaning or swinging weights.",
+    "fields": [
+      {
+        "label": "Current Weight",
+        "value": ""
+      }
+    ],
+    "sets": 3,
+    "min": 30,
+    "max": 45,
+    "unit": "seconds",
+    "qualifier": "",
+    "recordMax": false,
+    "mode": "weighted-timed",
+    "id": "Farmer's Carries"
+  },
+  {
+    "name": "Dumbbell Reverse Wrist Curls",
+    "trackerExercise": "Dumbbell Reverse Wrist Curls",
+    "muscles": "Forearm & Wrist Extensors",
+    "primaryMuscles": [
+      "Forearms & grip"
+    ],
+    "description": "Sit with forearms supported on thighs, palms facing down and wrists beyond knees. Raise backs of hands without moving forearms. Lower slowly.",
+    "fields": [
+      {
+        "label": "Current Weight",
+        "value": ""
+      }
+    ],
+    "sets": 2,
+    "min": 12,
+    "max": 20,
+    "unit": "reps",
+    "qualifier": "",
+    "recordMax": false,
+    "mode": "weighted",
+    "id": "Dumbbell Reverse Wrist Curls"
+  },
+  {
+    "name": "Cable Tricep Pushdown",
+    "trackerExercise": "Cable Tricep Pushdown",
+    "muscles": "Triceps (All Heads)",
+    "primaryMuscles": [
+      "Triceps"
+    ],
+    "description": "Attach rope to high pulley. Keep elbows at sides and upper arms stationary. Extend elbows and separate rope ends slightly at the bottom.",
+    "fields": [
+      {
+        "label": "Current Weight",
+        "value": ""
+      },
+      {
+        "label": "Height Adjustment",
+        "value": ""
+      }
+    ],
+    "sets": 3,
+    "min": 10,
+    "max": 15,
+    "unit": "reps",
+    "qualifier": "",
+    "recordMax": false,
+    "mode": "weighted",
+    "id": "Cable Tricep Pushdown"
+  },
+  {
+    "name": "Cable Face Pulls",
+    "trackerExercise": "Cable Face Pull",
+    "muscles": "Rear Delts, Middle Traps, Rhomboids, Infraspinatus, Teres Minor, Brachialis, Brachioradialis, Forearm Flexors",
+    "primaryMuscles": [
+      "Shoulders",
+      "Back"
+    ],
+    "description": "Set rope around face height. Pull towards forehead, separating rope ends and bringing hands beside head. Avoid leaning backwards or arching lower back.",
+    "fields": [
+      {
+        "label": "Current Weight",
+        "value": ""
+      },
+      {
+        "label": "Height Adjustment",
+        "value": ""
+      }
+    ],
+    "sets": 3,
+    "min": 12,
+    "max": 15,
+    "unit": "reps",
+    "qualifier": "",
+    "recordMax": false,
+    "mode": "weighted",
+    "id": "Cable Face Pull"
+  },
+  {
+    "name": "Romanian Deadlifts (RDLs)",
+    "trackerExercise": "Romanian Deadlifts (RDLs)",
+    "muscles": "Hamstrings, Gluteus Maximus, Adductor Magnus, Spinal Erectors, Forearm Flexors",
+    "primaryMuscles": [
+      "Hamstrings",
+      "Glutes"
+    ],
+    "description": "Feet hip-width apart, knees slightly bent. Brace core and push hips backwards, keeping bar close to legs. Lower until hamstrings stretch without rounding back. Drive hips forwards to stand.",
+    "fields": [
+      {
+        "label": "Current Weight",
+        "value": ""
+      }
+    ],
+    "sets": 3,
+    "min": 8,
+    "max": 12,
+    "unit": "reps",
+    "qualifier": "",
+    "recordMax": true,
+    "mode": "weighted",
+    "id": "Romanian Deadlifts (RDLs)"
+  },
+  {
+    "name": "Leg Press (High Foot Placement)",
+    "trackerExercise": "Leg Press (High Foot Placement)",
+    "muscles": "Gluteus Maximus, Quads, Hip Adductors, Soleus, Hamstrings",
+    "primaryMuscles": [
+      "Glutes",
+      "Quadriceps"
+    ],
+    "description": "Place feet slightly higher on platform than Tuesday. Keep heels planted, knees aligned with toes and pelvis against pad.",
+    "fields": [
+      {
+        "label": "Current Weight",
+        "value": ""
+      },
+      {
+        "label": "Seat Adjustment",
+        "value": ""
+      }
+    ],
+    "sets": 3,
+    "min": 10,
+    "max": 12,
+    "unit": "reps",
+    "qualifier": "",
+    "recordMax": true,
+    "mode": "weighted",
+    "id": "Leg Press (High Foot Placement)"
+  },
+  {
+    "name": "Bent-Knee Standing Calf Raises",
+    "trackerExercise": "Bent-Knee Standing Calf Raises",
+    "muscles": "Soleus (Relative Emphasis), Gastrocnemius",
+    "primaryMuscles": [
+      "Calves"
+    ],
+    "description": "Hold a stable support and bend knees moderately. Maintain knee angle as you raise heels and lower slowly. Add a dumbbell when needed.",
+    "fields": [
+      {
+        "label": "Current Weight",
+        "value": ""
+      }
+    ],
+    "sets": 3,
+    "min": 12,
+    "max": 20,
+    "unit": "reps",
+    "qualifier": "",
+    "recordMax": false,
+    "mode": "weighted",
+    "id": "Bent-Knee Standing Calf Raises"
+  },
+  {
+    "name": "Kettlebell Tibialis Raises",
+    "trackerExercise": "Kettlebell Tibialis Raises",
+    "muscles": "Tibialis Anterior, Extensor Hallucis Longus, Extensor Digitorum Longus",
+    "primaryMuscles": [
+      "Tibialis & dorsiflexors"
+    ],
+    "description": "Sit on a bench with your heel supported and forefoot free to move. Securely position your foot through the kettlebell handle. Pull your toes towards your shin while keeping your heel and lower leg stationary. Slowly lower into a comfortable stretch. Avoid swinging the kettlebell.",
+    "fields": [
+      {
+        "label": "Current Weight",
+        "value": ""
+      }
+    ],
+    "sets": 3,
+    "min": 15,
+    "max": 20,
+    "unit": "reps",
+    "qualifier": "per leg",
+    "recordMax": false,
+    "mode": "weighted",
+    "id": "Kettlebell Tibialis Raises"
+  },
+  {
+    "name": "Cable Woodchops",
+    "trackerExercise": "Cable Woodchops",
+    "muscles": "Obliques, Rectus Abdominis, Transverse Abdominis, Hip & Spinal Stabilisers",
+    "primaryMuscles": [
+      "Obliques"
+    ],
+    "description": "Set cable high. Stand sideways and hold handle with both hands. Pull diagonally towards opposite hip, rotating torso and hips smoothly. Allow feet to pivot; avoid forceful lower-back twisting.",
+    "fields": [
+      {
+        "label": "Current Weight",
+        "value": ""
+      },
+      {
+        "label": "Height Adjustment",
+        "value": ""
+      }
+    ],
+    "sets": 3,
+    "min": 10,
+    "max": 15,
+    "unit": "reps",
+    "qualifier": "per side",
+    "recordMax": false,
+    "mode": "weighted",
+    "id": "Cable Woodchops"
+  },
+  {
+    "name": "Hanging Leg Raises",
+    "trackerExercise": "Hanging Leg Raises",
+    "muscles": "Hip Flexors, Rectus Abdominis, Hip Adductors, Rectus Femoris, Obliques, Forearm Flexors",
+    "primaryMuscles": [
+      "Abdominals",
+      "Hip flexors"
+    ],
+    "description": "Hang from a pull-up bar. Raise your legs with control, curling your pelvis upwards, then lower slowly without swinging. Bend your knees if needed.",
+    "fields": [
+      {
+        "label": "Current Weight",
+        "value": ""
+      },
+      {
+        "label": "Height Adjustment",
+        "value": ""
+      }
+    ],
+    "sets": 3,
+    "min": 12,
+    "max": 15,
+    "unit": "reps",
+    "qualifier": "",
+    "recordMax": false,
+    "mode": "optional-reps",
+    "id": "Hanging Leg Raises"
+  }
+]

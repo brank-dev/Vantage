@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<title>Vantage</title>
+<g transform="translate(16 10) scale(.9375)" stroke="#282a2d" stroke-width="6" stroke-linejoin="round">
+<g fill="#fff">
+<path d="M154 254V224Q154 211 168 211H203Q217 211 217 225V352Z"/>
+<path d="M224 365V200Q224 187 238 187H273Q287 187 287 201V365L255 414Z"/>
+<path d="M294 352V165Q294 151 308 151H344Q358 151 358 165V254Z"/>
+</g>
+<path fill="#dc143c" d="M58 220H133L255 411 378 220H454L255 504Z"/>
+<path fill="#dc143c" d="M116 201C196 180 266 144 316 94L294 78 394 44 365 136 344 115C275 170 197 197 116 201Z"/>
+</g></svg>

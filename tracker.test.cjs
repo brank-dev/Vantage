@@ -1,0 +1,905 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const test = require("node:test");
+const vm = require("node:vm");
+
+const html = fs.readFileSync(path.join(__dirname, "tracker.html"), "utf8");
+const section = (start, end) => html.slice(html.indexOf(start), html.indexOf(end));
+const elements = new Map();
+class Element {
+  constructor() { this.children = []; this.textContent = ""; this.style = {}; }
+  append(...children) { this.children.push(...children); }
+  replaceChildren(...children) { this.children = children; }
+  setAttribute(key, value) { this[key] = value; }
+  querySelector(selector) {
+    if (selector === "h4" ? this.tag === "h4" : this.className?.split(" ").includes(selector.slice(1))) return this;
+    for (const child of this.children) {
+      const match = child.querySelector(selector);
+      if (match) return match;
+    }
+    return null;
+  }
+}
+const tag = (name, className) => {
+  const node = new Element();
+  node.tag = name;
+  node.className = className;
+  return node;
+};
+const element = (id) => {
+  if (!elements.has(id)) elements.set(id, new Element());
+  return elements.get(id);
+};
+const context = vm.createContext({
+  window: {},
+  document: { createElement: (name) => tag(name), createElementNS: (_, name) => tag(name), getElementById: element },
+  $: element,
+  structuredClone,
+  dateSort: (a, b) => a.date.localeCompare(b.date),
+  fmt: (value) => value == null ? "—" : Number(value).toFixed(1),
+  initialData: JSON.parse(fs.readFileSync(path.join(__dirname, "vantage-backup.json"), "utf8")),
+  data: { milestones: {}, milestoneEndDates: {}, body: [], nutrition: { plans: [], phasePlans: {}, daily: [] }, settings: { chartColors: {} },
+    milestoneGroups: JSON.parse(fs.readFileSync(path.join(__dirname, "vantage-backup.json"), "utf8")).milestoneGroups,
+    routine: JSON.parse(fs.readFileSync(path.join(__dirname, "vantage-backup.json"), "utf8")).routine },
+  milestoneToday: () => new Date("2026-12-19T00:00:00Z"),
+  bodyweightExercises: new Set(["Reverse Crunches"]),
+  timeOnlyExercises: new Set(["Planks"]),
+  weightedTimeExercises: new Set(["Farmer's Carries"]),
+  optionalWeightExercises: new Set(["Dips", "Pull-ups", "Hanging Leg Raises"]),
+  optionalRepsExercises: new Set(["Hanging Leg Raises"]),
+  fullBodyWeightExercises: new Set(["Dips", "Pull-ups"]),
+  strengthLineStyle: {},
+});
+vm.runInContext([
+  section("      let dayExercises =", "      let bodyweightExercises ="),
+  section("      const base =", "      let data;"),
+  section("      function routineWeekStart(", "      function routinePartId("),
+  section("      const splitLabels =", "      const chartDefaults ="),
+  section("      const chartDefaults =", "      function routineSettings("),
+  section("      const strengthGroupColors =", "      const muscleFields ="),
+  section("      const milestoneGroups =", "      const nutritionDays ="),
+  section("      const nutritionDays =", "      data.nutrition = nutritionMigrate("),
+  section("      function dateLabel(", "      function previousWeekDate("),
+  section("      function utcDate(", "      function milestoneToday("),
+  section("      function milestoneElapsed(", "      function updateMilestone("),
+  section("      const plateauThreshold", "      function loadSession("),
+  section("      function nutritionHistory(", "      function renderMaintenanceCalories("),
+  section("      function strengthProgressTooltip(", "      function strength("),
+  section("      function estimatedOneRepMax(", "      let recordMaxExercises ="),
+  section("      function sessionStrength(", "      function overallStrengthProgress("),
+  section("      function overallStrengthProgress(", "      function calculateTimeOnWeight("),
+  section("      function exerciseMetric(", "      function appendHistoryRow("),
+  section("      function averageWeeklyWeightChange(", "      function renderOverview("),
+].join("\n"), context);
+
+const today = "2026-12-19";
+const date = (day) => `2026-12-${String(day).padStart(2, "0")}`;
+const session = (exercise, day, sets) => ({ exercise, date: date(day), sets });
+const run = (exercise, sessions) => context.calculateExercisePlateaus(sessions, today)
+  .find((result) => result.exercise === exercise);
+
+test("routine splits require a distinct weekday for every workout", () => {
+  assert.equal(context.routineAssignmentsValid("upper-lower", {
+    Monday: "Upper A", Tuesday: "Lower A", Thursday: "Upper B", Friday: "Lower B",
+  }), true);
+  assert.equal(context.routineAssignmentsValid("upper-lower", {
+    Monday: "Upper A", Tuesday: "Lower A", Thursday: "Upper B",
+  }), false);
+  assert.equal(context.routineAssignmentsValid("upper-lower", {
+    Monday: "Upper A", Tuesday: "Lower A", Thursday: "Upper B", Friday: "Upper B",
+  }), false);
+  assert.equal(context.routineAssignmentsValid("push-pull-legs", {
+    Monday: "Push A", Tuesday: "Pull A", Wednesday: "Legs A", Thursday: "Push B", Friday: "Pull B", Saturday: "Legs B",
+  }), true);
+  assert.equal(context.routineAssignmentsValid("full-body", { Monday: "Full Body A", Wednesday: "Full Body B", Friday: "Full Body C" }), true);
+  assert.equal(context.routineAssignmentsValid("full-body-5", {
+    Monday: "Full Body A", Tuesday: "Full Body B", Wednesday: "Full Body C", Thursday: "Full Body D", Friday: "Full Body E",
+  }), true);
+  assert.equal(context.routineAssignmentsValid("custom", {}), false);
+  assert.equal(context.routineAssignmentsValid("custom", { Saturday: "custom" }), true);
+});
+
+test("moving workouts swaps occupied days and keeps legacy logs attached to their workout", () => {
+  const routine = [
+    { day: "Monday", title: "Monday – Upper A", exercises: [{ name: "Bench Press" }] },
+    { day: "Tuesday", title: "Tuesday – Lower A", exercises: [{ name: "Squat" }] },
+  ];
+  const sessions = [{ day: "Monday", date: "2026-12-01", exercise: "Bench Press" }, { day: "Tuesday", date: "2026-12-02", exercise: "Squat" }];
+  const moved = context.moveRoutineDay(routine, "Monday", "Tuesday", "upper-lower");
+  assert.deepEqual(Array.from(moved, (day) => [day.day, day.title, day.exercises[0].name]), [
+    ["Monday", "Monday – Lower A", "Squat"], ["Tuesday", "Tuesday – Upper A", "Bench Press"],
+  ]);
+  assert.equal(context.moveRoutineDay(routine, "Monday", "Monday", "upper-lower"), null);
+  assert.equal(context.moveRoutineDay(routine, "Monday", "Not a day", "upper-lower"), null);
+  const tagged = context.tagRoutineSessions(routine, sessions, "upper-lower");
+  assert.deepEqual(Array.from(tagged, (session) => [session.day, session.workout]), [["Monday", "upper-a"], ["Tuesday", "lower-a"]]);
+  const free = context.moveRoutineDay(routine, "Monday", "Wednesday", "upper-lower");
+  assert.deepEqual(Array.from(free, (day) => day.day), ["Tuesday", "Wednesday"]);
+  assert.equal(free[1].title, "Wednesday – Upper A");
+  const previous = context.data.routine;
+  try {
+    context.data.routine = moved;
+    context.data.routineSplit = "upper-lower";
+    assert.equal(context.sessionMatchesDay(tagged[0], "Tuesday"), true);
+    assert.equal(context.sessionMatchesDay(tagged[0], "Monday"), false);
+    assert.equal(context.sessionMatchesDay(tagged[1], "Monday"), true);
+  } finally {
+    context.data.routine = previous;
+    delete context.data.routineSplit;
+  }
+});
+
+test("weekly routine overrides are isolated, allow double days and validate unique workouts", () => {
+  const routine = [{ day: "Monday", title: "Upper A", exercises: [] }, { day: "Tuesday", title: "Lower A", exercises: [] }];
+  const weeks = { "2026-12-07": { Tuesday: ["upper-a", "lower-a"] } };
+  assert.equal(context.routineWeekStart("2026-12-13"), "2026-12-07");
+  assert.equal(context.routineWeeksValid(weeks), true);
+  assert.equal(context.routineWeeksValid({ "2026-12-07": { Monday: ["upper-a"], Tuesday: ["upper-a"] } }), false);
+  assert.deepEqual(Array.from(context.routineForDate("2026-12-08", routine, "upper-lower", weeks), (day) => day.day),
+    ["Tuesday::upper-a", "Tuesday::lower-a"]);
+  assert.deepEqual(Array.from(context.routineForDate("2026-12-14", routine, "upper-lower", weeks), (day) => day.day),
+    ["Monday", "Tuesday"]);
+  assert.equal(context.routineForDate("2026-12-08", routine, "upper-lower", { "2026-12-07": {} }).length, 0);
+  assert.equal(context.routineDayLabel({ day: "Tuesday", title: "Monday – Upper A" }, "custom"), "Tuesday · Upper A");
+  assert.equal(context.routineDayLabel({ day: "Wednesday::lower-a", title: "Tuesday - Lower A" }, "custom"), "Wednesday · Lower A");
+  assert.equal(context.routineTitle({ day: "Friday", title: "Thursday · Lower B" }), "Lower B");
+});
+
+test("step stats ignore missing days and calculate daily totals and seven-day averages", () => {
+  const stats = context.stepStats([{ date: "2026-12-18", steps: 7000 }, { date: "2026-12-19", steps: 9000 }], "2026-12-19", 7);
+  assert.equal(stats.total, 16000);
+  assert.equal(stats.average, 8000);
+  assert.equal(stats.highest, 9000);
+  assert.equal(stats.logged, 2);
+  assert.equal(stats.points[0].steps, null);
+  assert.equal(stats.points.at(-1).average, 8000);
+});
+
+test("step stats support current phase and all time without inventing missing days", () => {
+  const previous = context.data.milestones.startedCut;
+  context.data.milestones.startedCut = "2026-12-18";
+  try {
+    const rows = [{ date: "2026-12-01", steps: 3000 }, { date: "2026-12-18", steps: 7000 }, { date: "2026-12-19", steps: 9000 }];
+    const phase = context.stepStats(rows, "2026-12-19", "phase");
+    assert.equal(phase.period, 2);
+    assert.equal(phase.total, 16000);
+    const all = context.stepStats(rows, "2026-12-19", "all");
+    assert.equal(all.period, 19);
+    assert.equal(all.total, 19000);
+    assert.equal(all.logged, 3);
+    assert.equal(all.points[1].steps, null);
+  } finally {
+    if (previous == null) delete context.data.milestones.startedCut;
+    else context.data.milestones.startedCut = previous;
+  }
+});
+
+test("diet phase weight goals calculate total progress and signed weekly pace", () => {
+  const phase = { key: "cut", start: "2026-12-01" };
+  const rows = [{ date: "2026-12-01", weight: 180 }, { date: "2026-12-08", weight: 179 }, { date: "2026-12-15", weight: 178 }];
+  const progress = context.dietPhaseGoalProgress(phase, { targetWeight: 175, weekly: -1 }, rows, "2026-12-15");
+  assert.equal(progress.change, -2);
+  assert.equal(progress.weekly, -1);
+  assert.equal(progress.remaining, -3);
+  assert.equal(progress.percent, 40);
+  assert.equal(progress.pace, "On track");
+  assert.match(context.dietPhaseGoalText(progress), /3\.0 lb to lose/);
+  assert.equal(context.dietPhaseGoalProgress(phase, { weekly: -1 }, rows, "2026-12-15").target, null);
+  assert.equal(context.dietPhaseGoalProgress(phase, { change: 5 }, rows, "2026-12-15").target, 185);
+  assert.equal(context.dietPhaseGoalProgress(phase, { weekly: -1 }, [], "2026-12-15").available, false);
+  assert.equal(context.dietPhaseGoalsValid({ startedCut: { targetWeight: 175, weekly: -1 } }), true);
+  assert.equal(context.dietPhaseGoalsValid({ startedCut: { targetWeight: 0 } }), false);
+});
+
+test("meal ingredient rows preserve legacy portions and flexible plans default to scheduled", () => {
+  const rows = context.nutritionIngredientRows({ ingredients: "Oats – 60g\nMilk – 400ml\nCinnamon – ½ tsp\nCustom ingredient" });
+  assert.deepEqual(Array.from(rows, (row) => [row.name, row.amount, row.unit]),
+    [["Oats", 60, "g"], ["Milk", 400, "ml"], ["Cinnamon", 0.5, "tsp"], ["Custom ingredient", null, "g"]]);
+  assert.equal(context.nutritionIngredientText(rows), "Oats – 60g\nMilk – 400ml\nCinnamon – ½ tsp\nCustom ingredient");
+  assert.equal(context.nutritionIngredientText([{ name: "Rice", amount: 100, unit: "g" }]), "Rice – 100g");
+  assert.equal(context.nutritionPlanValid({ id: "flexible", name: "Flexible", scheduleMode: "choose", days: {} }), true);
+  assert.equal(context.nutritionPlanValid({ id: "old", name: "Old", days: {} }), true);
+  assert.equal(context.nutritionPlanValid({ id: "invalid", name: "Invalid", scheduleMode: "other", days: {} }), false);
+});
+
+test("initial baseline and four unchanged comparable sessions", () => {
+  const exercise = "Bench Press";
+  const sessions = [1, 2, 3, 4].map((day) => session(exercise, day, [[50, 8], [50, 8]]));
+  assert.equal(run(exercise, sessions.slice(0, 1)).status, "insufficient");
+  assert.equal(run(exercise, sessions.slice(0, 3)).status, "progressing");
+  const result = run(exercise, sessions);
+  assert.equal(result.status, "potential");
+  assert.equal(result.stale, 4);
+  assert.equal(context.plateauDetail(result, today), "No improvement in 4 sessions");
+  sessions.push(session(exercise, 5, [[50, 8], [50, 8]]));
+  assert.equal(run(exercise, sessions).stale, 5);
+});
+
+test("weight increases, same-weight rep totals, and new improvements reset the streak", () => {
+  const exercise = "Bench Press";
+  const sessions = [1, 2, 3, 4].map((day) => session(exercise, day, [[50, 8], [50, 8]]));
+  sessions.push(session(exercise, 5, [[52.5, 6], [52.5, 6]]));
+  assert.equal(run(exercise, sessions).status, "progressing");
+  assert.equal(run(exercise, sessions).lastImprovement, date(5));
+  sessions.push(session(exercise, 6, [[52.5, 7], [52.5, 6]]));
+  assert.equal(run(exercise, sessions).lastImprovement, date(6));
+  sessions.push(session(exercise, 7, [[52.5, 6], [52.5, 7]]));
+  assert.equal(run(exercise, sessions).lastImprovement, date(6));
+  sessions.push(session(exercise, 8, [[52.5, 6], [52.5, 7]]));
+  sessions.push(session(exercise, 9, [[52.5, 6], [52.5, 7]]));
+  sessions.push(session(exercise, 10, [[52.5, 6], [52.5, 7]]));
+  assert.equal(run(exercise, sessions).status, "potential");
+  assert.equal(run(exercise, sessions).stale, 4);
+});
+
+test("plateau detector explains weight, reps, duration and unchanged comparisons", () => {
+  const exercise = "Bench Press";
+  const weighted = [session(exercise, 1, [[50, 8], [50, 8]]), session(exercise, 2, [[52.5, 6], [52.5, 6]])];
+  assert.match(run(exercise, weighted).reason, /Weight increased \(set 1: 50 kg → 52.5 kg; set 2: 50 kg → 52.5 kg\)/);
+  weighted.push(session(exercise, 3, [[52.5, 7], [52.5, 6]]));
+  assert.match(run(exercise, weighted).reason, /Total reps increased from 12 reps to 13 reps at 52.5 kg/);
+  weighted.push(session(exercise, 4, [[52.5, 6], [52.5, 7]]));
+  assert.match(run(exercise, weighted).reason, /matched the best comparable session/);
+  assert.match(run(exercise, weighted).reason, /Reps changed between sets, but the total did not increase/);
+  weighted.push(session(exercise, 5, [[50, 10], [50, 10]]));
+  assert.match(run(exercise, weighted).reason, /lower weight do not count/);
+  assert.match(run(exercise, weighted).improvementReason, /Total reps increased/);
+  assert.equal(run(exercise, [session(exercise, 1, [[50, 8]])]).reason, "First comparable session; this sets the baseline for future comparisons.");
+  assert.match(run(exercise, [session(exercise, 1, [[50, 8], [50, 8]]), session(exercise, 2, [[50, 8]])]).reason, /Set count changed from 2 to 1/);
+
+  const optional = [session("Dips", 1, [[null, 8]]), session("Dips", 2, [[2.5, 6]])];
+  assert.match(run("Dips", optional).reason, /Added weight increased \(set 1: bodyweight → 2.5 kg\)/);
+  const carry = [session("Farmer's Carries", 1, [[30, 40]]), session("Farmer's Carries", 2, [[30, 45]])];
+  assert.match(run("Farmer's Carries", carry).reason, /Total carry time increased from 40 seconds to 45 seconds at 30 kg/);
+  const body = [session("Hanging Leg Raises", 1, [[null, 10]]), session("Hanging Leg Raises", 2, [[null, 12]])];
+  assert.match(run("Hanging Leg Raises", body).reason, /Total reps increased from 10 reps to 12 reps at bodyweight/);
+});
+
+test("optional added weight, bodyweight reps, and timed exercises are supported", () => {
+  const optional = [1, 2, 3, 4].map((day) => session("Dips", day, [[null, 8]]));
+  assert.equal(run("Dips", optional).status, "potential");
+  optional.push(session("Dips", 5, [[2.5, 6]]));
+  assert.equal(run("Dips", optional).lastImprovement, date(5));
+  optional.push(session("Dips", 6, [[null, 10]]));
+  assert.equal(run("Dips", optional).lastImprovement, date(5));
+
+  const body = [1, 2, 3, 4].map((day) => session("Hanging Leg Raises", day, [[null, 12], [null, 10]]));
+  body.push(session("Hanging Leg Raises", 5, [[null, 12], [null, 11]]));
+  assert.equal(run("Hanging Leg Raises", body).lastImprovement, date(5));
+
+  const carry = [1, 2, 3, 4].map((day) => session("Farmer's Carries", day, [[30, 40]]));
+  carry.push(session("Farmer's Carries", 5, [[30, 45]]));
+  assert.equal(run("Farmer's Carries", carry).lastImprovement, date(5));
+
+  const timed = [1, 2, 3, 4].map((day) => session("Planks", day, [[null, 40]]));
+  timed.push(session("Planks", 5, [[null, 45]]));
+  assert.equal(run("Planks", timed), undefined);
+});
+
+test("historical exercises outside the current routine are excluded from both surfaces", () => {
+  const historical = ["Planks", "Reverse Crunches", "Push-ups", "Leg Press"].flatMap((exercise) =>
+    [1, 2, 3, 4].map((day) => session(exercise, day, [[null, 8]])));
+  const current = [1, 2, 3, 4].map((day) => session("Bench Press", day, [[50, 8]]));
+  const results = context.calculateExercisePlateaus([...historical, ...current], today);
+  assert.deepEqual(Array.from(results, (result) => result.exercise), ["Bench Press"]);
+  context.renderExercisePlateaus(results, today);
+  context.renderOverviewPlateaus(results);
+  assert.equal(element("plateauExercises").children.length, 1);
+  assert.equal(element("overviewPlateauCount").textContent, "1 potential plateau");
+  assert.match(element("overviewPlateauList").children[0].textContent, /^Bench Press — No improvement in 4 sessions — Weight and total reps matched/);
+
+  const empty = context.calculateExercisePlateaus(historical, today);
+  context.renderExercisePlateaus(empty, today);
+  context.renderOverviewPlateaus(empty);
+  assert.equal(element("plateauExercises").children.length, 0);
+  assert.equal(element("overviewPlateauCount").textContent, "0 potential plateaus");
+  assert.match(element("plateauStatus").textContent, /current routine/);
+  assert.match(element("overviewPlateauStatus").textContent, /current routine/);
+});
+
+test("incomplete, changed set counts, duplicate dates, and future sessions are not false plateaus", () => {
+  const exercise = "Bench Press";
+  const sessions = [1, 2, 3, 4].map((day) => session(exercise, day, [[50, 8], [50, 8]]));
+  sessions.push(session(exercise, 5, [[50, 8]]));
+  assert.equal(run(exercise, sessions).status, "insufficient");
+  sessions.push(session(exercise, 6, [[50, 8], [null, null]]));
+  assert.equal(run(exercise, sessions).status, "progressing");
+  sessions.push(session(exercise, 7, [[50, null], [50, 8]]));
+  assert.equal(run(exercise, sessions).date, date(6));
+  sessions.push(session(exercise, 8, [[50, 8], [null, null], [50, 8]]));
+  assert.equal(run(exercise, sessions).date, date(6));
+  sessions.push(session(exercise, 6, [[55, 8]]));
+  assert.equal(run(exercise, sessions).lastImprovement, date(6));
+  sessions.push(session(exercise, 20, [[100, 20]]));
+  assert.equal(run(exercise, sessions).date, date(6));
+  assert.equal(run(exercise, [session(exercise, 1, [])]), undefined);
+});
+
+test("overview and strength show the same potential plateaus and details", () => {
+  const exercise = "Bench Press";
+  const sessions = [1, 2, 3, 4].map((day) => session(exercise, day, [[50, 8]]));
+  const results = context.calculateExercisePlateaus(sessions, today);
+  context.renderExercisePlateaus(results, today);
+  context.renderOverviewPlateaus(results);
+  assert.equal(element("overviewPlateauCount").textContent, "1 potential plateau");
+  assert.match(element("overviewPlateauList").children[0].textContent, /^Bench Press — No improvement in 4 sessions — Weight and total reps matched/);
+  assert.equal(element("plateauExercises").children[0].children[0].children[1].textContent, "Potential Plateau");
+  assert.equal(element("plateauExercises").children[0].children[1].textContent, "No improvement in 4 sessions");
+
+  sessions.push(session(exercise, 18, [[55, 8]]));
+  const improved = context.calculateExercisePlateaus(sessions, today);
+  context.renderExercisePlateaus(improved, today);
+  context.renderOverviewPlateaus(improved);
+  assert.equal(element("overviewPlateauCount").textContent, "0 potential plateaus");
+  assert.match(element("overviewPlateauStatus").textContent, /1 progressing/);
+  assert.equal(element("plateauExercises").children[0].children[1].textContent, "Last improvement: 1 day ago");
+});
+
+test("completed diet reports calculate the example statistics and date range", () => {
+  const rows = [
+    { date: "2026-11-02", weight: 150, navel: 83 },
+    { date: "2026-11-20", weight: 146, navel: 81 },
+    { date: "2026-12-12", weight: 141.1, navel: 79 },
+  ];
+  const result = context.completedDietPhaseReport("2026-11-02", "2026-12-12", rows,
+    new Date("2026-12-19T00:00:00Z"));
+  assert.equal(result.days, 40);
+  assert.equal(context.dietPhaseDateRange(result.start, result.end), "2 Nov – 12 Dec 2026");
+  assert.equal(context.dietPhaseReportReading(result.weight.first, "weight"), "150.0 lb");
+  assert.equal(context.dietPhaseReportReading(result.weight.last, "weight"), "141.1 lb");
+  assert.equal(context.dietPhaseReportChange(result.weightChange, "weight"), "−8.9 lb");
+  assert.equal(context.dietPhaseReportChange(result.navelChange, "navel"), "−4 cm");
+  assert.equal(context.dietPhaseReportNumber(Math.abs(result.weeklyWeightChange), 2), "1.56");
+});
+
+test("diet reports prefer exact measurements, handle sparse boundaries and missing metrics", () => {
+  const current = new Date("2026-12-19T00:00:00Z");
+  const rows = [
+    { date: "2026-11-01", weight: 150 },
+    { date: "2026-11-03", weight: 149, navel: 82 },
+    { date: "2026-11-08", weight: 148, navel: 81 },
+    { date: "2026-12-12", weight: 140, navel: 79 },
+    { date: "2026-12-13", weight: 139, navel: 78 },
+  ];
+  const report = context.completedDietPhaseReport("2026-11-02", "2026-12-12", rows, current);
+  assert.equal(report.weight.first.date, "2026-11-01");
+  assert.equal(report.weight.last.date, "2026-12-12");
+  assert.equal(report.navel.first.date, "2026-11-03");
+  assert.equal(report.navel.last.date, "2026-12-12");
+  assert.equal(context.completedDietPhaseReport("2026-11-02", "2026-12-12",
+    [{ date: "2026-10-01", weight: 150 }, { date: "2026-12-01", weight: 140 }], current).navelChange, null);
+  const sparse = context.completedDietPhaseReport("2026-11-02", "2026-11-03",
+    [{ date: "2026-11-02", weight: 150 }], current);
+  assert.equal(sparse.weight.last, null);
+  assert.equal(sparse.weeklyWeightChange, null);
+  const single = context.completedDietPhaseReport("2026-11-02", "2026-11-02",
+    [{ date: "2026-11-02", weight: 150 }], current);
+  assert.equal(single.weightChange, 0);
+  assert.equal(single.weeklyWeightChange, null);
+});
+
+test("diet reports are only shown for completed phases and render gains and missing values", () => {
+  const current = new Date("2026-12-19T00:00:00Z");
+  assert.equal(context.completedDietPhaseReport("2026-11-02", "2026-12-19", [], current), null);
+  assert.equal(context.completedDietPhaseReport("2026-11-02", "2026-12-20", [], current), null);
+  assert.equal(context.completedDietPhaseReport("2026-12-12", "2026-11-02", [], current), null);
+  assert.equal(context.completedDietPhaseReport("invalid", "2026-11-02", [], current), null);
+
+  context.data.milestones.startedBulkingDiet = "2026-11-02";
+  context.data.milestoneEndDates.startedBulkingDiet = "2026-11-09";
+  context.data.body = [
+    { date: "2026-11-02", weight: 140 },
+    { date: "2026-11-09", weight: 142 },
+  ];
+  const report = tag("section", "diet-phase-report");
+  report.append(tag("h4"), tag("p", "diet-phase-report-dates"),
+    tag("dl", "diet-phase-report-stats"), tag("p", "diet-phase-report-note"));
+  context.renderDietPhaseReport(report, "startedBulkingDiet", "First Bulk");
+  assert.equal(report.hidden, false);
+  assert.match(report.querySelector("h4").textContent, /^First Bulk — Phase report$/i);
+  assert.equal(report.querySelector(".diet-phase-report-stats").children[7].children[0].textContent, "Average weekly gain");
+  assert.equal(report.querySelector(".diet-phase-report-stats").children[7].children[1].textContent, "2.00 lb");
+  assert.equal(report.querySelector(".diet-phase-report-stats").children[4].children[1].textContent, "—");
+  assert.match(report.querySelector(".diet-phase-report-note").textContent, /No navel measurements/);
+
+  context.data.milestoneEndDates.startedBulkingDiet = "2026-12-20";
+  context.renderDietPhaseReport(report, "startedBulkingDiet", "First Bulk");
+  assert.equal(report.hidden, true);
+});
+
+test("nutrition plans resolve historical, current and upcoming phases without leaking between dates", () => {
+  const milestones = { startedCut: "2026-11-02", startedSecondMaintenance: "2026-12-12", startedLeanBulk: "2027-01-02" };
+  const ends = { startedCut: "2026-12-12", startedSecondMaintenance: "2027-01-01" };
+  assert.equal(context.nutritionPhaseForDate("2026-11-20", milestones, ends).key, "startedCut");
+  assert.equal(context.nutritionPhaseForDate("2026-12-12", milestones, ends).key, "startedSecondMaintenance");
+  assert.equal(context.nutritionPhaseForDate("2027-01-02", milestones, ends).key, "startedLeanBulk");
+  assert.equal(context.nutritionPhaseForDate("2026-10-01", milestones, ends), null);
+  assert.equal(context.nutritionDayForDate("2026-12-19"), "Saturday");
+  const builtIn = { id: "builtin", name: "Built-in", days: {} };
+  const plan = { id: "cut-plan", name: "Cut plan", days: { Monday: { totals: { calories: 2000 } } } };
+  const nutrition = { plans: [plan], phasePlans: { startedCut: plan.id }, daily: [] };
+  assert.equal(context.nutritionAssignedPlan("2026-11-20", nutrition, milestones, ends, builtIn).id, "cut-plan");
+  assert.equal(context.nutritionAssignedPlan("2026-12-19", nutrition, milestones, ends, builtIn), null);
+  assert.equal(context.nutritionDataValid(nutrition), true);
+  assert.equal(context.nutritionDataValid({ ...nutrition, phasePlans: { startedCut: "missing" } }), false);
+});
+
+test("daily nutrition saves snapshots, manual overrides and steps without assuming unassigned meals", () => {
+  const plan = { id: "cut-plan", name: "Cut plan", days: {
+    Monday: { totals: { calories: 2000, protein: 150 } },
+  } };
+  const planned = context.nutritionSnapshot("2026-12-14", 7500, "plan", plan, "Monday", {}, "usual day");
+  assert.equal(planned.planName, "Cut plan");
+  assert.equal(planned.totals.calories, 2000);
+  plan.days.Monday.totals.calories = 2100;
+  assert.equal(planned.totals.calories, 2000);
+  const manual = context.nutritionSnapshot("2026-12-25", 5000, "manual", null, "Friday",
+    { calories: 3000, protein: 100 }, "Christmas dinner");
+  assert.equal(manual.totals.calories, 3000);
+  assert.equal(manual.planId, undefined);
+  const steps = context.nutritionSnapshot("2026-12-15", 8000, "plan", null, "Tuesday", {}, "");
+  assert.equal(steps.steps, 8000);
+  assert.equal(steps.totals, undefined);
+  assert.throws(() => context.nutritionSnapshot("2026-12-15", null, "plan", null, "Tuesday", {}, ""), /Choose a plan/);
+  assert.equal(context.nutritionDataValid({ plans: [], phasePlans: {}, daily: [planned, manual, steps] }), true);
+  assert.equal(context.nutritionDataValid({ plans: [], phasePlans: {}, daily: [planned, planned] }), false);
+  assert.equal(context.nutritionDataValid({ plans: [], phasePlans: {}, daily: [{ ...planned, steps: 1.5 }] }), false);
+});
+
+test("nutrition summaries use only recorded days and values in the last seven days", () => {
+  const summary = context.nutritionSummary([
+    { date: "2026-12-01", steps: 10000, totals: { calories: 5000 } },
+    { date: "2026-12-13", steps: 7000, totals: { calories: 2000 } },
+    { date: "2026-12-15", steps: 8000 },
+    { date: "2026-12-19", totals: { calories: 2400 } },
+    { date: "2026-12-20", steps: 20000, totals: { calories: 6000 } },
+  ], "2026-12-19");
+  assert.equal(summary.days, 3);
+  assert.equal(summary.steps, 7500);
+  assert.equal(summary.calories, 2200);
+});
+
+test("meal nutrition is summed individually and excluded meals are not counted", () => {
+  const entry = { items: [
+    { id: "meal-1", name: "Shake", totals: { calories: 632.6, protein: 48.5 } },
+    { id: "meal-2", name: "Chicken & Rice", totals: { calories: 719.2, protein: 42.69 } },
+    { id: "meal-3", name: "Toast", totals: { calories: 552.57, protein: 25.95 } },
+  ] };
+  assert.equal(context.nutritionMealTotals(entry).calories, 1904.37);
+  assert.equal(context.nutritionMealTotals(entry).protein, 117.14);
+  assert.equal(context.nutritionMealTotals(entry, ["meal-2"]).calories, 1185.17);
+  assert.equal(context.nutritionMealTotals(entry, ["meal-2"]).protein, 74.45);
+  assert.equal(context.nutritionHasTotals(context.nutritionMealTotals(entry, ["meal-1", "meal-2", "meal-3"])), false);
+  const plan = { id: "phase-cut", name: "First Cut Plan", days: { Monday: entry } };
+  const row = context.nutritionSnapshot("2026-12-14", 7500, "plan", plan, "Monday", {}, "Christmas dinner", ["meal-2"]);
+  assert.equal(row.totals.calories, 1185.17);
+  assert.equal(row.excluded[0].name, "Chicken & Rice");
+  assert.equal(row.meals.length, 3);
+  assert.equal(row.meals[1].totals.calories, 719.2);
+  assert.equal(context.nutritionDataValid({ plans: [plan], phasePlans: {}, daily: [row] }), true);
+  const partial = context.nutritionSummary([row, { date: "2026-12-15", totals: { calories: 2000 } }], "2026-12-19");
+  assert.equal(partial.calories, 2000);
+  entry.items[1].totals.protein = null;
+  assert.equal(context.nutritionMealTotals(entry).protein, undefined);
+  assert.equal(context.nutritionMealTotals(entry, ["meal-2"]).protein, 74.45);
+});
+
+test("legacy plan assignments migrate only when an explicit plan exists and new phases start independently", () => {
+  const migrated = context.nutritionMigrate({ plans: [], phasePlans: { startedCut: "builtin" }, daily: [] });
+  assert.equal(migrated.phasePlans.startedSecondMaintenance, undefined);
+  assert.equal(migrated.phasePlans.startedCut, undefined);
+  const explicit = context.nutritionMigrate({ plans: [{ id: "phase-startedCut" }], phasePlans: { startedCut: "builtin" }, daily: [] });
+  assert.equal(explicit.phasePlans.startedCut, "phase-startedCut");
+  assert.equal(context.nutritionPhasePlanName("startedSecondMaintenance", "Second Maintenance Phase"), "Second Maintenance Plan");
+  assert.equal(context.nutritionPhasePlanName("startedCut", "First Cut"), "First Cut Plan");
+  assert.equal(context.nutritionEmptyPlan("startedCut", "First Cut").name, "First Cut Plan");
+});
+
+test("completed diet phases average only complete calorie logs inside their dates", () => {
+  const rows = [
+    { date: "2026-11-01", totals: { calories: 5000 } },
+    { date: "2026-11-02", totals: { calories: 2000 } },
+    { date: "2026-11-03", totals: { calories: 3000 }, excluded: [{ id: "meal-2", name: "Dinner" }] },
+    { date: "2026-11-04", totals: { protein: 150 } },
+    { date: "2026-11-05", totals: { calories: 2100 } },
+    { date: "2026-11-05", totals: { calories: 2400 } },
+    { date: "2026-11-06", totals: { calories: 5000 } },
+  ];
+  const result = context.dietPhaseAverageCalories("2026-11-02", "2026-11-05", rows);
+  assert.equal(result.value, 2200);
+  assert.equal(result.days, 2);
+  assert.equal(context.dietPhaseAverageCalories("2026-11-02", "2026-11-05", []).value, null);
+});
+
+test("completed phase strength compares the same exercises across different workout dates", () => {
+  const rows = [
+    { date: "2026-11-01", exercise: "Bench Press", sets: [[50, 10]] },
+    { date: "2026-11-02", exercise: "Bench Press", sets: [[100, 10]] },
+    { date: "2026-11-03", exercise: "Bench Press", sets: [[95, 10]] },
+    { date: "2026-11-04", exercise: "Incline Bench Press", sets: [[50, 10]] },
+    { date: "2026-11-05", exercise: "Bench Press", sets: [[110, 10]] },
+    { date: "2026-11-05", exercise: "Incline Bench Press", sets: [[45, 10]] },
+    { date: "2026-11-05", exercise: "Only Once", sets: [[100, 10]] },
+    { date: "2026-11-06", exercise: "Bench Press", sets: [[200, 10]] },
+  ];
+  const result = context.dietPhaseStrengthChange("2026-11-02", "2026-11-05", rows, []);
+  assert.equal(result.exercises, 2);
+  assert.equal(result.value, 0);
+  assert.equal(context.dietPhaseStrengthChange("2026-11-02", "2026-11-05", [rows[1], rows[4]], []).value, 10);
+  assert.equal(context.dietPhaseStrengthChange("2026-11-02", "2026-11-05", [rows[1], rows[2], rows[6]], []).value, -5);
+  assert.equal(context.dietPhaseStrengthChange("2026-11-02", "2026-11-05", [rows[1], rows[6]], []).value, null);
+});
+
+test("completed phase strength uses body-weight measurements for pull-ups and renders both new statistics", () => {
+  const rows = [
+    { date: "2026-11-02", exercise: "Pull-ups", sets: [[null, 10]] },
+    { date: "2026-11-09", exercise: "Pull-ups", sets: [[null, 10]] },
+  ];
+  assert.equal(context.dietPhaseStrengthChange("2026-11-02", "2026-11-09", rows, []).value, null);
+  const measurements = [{ date: "2026-11-02", weight: 150 }, { date: "2026-11-09", weight: 150 }];
+  assert.equal(context.dietPhaseStrengthChange("2026-11-02", "2026-11-09", rows, measurements).value, 0);
+  context.data.milestones.startedCut = "2026-11-02";
+  context.data.milestoneEndDates.startedCut = "2026-11-09";
+  context.data.body = measurements;
+  context.data.sessions = rows;
+  context.data.nutrition = { daily: [
+    { date: "2026-11-02", totals: { calories: 2000 } },
+    { date: "2026-11-09", totals: { calories: 2400 } },
+    { date: "2026-11-05", totals: { calories: 1000 }, excluded: [{ id: "meal-2", name: "Dinner" }] },
+  ] };
+  const report = tag("section", "diet-phase-report");
+  report.append(tag("h4"), tag("p", "diet-phase-report-dates"),
+    tag("dl", "diet-phase-report-stats"), tag("p", "diet-phase-report-note"));
+  context.renderDietPhaseReport(report, "startedCut", "First Cut");
+  const stats = report.querySelector(".diet-phase-report-stats").children;
+  assert.equal(stats[8].children[0].textContent, "Average Calorie Intake");
+  assert.equal(stats[8].children[1].textContent, "2,200 kcal");
+  assert.equal(stats[9].children[0].textContent, "Strength Change");
+  assert.equal(stats[9].children[1].textContent, "0.0%");
+  assert.match(report.querySelector(".diet-phase-report-note").textContent, /2 complete logged days/);
+  assert.match(report.querySelector(".diet-phase-report-note").textContent, /1 exercise/);
+});
+
+test("maintenance estimates use calorie averages and weekly weight trend, excluding partial days", () => {
+  const logs = Array.from({ length: 7 }, (_, index) => ({
+    date: `2026-12-${String(index + 1).padStart(2, "0")}`, totals: { calories: 2300 }, steps: 7500,
+  }));
+  logs.push({ date: "2026-12-08", totals: { calories: 5000 }, excluded: [{ id: "meal" }], steps: 7500 });
+  logs.push({ date: "2026-12-09", totals: { calories: 5000 }, steps: 4000 });
+  const weights = [{ date: "2026-12-01", weight: 150 }, { date: "2026-12-28", weight: 149 }];
+  const phase = { start: "2026-12-01" };
+  const result = context.maintenanceWindow(logs, weights, "2026-12-28", "phase", "all", phase);
+  assert.equal(result.calorieDays, 8);
+  assert.equal(result.weightSpan, 27);
+  assert.equal(result.intake, 2637.5);
+  assert.equal(Math.round(result.estimate), 2767);
+  const filtered = context.maintenanceWindow(logs, weights, "2026-12-28", "phase", "7000-8000", phase);
+  assert.equal(filtered.calorieDays, 7);
+  assert.equal(filtered.intake, 2300);
+  assert.equal(filtered.weightDays, 1);
+  assert.equal(filtered.estimate, null);
+});
+
+test("maintenance history needs enough data and does not invent estimates for missing days", () => {
+  const logs = Array.from({ length: 14 }, (_, index) => ({
+    date: `2026-12-${String(index + 1).padStart(2, "0")}`, totals: { calories: 2300 },
+  }));
+  const weights = [{ date: "2026-12-01", weight: 150 }, { date: "2026-12-14", weight: 149 }];
+  const phase = { start: "2026-12-01" };
+  const history = context.maintenanceHistory(logs, weights, "2026-12-28", "phase", "all", phase);
+  assert.equal(history.current.intake, 2300);
+  assert.equal(history.current.estimate, 2569.230769230769);
+  assert.equal(history.points.length, 3);
+  assert.equal(history.points.at(-1).date, "2026-12-28");
+  assert.equal(context.maintenanceHistory([], weights, "2026-12-28", "phase", "all", phase).points.length, 0);
+  assert.equal(context.maintenanceWindow(logs.slice(0, 6), weights, "2026-12-28", "phase", "all", phase).estimate, null);
+  assert.equal(context.maintenanceStepTarget({ id: "builtin", days: { Monday: { steps: 7000 } } }, "Monday"), "7k");
+  assert.equal(context.maintenanceStepTarget({ id: "custom", days: { Monday: { steps: 8500 } } }, "Monday"), "8.5k");
+});
+
+test("maintenance 7-day option and current phase use distinct boundaries and minimums", () => {
+  const logs = [
+    { date: "2026-12-19", totals: { calories: 5000 } },
+    ...[20, 21, 22, 23, 24, 25, 26].map((day) => ({ date: `2026-12-${day}`, totals: { calories: 2300 } })),
+  ];
+  const weights = [{ date: "2026-12-19", weight: 155 }, { date: "2026-12-20", weight: 150 },
+    { date: "2026-12-27", weight: 149 }];
+  const phase = { start: "2026-12-20" };
+  const current = context.maintenanceWindow(logs, weights, "2026-12-27", "phase", "all", phase);
+  assert.equal(current.intake, 2300);
+  assert.equal(current.calorieDays, 7);
+  assert.equal(current.weightDays, 2);
+  assert.equal(current.estimate, 2800);
+  const weeklyWeights = [{ date: "2026-12-21", weight: 150 }, { date: "2026-12-27", weight: 149 }];
+  const weekly = context.maintenanceWindow(logs, weeklyWeights, "2026-12-27", "7");
+  assert.equal(weekly.intake, 2300);
+  assert.equal(weekly.calorieDays, 6);
+  assert.equal(weekly.weightDays, 2);
+  assert.equal(Math.round(weekly.estimate), 2883);
+  assert.equal(context.maintenanceWindow(logs.slice(0, 2), weights, "2026-12-27", "7").estimate, null);
+  assert.equal(context.maintenanceHistory(logs, weights, "2026-12-27", "phase").current.available, false);
+  const history = context.maintenanceHistory(logs, weights, "2026-12-27", "phase", "all", phase);
+  assert.equal(history.points.length, 1);
+  assert.equal(history.points[0].date, "2026-12-27");
+});
+
+test("weekly strength insights compare this week's routine exercises with their latest earlier sessions", () => {
+  const rows = [
+    { date: "2026-12-13", exercise: "Bench Press", sets: [[100, 10]] },
+    { date: "2026-12-15", exercise: "Bench Press", sets: [[110, 10]] },
+    { date: "2026-12-16", exercise: "Bench Press", sets: [[105, 10]] },
+    { date: "2026-12-13", exercise: "Incline Bench Press", sets: [[50, 10]] },
+    { date: "2026-12-17", exercise: "Incline Bench Press", sets: [[45, 10]] },
+    { date: "2026-12-18", exercise: "Machine Shoulder Press", sets: [[30, 10]] },
+    { date: "2026-12-18", exercise: "Historical Exercise", sets: [[30, 10]] },
+    { date: "2026-12-20", exercise: "Bench Press", sets: [[200, 10]] },
+  ];
+  const insight = context.weeklyInsightStrength(rows, [], "2026-12-19");
+  assert.equal(insight.current, 3);
+  assert.equal(insight.comparable, 2);
+  assert.equal(insight.improved, 1);
+  assert.equal(insight.declined, 1);
+  assert.match(insight.message, /1 of 2 comparable exercises/);
+  assert.match(insight.message, /Bench Press/);
+  assert.match(context.weeklyInsightStrength([], [], "2026-12-19").message, /No workouts/);
+});
+
+test("weekly phase insights explain maintenance stability and cut or bulk direction", () => {
+  const maintenance = { key: "startedSecondMaintenance", start: "2026-11-01" };
+  const weights = [{ date: "2026-12-01", weight: 150 }, { date: "2026-12-19", weight: 150.2 }];
+  assert.match(context.weeklyInsightPhase(maintenance, weights, "2026-12-19").title, /^Maintenance on track$/i);
+  assert.match(context.weeklyInsightPhase(maintenance, weights, "2026-12-19").message, /last three weeks/);
+  const recent = [{ date: "2026-12-12", weight: 150 }, { date: "2026-12-19", weight: 149.2 }];
+  assert.equal(context.weeklyInsightPhase({ key: "startedCut", start: "2026-12-12" }, recent, "2026-12-19").title, "Cut On Track");
+  assert.equal(context.weeklyInsightPhase({ key: "startedBulkingDiet", start: "2026-12-12" }, recent, "2026-12-19").title, "Bulk — Check Trend");
+  assert.match(context.weeklyInsightPhase(maintenance, [], "2026-12-19").message, /at least two different days/);
+  assert.match(context.weeklyInsightPhase(null, [], "2026-12-19").message, /No active diet phase/);
+});
+
+test("weekly insights render only strength, phase and progression opportunities", () => {
+  assert.match(context.weeklyInsightOpportunity(["Leg Press (Standard Foot Placement)"]).message, /upper repetition target/);
+  assert.match(context.weeklyInsightOpportunity(["Farmer's Carries"]).message, /upper duration target/);
+  assert.match(context.weeklyInsightOpportunity([]).message, /No exercises/);
+  context.renderWeeklyInsights([], [], null, ["Bench Press"], "2026-12-19");
+  const cards = element("weeklyInsights").children;
+  assert.equal(cards.length, 3);
+  assert.match(cards[0].children[1].children[0].textContent, /^Strength progression$/i);
+  assert.equal(cards[1].children[1].children[0].textContent, "Current Phase");
+  assert.match(cards[2].children[1].children[0].textContent, /^Progression opportunity$/i);
+});
+
+test("a meal plan day can be copied to one destination without changing other days", () => {
+  const plan = { days: {
+    Tuesday: { items: [{ id: "meal-1", name: "Chicken", totals: { calories: 700 } }], steps: 7500 },
+    Thursday: { items: [{ id: "meal-2", name: "Old meal", totals: { calories: 500 } }] },
+    Friday: { items: [{ id: "meal-3", name: "Friday meal", totals: { calories: 600 } }] },
+  } };
+  assert.equal(context.nutritionCopyPlanDay(plan, "Tuesday", "Thursday"), true);
+  assert.equal(plan.days.Thursday.items[0].name, "Chicken");
+  assert.equal(plan.days.Thursday.steps, 7500);
+  assert.equal(plan.days.Friday.items[0].name, "Friday meal");
+  plan.days.Thursday.items[0].totals.calories = 900;
+  assert.equal(plan.days.Tuesday.items[0].totals.calories, 700);
+  assert.throws(() => context.nutritionCopyPlanDay(plan, "Tuesday", "Tuesday"), /different destination/);
+  assert.equal(context.nutritionCopyPlanDay(plan, "Monday", "Wednesday"), false);
+});
+
+test("overall strength has only upper, lower and core group lines", () => {
+  const mapping = new Map([["Bench Press", ["Chest"]], ["Leg Press (Standard Foot Placement)", ["Quadriceps", "Glutes"]],
+    ["Hanging Leg Raises", ["Abdominals", "Hip flexors"]]]);
+  const sessions = [
+    { date: "2026-12-01", exercise: "Bench Press", sets: [[100, 10]] },
+    { date: "2026-12-08", exercise: "Bench Press", sets: [[110, 10]] },
+    { date: "2026-12-15", exercise: "Leg Press (Standard Foot Placement)", sets: [[150, 10]] },
+    { date: "2026-12-16", exercise: "Hanging Leg Raises", sets: [[null, 10]] },
+  ];
+  const progress = context.overallStrengthProgress(sessions, [], mapping);
+  assert.deepEqual(Array.from(progress.values, (value) => Number(value.toFixed(8))), [100, 110, 105, 103.33333333]);
+  assert.deepEqual(Array.from(progress.groups.get("Upper"), (value) => Number(value.toFixed(8))), [100, 110, 110, 110]);
+  assert.deepEqual(Array.from(progress.groups.get("Lower")), [null, null, 100, 100]);
+  assert.deepEqual(Array.from(progress.groups.get("Core")), [null, null, null, 100]);
+  assert.equal(progress.groups.has("Chest"), false);
+  const datasets = context.strengthChartDatasets(progress);
+  assert.deepEqual(Array.from(datasets, (dataset) => dataset.label), ["Overall", "Upper", "Lower", "Core"]);
+  assert.equal(datasets.length, 4);
+  assert.equal(datasets.find((dataset) => dataset.label === "Upper").fill, false);
+});
+
+test("group strength tooltips show only group contributions while overall keeps all workouts", () => {
+  const mapping = new Map([["Bench Press", ["Chest"]], ["Leg Press (Standard Foot Placement)", ["Quadriceps"]],
+    ["Hanging Leg Raises", ["Abdominals"]]]);
+  const sessions = [
+    { date: "2026-12-01", exercise: "Bench Press", sets: [[100, 10]] },
+    { date: "2026-12-08", exercise: "Bench Press", sets: [[110, 10]] },
+    { date: "2026-12-08", exercise: "Leg Press (Standard Foot Placement)", sets: [[150, 10]] },
+    { date: "2026-12-08", exercise: "Unknown Exercise", sets: [[50, 10]] },
+    { date: "2026-12-15", exercise: "Hanging Leg Raises", sets: [[null, 10]] },
+  ];
+  const progress = context.overallStrengthProgress(sessions, [], mapping);
+  const tooltip = (label, index) => context.strengthProgressTooltip({
+    dataIndex: index, datasetIndex: label === "Overall" ? 0 : 1,
+    dataset: { label, data: label === "Overall" ? progress.values : progress.groups.get(label) },
+  }, progress.values, progress.changes, progress.groupChanges);
+  assert.deepEqual(Array.from(tooltip("Upper", 1)), ["Upper strength: 110.00%", "Change from previous point: +10.00 pp", "Bench Press: +10.00 pp"]);
+  assert.deepEqual(Array.from(tooltip("Lower", 1)), ["Lower strength: 100.00%", "First point: no previous point to compare."]);
+  assert.deepEqual(Array.from(tooltip("Core", 2)), ["Core strength: 100.00%", "First point: no previous point to compare."]);
+  assert.match(tooltip("Overall", 1).join("\n"), /Unknown Exercise \(new baseline\)/);
+  assert.match(tooltip("Overall", 1).join("\n"), /Leg Press \(Standard Foot Placement\) \(new baseline\)/);
+  assert.doesNotMatch(tooltip("Upper", 2).join("\n"), /Unknown Exercise|Leg Press|Hanging Leg/);
+  assert.match(tooltip("Upper", 2).join("\n"), /No exercise changed the average/);
+  mapping.set("Incline Bench Press", ["Chest"]);
+  sessions.push({ date: "2026-12-16", exercise: "Incline Bench Press", sets: [[60, 10]] });
+  const expanded = context.overallStrengthProgress(sessions, [], mapping);
+  const upper = expanded.groupChanges.get("Upper")[3];
+  assert.equal(upper[0].exercise, "Incline Bench Press");
+  assert.equal(upper[0].isNew, true);
+  assert.equal(Number(upper[0].contribution.toFixed(8)), -5);
+});
+
+test("weight and navel projections shade phases and start at the latest actual reading", () => {
+  const ranges = context.dietPhaseRanges(
+    { startedBulkingDiet: "2026-07-01", startedMaintenance: "2026-09-01", startedCut: "2026-11-01", startedLeanBulk: "2027-01-01" },
+    { startedBulkingDiet: "2026-08-31", startedMaintenance: "2026-10-31", startedCut: "2026-12-31", startedLeanBulk: "2027-02-28" },
+  );
+  assert.equal(ranges[0].kind, "bulk");
+  assert.equal(ranges[1].kind, "maintenance");
+  assert.equal(ranges[2].kind, "cut");
+  const rows = [{ date: "2026-12-01", weight: 150, navel: 85 },
+    { date: "2026-12-08", weight: 149, navel: 84 },
+    { date: "2026-12-15", weight: 149, navel: 84 },
+    { date: "2026-12-19", weight: 148, navel: 83 },
+    { date: "2026-12-20", weight: 999, navel: 999 }];
+  assert.equal(context.measurementTrend(rows, "weight", "2026-12-01", "2026-12-08"), -1);
+  const weight = context.measurementProjection(rows, "weight", ranges, "2026-12-19");
+  assert.equal(weight.labels.includes("2026-12-19"), true);
+  assert.equal(weight.labels.includes("2027-02-28"), true);
+  assert.equal(weight.actual[weight.labels.indexOf("2026-12-19")], 148);
+  assert.equal(weight.projected[weight.labels.indexOf("2026-12-19")], 148);
+  assert.equal(weight.projected[weight.labels.indexOf("2027-02-28")] != null, true);
+  assert.equal(weight.actual.includes(999), false);
+  const navel = context.measurementProjection(rows, "navel", ranges, "2026-12-19");
+  assert.equal(navel.projected[navel.labels.indexOf("2026-12-19")], 83);
+  assert.equal(context.measurementProjection([], "weight", ranges, "2026-12-19").trend, null);
+});
+
+test("daily nutrition history keeps all rows without row actions and uses the shared scroll limit", () => {
+  const previous = context.data.nutrition;
+  try {
+    context.data.nutrition = { daily: Array.from({ length: 15 }, (_, index) => ({
+      date: `2026-12-${String(index + 1).padStart(2, "0")}`, mode: "manual",
+      steps: 7000 + index, totals: { calories: 2300 },
+    })) };
+    context.nutritionHistory();
+    const rows = element("nutritionHistory").children;
+    assert.equal(rows.length, 15);
+    assert.equal(rows[0].children.length, 8);
+    assert.equal(rows[0].children[0].textContent, "15 Dec 2026");
+    assert.equal(rows[14].children[0].textContent, "1 Dec 2026");
+    assert.equal(rows[0].children.some((cell) => cell.tag === "button"), false);
+    assert.match(html, /class="scroll history-scroll nutrition-history"[^>]*aria-label="Daily nutrition and steps history"/);
+    assert.match(html, /limitHistoryHeight\("nutritionHistory"\)/);
+  } finally {
+    context.data.nutrition = previous;
+  }
+});
+
+test("weekly routine volume uses equal scales and separate light grey indirect segments", () => {
+  const routine = vm.createContext({
+    document: {
+      createElement: () => new Element(),
+      getElementById: (id) => element(`routine-${id}`),
+      querySelectorAll: () => [
+        { muscles: "Chest", primary: "Chest", sets: 3 },
+        { muscles: "Chest", primary: "Chest", sets: 5 },
+        { muscles: "Lats, Chest, Biceps", primary: "Back", sets: 6 },
+        { muscles: "Shoulders", primary: "Shoulders", sets: 4 },
+      ].map(({ muscles, primary, sets }) => ({
+        dataset: { primaryMuscles: primary },
+        querySelector: (selector) => selector === ".muscles" ? { textContent: muscles } : { textContent: primary },
+        querySelectorAll: () => [{ textContent: `${sets} sets 8-12 reps` }],
+      })),
+    },
+  });
+  vm.runInContext(section("    function renderWeeklyVolume()", "    renderWeeklyVolume();") +
+    "\nrenderWeeklyVolume();", routine);
+  const rows = element("routine-volume-rows").children;
+  const chest = rows.find((row) => row.children[0].textContent === "Chest");
+  const back = rows.find((row) => row.children[0].textContent === "Back");
+  const biceps = rows.find((row) => row.children[0].textContent === "Biceps");
+  assert.equal(chest.children[2].textContent, "8 sets (+6 indirect)");
+  assert.equal(chest.children[1]["aria-valuenow"], "14");
+  assert.equal(chest.children[1]["aria-valuemax"], "14");
+  assert.equal(chest.children[1]["aria-valuetext"], "8 direct planned sets per week, 6 indirect");
+  assert.equal(chest.children[1].children[0].style.width, `${8 / 14 * 100}%`);
+  assert.equal(chest.children[1].children[1].style.width, `${6 / 14 * 100}%`);
+  assert.equal(chest.children[1].children[1].className, "volume-fill indirect");
+  assert.equal(back.children[2].textContent, "6 sets");
+  assert.equal(back.children[1].children[0].style.width, `${6 / 14 * 100}%`);
+  assert.equal(back.children[1].children[1].style.width, "0%");
+  assert.equal(biceps.children[2].textContent, "0 sets (+6 indirect)");
+  assert.equal(biceps.children[1].children[0].style.width, "0%");
+  assert.equal(biceps.children[1].children[1].style.width, `${6 / 14 * 100}%`);
+  assert.match(html, /grid-template-columns: minmax\(0, 155px\) minmax\(40px, 1fr\) 140px/);
+  assert.match(html, /grid-template-columns: minmax\(0, 100px\) minmax\(30px, 1fr\) 125px/);
+  assert.match(html, /\.volume-fill\.indirect\s*\{\s*background: #d4d4d4/);
+});
+
+test("tracker workspace navigation groups loggers, insights and history without removing features", () => {
+  for (const workspace of ["strength", "body", "nutrition", "milestones"])
+    assert.match(html, new RegExp(`data-workspace-nav="${workspace}"`));
+  assert.match(html, /data-workspace="strength" data-view="loggers"/);
+  assert.match(html, /data-workspace="strength" data-view="insights"/);
+  assert.doesNotMatch(html, /data-workspace="nutrition" data-view="plans"/);
+  assert.match(html, /data-workspace="milestones" data-view="achievement"/);
+  assert.match(html, /data-jump-tab="strength" data-jump-group="loggers"/);
+  assert.match(html, /id="nutritionHistory"/);
+  assert.match(html, /id="bodyRows"/);
+  assert.match(html, /id="muscleRows"/);
+  assert.match(html, /section\[id\^="day-"\] \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+});
+
+test("workspace controls retain the black palette and do not scroll on selection", () => {
+  assert.match(html, /--bg: #0a0a0a/);
+  assert.match(html, /--panel: #171717/);
+  assert.match(html, /--control-bg: #242424/);
+  assert.doesNotMatch(html, /#0b1017|#141c27|#1d2837|#37465b/);
+  assert.match(html, /data-view="insights"[^>]*>Graphs &amp; Stats/);
+  assert.doesNotMatch(html, /setWorkspaceView\(button\.dataset\.workspace, button\.dataset\.view, true\)/);
+});
+
+test("plateau lists limit their height to ten workouts and account for scroll position", () => {
+  let resize;
+  const routine = vm.createContext({
+    ResizeObserver: class { constructor(callback) { resize = callback; } observe() {} disconnect() {} },
+    MutationObserver: class { observe() {} },
+  });
+  vm.runInContext(section("      function limitVisibleItems(", "      function labelTableRows("), routine);
+  const container = {
+    children: Array.from({ length: 12 }, (_, index) => ({
+      getBoundingClientRect: () => ({ bottom: 60 + index * 50 }),
+    })),
+    style: {}, scrollTop: 0, offsetHeight: 0, clientHeight: 0,
+    getClientRects: () => [{}],
+    getBoundingClientRect: () => ({ top: 10 }),
+  };
+  routine.limitVisibleItems(container, 10);
+  assert.equal(container.style.maxHeight, "499px");
+  container.scrollTop = 100;
+  resize();
+  assert.equal(container.style.maxHeight, "599px");
+  container.children = container.children.slice(0, 10);
+  resize();
+  assert.equal(container.style.maxHeight, "");
+  assert.match(html, /class="plateau-scroll" id="plateauExercises" tabindex="0" role="region"/);
+  assert.match(html, /id="overviewPlateauList" tabindex="0"/);
+});
+
+test("navigation rows opt into responsive menus and retain accessible toggle controls", () => {
+  for (const title of ["Fitness Pages", "Vantage Sections", "Strength Views", "Measurement Views", "Nutrition Views", "Milestone Views", "Routine Views", "Diet Phases", "Days of the Week"])
+    assert.match(html, new RegExp(`data-responsive-menu data-menu-title="${title}"`));
+  assert.match(html, /toggle\.className = "responsive-menu-toggle"/);
+  assert.match(html, /aria-expanded/);
+  assert.match(html, /event\.key === "Escape"/);
+  assert.match(html, /data-menu-collapsed="true"\]:not\(\[data-menu-open="true"\]\)/);
+  assert.match(html, /\.responsive-menu\[data-responsive-menu\] \{ display: flex; align-items: center; position: relative; \}/);
+  assert.doesNotMatch(html, /\.responsive-menu:not\(\.tracker-tabs\):not\(\.page-switcher\)/);
+  assert.match(html, /\.page-switcher\[data-responsive-menu\] \{ position: sticky; top: 0; z-index: 100; \}/);
+  assert.match(html, /function resizeEmbeddedPage\(frame\)/);
+  assert.match(html, /height: auto;\s*min-height: calc\(100vh - 65px\)/);
+});
+
+test("responsive menus have distinct visible names and routine tabs stay equal width", () => {
+  assert.match(html, /data-menu-title="Diet Phases" data-menu-label="Diet Phases"/);
+  assert.match(html, /data-menu-title="Days of the Week" data-menu-label="Select a day to view"/);
+  assert.match(html, /data-menu-title="Strength Views" data-menu-label="Strength"/);
+  assert.match(html, /label\.textContent = element\.dataset\.menuLabel \|\| element\.dataset\.menuTitle \|\| "Menu"/);
+  assert.doesNotMatch(html, /#tab-volume\s*\{\s*grid-column: 1 \/ -1/);
+  assert.match(html, /nav\[data-responsive-menu\] button \{ padding: 8px 4px; white-space: nowrap; \}/);
+  assert.match(html, /nav\[data-responsive-menu\]\[data-menu-layout="equal"\] \.responsive-menu-items > button \{ min-width: 75px/);
+  assert.match(html, /nav\.days:not\(\.phases\) \.responsive-menu-items > button \{ min-width: 72px/);
+  assert.match(html, /\.responsive-menu\[data-responsive-menu\] \{ display: flex; align-items: center; position: relative; \}/);
+  assert.match(html, /id="phase-buttons"[^>]*data-menu-always data-menu-collapsed="true"/);
+  assert.match(html, /element\.hasAttribute\("data-menu-always"\)/);
+  assert.equal((html.match(/font: 14px system-ui, Segoe UI, sans-serif;\s*font-weight: 400;/g) || []).length, 2);
+});
