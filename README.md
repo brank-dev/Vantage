@@ -2,6 +2,12 @@
 
 An offline fitness tracker for **Android** and **Windows**, with an installable web version. It includes workout logging, routine and meal plans, measurements, nutrition and milestones. All data stays on the current device; there is no account or automatic cross-device sync.
 
+## Downloads and releases
+
+Download the Windows installer, portable Windows app and Android APK from [GitHub Releases](https://github.com/brank-dev/Vantage/releases) once a release is published. The generated files are also kept in [release/](./release/) in the repo: `Vantage Setup <version>.exe` (installer), `Vantage <version>.exe` (portable) and `Vantage Android.apk`. The Windows `.exe` files use Git LFS because the installer exceeds GitHub's 100 MB regular-file limit; install [Git LFS](https://git-lfs.com/) and run `git lfs install` before cloning or publishing them. GitHub Releases provides direct download links without requiring Git LFS.
+
+To publish a new version, build the Windows and Android files, then on GitHub open **Releases > Draft a new release**, create a tag matching the version (for example, `v1.1.11`), and upload the installer, portable `.exe` and APK from `release/`. The `.exe.blockmap` is optional and is used by the desktop packaging tooling. To keep the files in Git as well, run `git add .gitattributes .gitignore release/` before committing and pushing. Git LFS has storage and bandwidth quotas; avoid committing unchanged binaries again.
+
 ## Windows
 
 1. Install Node.js 22.12+ and run `npm.cmd install` in this folder (PowerShell; `npm install` also works in Command Prompt).
