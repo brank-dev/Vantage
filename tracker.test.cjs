@@ -8,10 +8,11 @@ const html = fs.readFileSync(path.join(__dirname, "tracker.html"), "utf8");
 const section = (start, end) => html.slice(html.indexOf(start), html.indexOf(end));
 const elements = new Map();
 class Element {
-  constructor() { this.children = []; this.textContent = ""; this.style = {}; }
+  constructor() { this.children = []; this.textContent = ""; this.style = {}; this.dataset = {}; }
   append(...children) { this.children.push(...children); }
   replaceChildren(...children) { this.children = children; }
   setAttribute(key, value) { this[key] = value; }
+  getAttribute(key) { return this[key] ?? null; }
   querySelector(selector) {
     if (selector === "h4" ? this.tag === "h4" : this.className?.split(" ").includes(selector.slice(1))) return this;
     for (const child of this.children) {
@@ -899,16 +900,20 @@ test("weekly phase insights explain maintenance stability and cut or bulk direct
   assert.match(context.weeklyInsightPhase(null, [], "2026-12-19").message, /No active diet phase/);
 });
 
-test("weekly insights render only strength, phase and progression opportunities", () => {
-  assert.match(context.weeklyInsightOpportunity(["Leg Press (Standard Foot Placement)"]).message, /upper repetition target/);
-  assert.match(context.weeklyInsightOpportunity(["Farmer's Carries"]).message, /upper duration target/);
+test("weekly insights render phase, progression, records and exercise status", () => {
+  assert.equal(context.weeklyInsightOpportunity(["Leg Press (Standard Foot Placement)"]).title, "1 exercise ready to progress");
+  assert.equal(context.weeklyInsightOpportunity(["Farmer's Carries", "Bench Press"]).title, "2 exercises ready to progress");
   assert.match(context.weeklyInsightOpportunity([]).message, /No exercises/);
-  context.renderWeeklyInsights([], [], null, ["Bench Press"], "2026-12-19");
+  context.renderWeeklyInsights([], [], null, ["Bench Press"], "2026-12-19", 2, [{ status: "potential" }, { status: "progressing" }]);
   const cards = element("weeklyInsights").children;
-  assert.equal(cards.length, 3);
-  assert.match(cards[0].children[1].children[0].textContent, /^Strength progression$/i);
-  assert.equal(cards[1].children[1].children[0].textContent, "Current Phase");
-  assert.match(cards[2].children[1].children[0].textContent, /^Progression opportunity$/i);
+  assert.equal(cards.length, 4);
+  assert.equal(cards[0].children[1].children[0].children[0].textContent, "Current Phase");
+  assert.equal(cards[0].children[1].getAttribute("aria-label"), "Current Phase: No active diet phase. Set phase dates in Meal Plans to see whether you're on track.");
+  assert.match(cards[1].children[1].children[0].children[0].textContent, /^1 exercise ready to progress$/i);
+  assert.equal(cards[1].children[1].getAttribute("aria-label"), "1 exercise ready to progress: View progression opportunities");
+  assert.equal(cards[2].hidden, true);
+  assert.match(cards[2].children[1].children[0].children[1].textContent, /2 records this week/);
+  assert.match(cards[3].children[1].children[0].children[1].textContent, /1 potential plateau · 1 progressing/);
 });
 
 test("a meal plan day can be copied to one destination without changing other days", () => {
@@ -1111,7 +1116,7 @@ test("tracker workspace navigation groups loggers, insights and history without 
   assert.match(html, /id="nutritionHistory"/);
   assert.match(html, /id="bodyRows"/);
   assert.match(html, /id="muscleRows"/);
-  assert.match(html, /section\[id\^="day-"\] \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+  assert.match(html, /section\[id\^="day-"\] \{ display: grid; grid-template-columns: minmax\(0, 1fr\)/);
 });
 
 test("workspace controls retain the black palette and do not scroll on selection", () => {
@@ -1147,11 +1152,11 @@ test("plateau lists limit their height to ten workouts and account for scroll po
   resize();
   assert.equal(container.style.maxHeight, "");
   assert.match(html, /class="plateau-scroll" id="plateauExercises" tabindex="0" role="region"/);
-  assert.match(html, /id="overviewPlateauList" tabindex="0"/);
+  assert.match(html, /id="plateauPanel"/);
 });
 
 test("navigation rows opt into responsive menus and retain accessible toggle controls", () => {
-  for (const title of ["Fitness Pages", "Vantage Sections", "Strength Views", "Measurement Views", "Nutrition Views", "Journey Views", "Routine Views", "Diet Phases", "Days of the Week"])
+  for (const title of ["Fitness Pages", "Vantage Sections", "Strength Views", "Measurement Views", "Nutrition Views", "Journey Views", "Routine Views", "Diet Phases"])
     assert.match(html, new RegExp(`data-responsive-menu data-menu-title="${title}"`));
   assert.match(html, /toggle\.className = "responsive-menu-toggle"/);
   assert.match(html, /aria-expanded/);
@@ -1165,8 +1170,8 @@ test("navigation rows opt into responsive menus and retain accessible toggle con
 });
 
 test("responsive menus have distinct visible names and routine tabs stay equal width", () => {
-  assert.match(html, /data-menu-title="Diet Phases" data-menu-label="Diet Phases"/);
-  assert.match(html, /data-menu-title="Days of the Week" data-menu-label="Select a day to view"/);
+  assert.match(html, /data-menu-title="Diet Phases" data-menu-label="Phases"/);
+  assert.match(html, /id="meal-plan-days" class="days" aria-label="Days of the week"/);
   assert.match(html, /data-menu-title="Strength Views" data-menu-label="Strength"/);
   assert.match(html, /label\.textContent = element\.dataset\.menuLabel \|\| element\.dataset\.menuTitle \|\| "Menu"/);
   assert.doesNotMatch(html, /#tab-volume\s*\{\s*grid-column: 1 \/ -1/);

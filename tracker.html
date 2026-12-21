@@ -148,9 +148,18 @@
         margin-top: 8px;
       }
       #overviewPhase { overflow-wrap: anywhere; }
+      #overviewPhase { display: block; margin: 8px 0; font-size: 20px; }
+      #overviewPhasePercent::after { content: " complete"; }
+      .overview-phase-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .overview-phase-title h2 { margin: 0; font-size: 15px; }
+      .overview-phase-title button { border: 0; background: transparent; padding: 0 4px; }
+      .overview-phase-dates { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 12px; }
+      .overview-steps-progress { display: block; padding: 0 14px 12px; }
+      .overview-steps-progress p { margin: 8px 0 0; }
       .stat small {
         color: var(--muted);
       }
+      #overviewWeightTrendLabel { display: block; margin-top: 3px; }
       .overview-grid {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -244,14 +253,63 @@
       .weekly-insights-heading { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
       .weekly-insights-heading h2 { margin: 0; }
       .weekly-insights-heading svg { width: 21px; height: 21px; color: #eab749; }
+      .weekly-insights-heading .insight-count { margin-left: auto; color: var(--muted); font-size: 13px; white-space: nowrap; }
       .weekly-insights-list { display: grid; gap: 10px; margin-top: 14px; }
-      .weekly-insight { display: flex; gap: 10px; padding: 12px; border-radius: 9px; background: var(--control-bg); }
+      .weekly-insight { display: flex; gap: 10px; padding: 12px; border: 1px solid transparent; border-radius: 9px; background: var(--control-bg); }
+      #overviewDietPanel:hover, #overviewDietPanel:focus-within,
+      .today-steps:hover, .today-steps:focus-within { border-color: var(--red-dark); }
+      .weekly-insight:hover, .weekly-insight:focus-within { border-color: var(--red-dark); }
+      .weekly-insight[hidden] { display: none; }
       .weekly-insight svg { width: 19px; height: 19px; flex: 0 0 19px; margin-top: 2px; }
       .weekly-insight.strength svg { color: #4ade80; }
       .weekly-insight.phase svg { color: #60a5fa; }
-      .weekly-insight.progression svg { color: #eab749; }
+      .weekly-insight.progression > svg { color: #4ade80; }
+      .weekly-insight.records > svg { color: var(--overview-records, #c084fc); }
+      .weekly-insight.plateaus > svg { color: var(--overview-plateau, #f87171); }
       .weekly-insight h3 { margin: 0; font-size: 15px; }
       .weekly-insight p { margin: 4px 0 0; color: var(--muted); }
+      .insight-value, .insight-subtitle, .insight-desktop-title { display: none; }
+      .weekly-insight > div { flex: 1; min-width: 0; }
+      .weekly-insight .insight-arrow { margin-left: auto; align-self: center; color: var(--muted); }
+      .card-arrow, .weekly-insight svg.insight-arrow, .today-steps .insight-arrow { width: 24px; height: 24px; flex: 0 0 24px; color: var(--muted); }
+      .card-arrow { display: block; }
+      .overview-stat-link, .overview-workout { position: relative; }
+      .overview-stat-link > .card-arrow, .overview-workout > .card-arrow { position: absolute; right: 12px; bottom: 12px; }
+      .overview-stat-link > small, .overview-workout > small { padding-right: 28px; }
+      .weekly-insight button { flex: 1; width: 100%; min-width: 0; padding: 0; border: 0; background: transparent; text-align: left; color: inherit; }
+      .weekly-insight button:hover h3, .weekly-insight button:hover p { color: var(--text); }
+      .insight-toggle { display: block; margin: 12px auto 0; padding: 4px 8px; border: 0; background: transparent; color: var(--red-dark); }
+      .insight-toggle[hidden] { display: none; }
+      .overview-shortcuts { display: none; }
+      .overview-subtitle, .overview-sparkline, .overview-workout, .overview-desktop-progress, .workout-desktop { display: none; }
+      .overview-title-row { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; position: relative; min-height: 34px; }
+      .overview-title-row h1 { width: 100%; text-align: center; }
+      .overview-today { display: none; color: var(--muted); white-space: nowrap; }
+      .overview-stat-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+      .overview-stat-heading svg, .today-steps svg { width: 18px; height: 18px; flex: 0 0 18px; color: var(--muted); }
+      .overview-stat-heading small { min-width: 0; }
+      .today-steps { grid-column: 1 / -1; position: relative; }
+      #overview #overviewStepsPanel { padding: 0; }
+      .today-steps button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-width: 0; padding: 16px; border: 0; border-radius: inherit; background: transparent; text-align: left; }
+      .today-steps button:hover { background: transparent; }
+      .today-steps button::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+      .today-steps button > span:first-child { display: flex; align-items: center; gap: 8px; flex: 1; }
+      .today-steps strong { white-space: nowrap; }
+      .today-steps .insight-arrow { color: var(--muted); }
+      .overview-steps-note { display: none; }
+      .tracking-title, .tracking-selector { display: none; }
+      .workout-toggle, .workout-summary, .workout-chevron { display: none; }
+      .workout-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 16px; }
+      .workout-actions #workoutStatus { flex: 1 1 100%; }
+      #workoutStatus:empty { display: none; }
+      .workout-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .workout-heading h2 { margin: 0; }
+      #workoutDraftStatus { display: none; }
+      .workout-desktop-name { display: block; }
+      .workout-row-title, .workout-row-target, .workout-row-progress, .workout-set-previous, .workout-set-change { display: none; }
+      #openOneRepMax { display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; }
+      #openOneRepMax svg { width: 24px; height: 24px; flex: 0 0 24px; color: var(--muted); }
+      #backToWorkout { margin-bottom: 12px; }
       .stats-heading {
         display: flex;
         align-items: center;
@@ -394,15 +452,18 @@
       .weight-goals p { margin: 0; }
       #overviewWeightGoals[hidden] { display: none; }
       #overviewStepsPanel { grid-column: 1 / -1; }
-      #workoutDayLabel[hidden], #createWorkoutRoutine[hidden], #moveWorkout[hidden] { display: none; }
+      #workoutDayLabel[hidden], #createWorkoutRoutine[hidden], #moveWorkout[hidden], #workoutDateLabel[hidden] { display: none; }
       #nutritionPlanForm[hidden], #nutritionPhaseRequired[hidden], #createDietPhase[hidden] { display: none; }
       .customization-colors { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
       .color-group { min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
       .color-group legend { padding: 0 6px; color: var(--text); font-weight: 700; }
       .color-group .customization-colors { margin-top: 6px; }
       #settingsChartColors { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
-      .customization-colors label { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
+      .customization-colors label { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
       .customization-colors input[type="color"] { width: 44px; height: 34px; padding: 2px; cursor: pointer; }
+      .color-controls { display: block; width: 100%; min-width: 0; }
+      .color-inputs { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; }
+      .color-inputs input[type="text"] { flex: 1; width: 88px; min-width: 0; padding: 6px; font-size: 12px; }
       #milestoneAddKindLabel[hidden] { display: none; }
       .milestone-editor-actions { display: flex; flex-wrap: wrap; gap: 8px; }
       #routinePage,
@@ -470,7 +531,7 @@
       .chart[data-chart-virtual="true"] .chart-surface { position: sticky; left: 0; z-index: 1; }
       .chart[data-chart-virtual="true"]::after { content: ""; position: absolute; top: 0; left: 0; width: var(--chart-scroll-width); height: 1px; pointer-events: none; }
       .strength-chart { height: 320px; }
-      .workout-set-label, .workout-done, .workout-add-cell, .workout-previous { display: none; }
+      .workout-set-label, .workout-done, .workout-add-cell, .workout-previous, .workout-columns { display: none; }
       .workout-add { color: var(--accent); }
       @media (max-width: 760px) {
         .workout-scroll { overflow: visible; }
@@ -509,6 +570,10 @@
       label {
         color: var(--muted);
       }
+      .overview-stat-link { text-align: left; cursor: pointer; }
+      .overview-stat-link:hover { border-color: var(--red-dark); }
+      .overview-stat-link:focus-visible { outline: 2px solid var(--red-dark); outline-offset: 2px; }
+      .overview-workout:hover, .overview-workout:focus-visible { border-color: var(--red-dark); }
       .form {
         display: flex;
         gap: 12px;
@@ -605,6 +670,7 @@
         border-radius: 12px;
         background: var(--control-bg);
       }
+      .milestone-phases:has(> .milestone-empty) { overflow: visible; border-radius: 0; background: transparent; }
       .milestone {
         border-radius: 12px;
         background: var(--control-bg);
@@ -877,13 +943,14 @@
       .workspace-nav button { padding: 7px 11px; font-size: 13px; }
       .workspace-nav button[aria-pressed="true"] { color: #fff; background: var(--red-dark); border-color: var(--accent); }
       #overview { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; }
-      #overviewTitle { grid-column: 1 / -1; text-align: center; }
+      #overviewTitle { text-align: center; }
       #overview > .stats { grid-column: 1 / -1; margin-top: 0; }
       #overview > .panel, #overview .overview-grid > .panel { margin-top: 0; }
       #weeklyInsightsPanel { grid-column: span 5; }
       #overviewStrengthPanel { grid-column: span 7; }
-      #overview .overview-grid { grid-column: span 9; gap: 12px; }
-      #overviewDietPanel { grid-column: span 3; }
+      #overviewDietPanel { grid-column: 1 / -1; }
+      #overviewDietPanel .overview-phase-heading { margin-bottom: 8px; }
+      #overviewDietPanel { cursor: pointer; }
       #strength, #nutrition, #steps, #weightNavelMeasurements, #muscleMeasurements { display: grid; gap: 14px; }
       #strength > .workspace-nav, #nutrition > .workspace-nav, #steps > .workspace-nav { margin-bottom: 0; }
       #strength > .panel, #nutrition > .panel, #steps > .panel, #weightNavelMeasurements > .panel, #muscleMeasurements > .panel { margin-top: 0; }
@@ -900,7 +967,7 @@
       .workspace-history { margin-top: 0; }
       .workspace-history h2 { margin-bottom: 10px; }
       .workspace-nav + .panel { margin-top: 0; }
-      #nutritionPlanMeals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      #nutritionPlanMeals { grid-template-columns: minmax(0, 1fr); }
       #nutritionPlanMeals .nutrition-meal-card { min-width: 0; }
       .pill {
         display: inline-block;
@@ -924,8 +991,7 @@
         }
         .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         #overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        #overview > .stats, #weeklyInsightsPanel, #overviewStrengthPanel, #overview .overview-grid, #overviewDietPanel { grid-column: 1 / -1; }
-        #overview .overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        #overview > .stats, #weeklyInsightsPanel, #overviewStrengthPanel, #overviewDietPanel { grid-column: 1 / -1; }
         #strength[data-workspace-view="insights"], #weightNavelMeasurements[data-workspace-view="insights"], #muscleMeasurements[data-workspace-view="insights"] { grid-template-columns: 1fr; }
         #nutritionPlanMeals { grid-template-columns: 1fr; }
       }
@@ -937,7 +1003,6 @@
           grid-template-columns: 1fr;
           gap: 0;
         }
-        #overview .overview-grid { grid-template-columns: 1fr; }
         .header-actions { width: 100%; justify-content: space-between; }
         .overview-plateau {
           grid-column: auto;
@@ -954,33 +1019,119 @@
         body { padding-bottom: calc(78px + env(safe-area-inset-bottom)); }
         .page-switcher { display: none !important; }
         .mobile-header {
-          display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 64px;
-          padding: max(8px, env(safe-area-inset-top)) 12px 8px; position: sticky; top: 0; z-index: 110;
-          background: rgba(10, 10, 10, .98); border-bottom: 1px solid var(--line);
+          display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 56px;
+          padding: max(8px, env(safe-area-inset-top)) 12px 0; position: sticky; top: 0; z-index: 110;
+          background: var(--bg); border-bottom: 1px solid var(--line);
         }
         .mobile-brand { grid-column: 2; display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 700; }
         .mobile-brand img { width: 30px; height: 30px; }
-        .mobile-settings, .mobile-refresh { width: 42px; height: 42px; padding: 9px; }
+        .mobile-settings, .mobile-refresh { width: 42px; height: 42px; padding: 9px; background: transparent; border-color: transparent; color: var(--muted); }
         .mobile-settings { grid-column: 3; justify-self: end; }
         .mobile-refresh { grid-column: 1; justify-self: start; }
         .mobile-settings svg { width: 24px; height: 24px; }
-        .mobile-settings[aria-pressed="true"] { background: var(--red-dark); border-color: var(--accent); }
+        .mobile-settings[aria-pressed="true"] { background: color-mix(in srgb, var(--red-dark) 16%, var(--bg)); border-color: transparent; color: var(--red-dark); }
         #mobileInstallApp { grid-column: 1; justify-self: start; margin-left: 48px; padding: 6px; font-size: 11px; }
         #mobileInstallApp[hidden] { display: none; }
         .mobile-nav {
           display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); position: fixed; bottom: 0; left: 0; right: 0;
-          z-index: 120; padding: 6px max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); background: rgba(10, 10, 10, .98);
+          z-index: 120; padding: 4px max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); background: var(--bg);
           border-top: 1px solid var(--line);
         }
         .mobile-nav button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-          justify-self: center; width: 52px; height: 52px; min-width: 0; min-height: 52px; padding: 4px 2px; font-size: 11px; }
-        .mobile-nav button[aria-pressed="true"] { color: #fff; border-color: var(--accent); background: var(--red-dark); }
+          justify-self: center; width: 52px; height: 52px; min-width: 0; min-height: 52px; padding: 4px 2px; font-size: 11px; border-color: transparent; background: transparent; color: var(--muted); }
+        .mobile-nav button[aria-pressed="true"] { color: var(--red-dark); border-color: transparent; background: color-mix(in srgb, var(--red-dark) 16%, var(--bg)); }
         .mobile-nav svg { width: 21px; height: 21px; }
         .mobile-tracking-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px;
-          position: sticky; top: var(--mobile-header-height, 64px); z-index: 100; padding: 4px 10px 8px; background: var(--bg); border-bottom: 1px solid var(--line); }
+          position: sticky; top: var(--mobile-header-height, 56px); z-index: 100; padding: 4px 10px 8px; background: var(--bg); border-bottom: 1px solid var(--line); }
         .mobile-tracking-tabs[hidden] { display: none; }
         .mobile-tracking-tabs button { min-width: 0; padding: 8px 2px; font-size: 11px; }
         .mobile-tracking-tabs button[aria-pressed="true"] { background: var(--red-dark); border-color: var(--accent); }
+        #mobileTrackingTabs { display: block; padding: 8px 12px 0; }
+        #mobileTrackingTabs[hidden] { display: none; }
+        .tracking-title { display: block; font-size: 20px; margin: 0 0 8px; }
+        .tracking-selector { display: block; position: relative; top: -4px; width: 100%; min-height: 42px; }
+        .tracking-header { display: grid; gap: 0; padding: 8px 0; }
+        .tracking-header[hidden] { display: none; }
+        .tracking-mobile-controls { display: block; position: sticky; top: var(--mobile-header-height, 56px); z-index: 105; padding: 8px 12px 0; background: var(--bg); }
+        .tracking-mobile-controls[hidden] { display: none; }
+        #trackerPage[data-page="tracker"][data-tracking="true"] { padding-top: 0; }
+        #trackerPage[data-page="tracker"][data-tracking="true"] > #strength,
+        #trackerPage[data-page="tracker"][data-tracking="true"] > #body,
+        #trackerPage[data-page="tracker"][data-tracking="true"] > #nutrition,
+        #trackerPage[data-page="tracker"][data-tracking="true"] > #steps { padding-top: 0; }
+        .overview-title-row h1 { text-align: center; }
+        .overview-today { display: block; position: absolute; right: 0; font-size: 13px; }
+        .overview-shortcuts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; grid-column: 1 / -1; }
+        .overview-shortcuts button { display: grid; justify-items: center; gap: 6px; padding: 9px 2px; min-width: 0; font-size: 11px; white-space: nowrap; background: var(--panel); border-color: var(--line); }
+        .overview-shortcuts svg { width: 23px; height: 23px; color: var(--red-dark); }
+        #overview { gap: 12px; }
+        #overview > .stats { gap: 10px; }
+        #overview .stat { padding: 12px; }
+        #overview .overview-workout { display: block; text-align: left; background: var(--panel); border-color: var(--line); }
+        #overview .overview-workout:hover, #overview .overview-workout:focus-visible { border-color: var(--red-dark); }
+        #overview .overview-workout small { display: block; margin-top: 8px; }
+        #overview .stat strong { font-size: 21px; margin-top: 6px; }
+        #overview .stat > small { display: block; margin-top: 3px; font-size: 11px; }
+        #overview .stat .overview-stat-heading small { margin-top: 0; }
+        #overview #overviewPhase { line-height: 1.25; min-height: 26px; }
+        #overview .panel { padding: 14px; }
+        .weekly-insights-heading h2 { font-size: 17px; }
+        .weekly-insight { padding: 11px; }
+        .weekly-insight h3 { font-size: 14px; }
+        .weekly-insight p { font-size: 13px; }
+        .workout-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; }
+        .workout-controls label { display: grid; gap: 4px; min-width: 0; }
+        .workout-controls select { width: 100%; min-width: 0; }
+        .workout-controls input { width: 132px; min-width: 0; }
+        .workout-controls #workoutDayLabel { grid-column: 1 / -1; }
+        .workout-controls #workoutDayLabel select { font-size: 16px; font-weight: 700; color: var(--text); }
+        .workout-controls #moveWorkout { grid-column: 1; justify-self: start; padding: 6px 8px; font-size: 12px; }
+        .workout-controls #workoutDateLabel { grid-column: 2; grid-row: 2; }
+        .workout-controls #createWorkoutRoutine { grid-column: 1 / -1; justify-self: center; }
+        #workoutLogPanel { padding: 0; border: 0; background: transparent; }
+        #workoutLogPanel > h2, .workout-instructions { display: none; }
+        .workout-controls { padding: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 12px; }
+        .workout-table tbody { gap: 10px; }
+        .workout-table tr { padding: 0; overflow: hidden; background: var(--panel); border-color: var(--line); }
+        .workout-table td:first-child { display: block; padding: 0; }
+        .workout-table .workout-desktop-name { display: none; }
+        .workout-toggle { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 12px; border: 0; border-radius: 0; background: transparent; text-align: left; }
+        .workout-toggle:hover { background: #303030; }
+        .workout-toggle strong { display: block; }
+        .workout-summary { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; font-weight: 400; }
+        .workout-chevron { display: block; width: 24px; height: 24px; flex: 0 0 24px; color: var(--muted); transition: transform .2s; }
+        .workout-table tr[data-expanded="true"] .workout-chevron { transform: rotate(180deg); }
+        .workout-table tr[data-expanded="false"] td:not(:first-child) { display: none; }
+        .workout-table td:not(:first-child) { margin: 0 12px; }
+        .workout-columns { display: grid; grid-template-columns: 48px minmax(0, 1fr) minmax(0, 1fr) 38px; gap: 8px; padding: 8px 12px 4px; color: var(--muted); font-size: 11px; text-align: center; }
+        .workout-columns span:first-child { text-align: left; }
+        .workout-table tr[data-expanded="false"] .workout-columns { display: none; }
+        .workout-table tr[data-single-mode="true"] .workout-columns { grid-template-columns: 48px minmax(0, 1fr) 38px; }
+        .workout-table tr[data-single-mode="true"] .workout-columns .workout-weight-column { display: none; }
+        .workout-table .workout-previous { display: none; }
+        .workout-table .workout-set-label { font-size: 12px; color: var(--text); }
+        .workout-table td input[type="number"] { padding: 8px; text-align: center; background: var(--control-bg); border-color: var(--line); }
+        .workout-table td input[type="number"]::-webkit-inner-spin-button, .workout-table td input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        .workout-table td input[type="number"] { -moz-appearance: textfield; }
+        .workout-input-wrap { position: relative; min-width: 0; }
+        .workout-input-wrap[data-unit]::after { content: attr(data-unit); position: absolute; right: 8px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--muted); font-size: 11px; }
+        .workout-input-wrap[data-unit] input { padding-right: 26px; }
+        .workout-table .workout-done > span { display: none; }
+        .workout-table .workout-done input { appearance: none; display: grid; place-content: center; border: 1px solid var(--muted); border-radius: 50%; width: 16px; height: 16px; }
+        .workout-table .workout-done input:checked { border-color: #4ade80; background: transparent; }
+        .workout-table .workout-done input:checked::after { content: ""; width: 6px; height: 3px; border-left: 1.5px solid #4ade80; border-bottom: 1.5px solid #4ade80; transform: rotate(-45deg) translateY(-1px); }
+        .workout-table .workout-add-cell { padding-bottom: 12px; }
+        .workout-table .workout-row-progress-cell, .workout-row-title, .workout-row-target { display: none; }
+        .workout-table .workout-add { color: var(--red-dark); }
+        .workout-table input[type="checkbox"]:checked { accent-color: #4ade80; }
+        #strength[data-workspace-view="loggers"][data-logger-view="workout"] { padding-bottom: 130px; }
+        .workout-actions { position: fixed; z-index: 115; bottom: var(--mobile-nav-offset, 65px); left: 0; right: 0;
+          display: grid; gap: 8px; margin: 0; padding: 8px 12px; background: var(--bg); border-top: 1px solid var(--line); }
+        .workout-actions #openOneRepMax { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; font-size: 13px; }
+        .workout-actions #openOneRepMax svg { width: 24px; height: 24px; }
+        .workout-actions #saveWorkout { width: 100%; min-height: 44px; }
+        .workout-actions #workoutStatus { grid-row: 1; font-size: 11px; }
+        .workout-actions #workoutStatus:empty { display: none; }
         .tracker-header, .tracker-tabs { display: none !important; }
         main { padding-top: 12px; }
         #trackerPage[data-page="settings"] .mobile-tracking-tabs { display: none; }
@@ -988,24 +1139,164 @@
         .workspace-nav .responsive-menu-items { display: flex !important; position: static !important; width: 100% !important;
           max-width: none !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; flex-direction: row !important; }
         .workspace-nav .responsive-menu-items > button { flex: 1; min-width: 0; white-space: normal; text-align: center; }
-        #strength > .workspace-nav, #nutrition > .workspace-nav, #steps > .workspace-nav { position: sticky; top: calc(var(--mobile-tracker-header-offset, 64px) + var(--mobile-tracker-tracking-offset, 52px) + 4px); z-index: 90; }
-        #measurementTabs { position: sticky; top: calc(var(--mobile-tracker-header-offset, 64px) + var(--mobile-tracker-tracking-offset, 52px)); z-index: 95;
-          background: var(--bg); margin: 0 0 8px; padding: 8px 0; }
-        #body > .workspace-nav { position: sticky; top: calc(var(--mobile-tracker-header-offset, 64px) + var(--mobile-tracker-tracking-offset, 52px) + var(--mobile-measurement-height, 54px) + 4px); z-index: 90; }
+        button.active, button.primary { border-color: var(--red-dark); }
+        .workspace-nav { background: var(--bg); border: 0; border-radius: 0; padding: 0; gap: 0; }
+        .workspace-nav .responsive-menu-items { gap: 0; }
+        .workspace-nav button { background: var(--bg); border: 0; border-bottom: 2px solid var(--line); border-radius: 0; color: var(--muted); padding: 10px; }
+        .workspace-nav button[aria-pressed="true"] { color: var(--text); background: var(--bg); border: 0; border-bottom: 2px solid var(--red-dark); }
+        #measurementTabs .responsive-menu-items > button { background: var(--bg); }
+        .workout-controls button, .workout-actions button:not(.primary) { border-color: var(--line); }
+        .today-steps button { padding: 14px; }
+        #strength > .workspace-nav, #nutrition > .workspace-nav, #steps > .workspace-nav { position: sticky; top: calc(var(--mobile-tracker-header-offset, 56px) + var(--mobile-tracker-tracking-offset, 80px)); z-index: 90; }
+        #body > #measurementTabs { position: sticky; top: calc(var(--mobile-tracker-header-offset, 56px) + var(--mobile-tracker-tracking-offset, 80px)); z-index: 95;
+          background: var(--bg); margin: 0; padding: 0; }
+        #body > .workspace-nav { position: sticky; top: calc(var(--mobile-tracker-header-offset, 56px) + var(--mobile-tracker-tracking-offset, 80px) + var(--mobile-measurement-height, 54px)); z-index: 90; }
         #measurementTabs .responsive-menu-toggle { display: none !important; }
         #measurementTabs .responsive-menu-items { display: flex !important; position: static !important; width: 100% !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; }
         #measurementTabs .responsive-menu-items > button { flex: 1; min-width: 0; text-align: center; font-weight: 400; }
+        #oneRepMaxPanel, #progressiveOverloadPanel, #personalRecordsPanel, #plateauPanel { scroll-margin-top: calc(var(--mobile-tracker-header-offset, 56px) + var(--mobile-tracker-tracking-offset, 80px) + 60px); }
         .desktop-label { display: none; }
         .mobile-label { display: inline; }
         #routinePage, #mealPlansPage { min-height: calc(100vh - 142px); }
       }
       @media (min-width: 761px) { .mobile-label { display: none; } }
+      @media (min-width: 761px) { .workout-table .workout-toggle { display: none; } }
+      @media (min-width: 761px) {
+        .page-switcher { max-width: none; background: var(--bg); border-bottom-color: var(--line); }
+        .page-switcher[data-responsive-menu] { grid-template-columns: minmax(0, 1fr) auto 90px; }
+        .page-switcher > .responsive-menu-items { grid-column: 1 / 3; justify-content: flex-start; gap: 8px; }
+        .page-switcher > .responsive-menu-toggle { grid-column: 1; justify-self: start; }
+        .page-switcher > .nav-refresh { grid-column: 3; justify-self: end; margin-right: 74px; }
+        .page-switcher > .nav-end { grid-column: 3; }
+        .page-switcher button { border-color: transparent; background: transparent; color: var(--muted); }
+        .page-switcher button svg { width: 16px; height: 16px; vertical-align: middle; margin-right: 5px; }
+        .page-switcher .nav-refresh svg { margin: 0; width: 24px; height: 24px; }
+        .page-switcher #showSettings svg { margin: 0; width: 22px; height: 22px; }
+        .page-switcher #showSettings span { display: none; }
+        .page-switcher button[aria-pressed="true"] { color: var(--red-dark); border-color: transparent; background: color-mix(in srgb, var(--red-dark) 15%, var(--bg)); }
+        .nav-brand-text { font-weight: 700; margin-right: 16px; }
+        .nav-brand { width: 28px; height: 28px; flex-basis: 28px; }
+        #showSettings { padding: 6px; }
+        .tracker-header { padding: 0; }
+        .tracker-header > div:first-child h1 { display: none; }
+        #trackerPage[data-tracking="true"] .tracker-header > div:first-child #trackingTitle { display: block; }
+        #trackingTitle { display: none; }
+        #trackerPage[data-page="tracker"] .tracker-header .quick-actions { display: none; }
+        .tracker-tabs { gap: 8px; padding: 8px 0 0; margin: 0 0 12px; }
+        .tracker-tabs button { border-color: transparent; background: transparent; color: var(--muted); min-width: 140px; }
+        .tracker-tabs button.active { background: var(--red-dark); color: #fff; border-color: var(--red-dark); }
+        .tracker-tabs button[data-tab="overview"], .tracker-tabs button[data-tab="milestones"] { display: none; }
+        #trackerPage:not([data-tracking="true"]) .tracker-tabs { display: none; }
+        .workspace-nav { background: transparent; border: 0; border-radius: 0; padding: 0; gap: 0; }
+        .workspace-nav .responsive-menu-items { width: 100%; gap: 0; }
+        .workspace-nav button { flex: 1; background: transparent; border: 0; border-bottom: 2px solid var(--line); border-radius: 0; color: var(--muted); padding: 10px; }
+        .workspace-nav button[aria-pressed="true"] { color: #fff; background: transparent; border: 0; border-bottom: 2px solid var(--red-dark); }
+        #overview { position: relative; grid-template-columns: repeat(12, minmax(0, 1fr)); }
+        #overview .overview-title-row { grid-row: 1; }
+        #overview .overview-title-row { justify-content: flex-start; }
+        #overview .overview-title-row h1 { text-align: left; width: auto; }
+        .overview-subtitle { display: block; margin: 2px 0 0; font-size: 13px; }
+        #overview .overview-shortcuts { display: flex; position: absolute; top: 0; right: 0; gap: 8px; }
+        .overview-shortcuts button { display: flex; align-items: center; gap: 6px; padding: 8px 10px; font-size: 12px; }
+        .overview-shortcuts svg { width: 16px; height: 16px; color: var(--red-dark); }
+        #overview > .stats { grid-column: 1 / -1; grid-row: 2; }
+        #overview .stat { min-height: 145px; }
+        .overview-workout { display: block; text-align: left; }
+        .overview-workout strong { color: var(--text); }
+        .overview-workout:hover { border-color: var(--red-dark); }
+        .overview-workout small { display: block; margin-top: 8px; }
+        .overview-sparkline { display: block; width: 100%; height: 45px; margin: 8px 0; overflow: visible; }
+        #overviewDietPanel { grid-column: span 8; grid-row: 3; }
+        #overviewStepsPanel { grid-column: span 4; grid-row: 3; }
+        #overview:has(#overviewStepsPanel[hidden]) #overviewDietPanel { grid-column: 1 / -1; }
+        #overviewStrengthPanel { grid-column: 1 / 8; grid-row: 4; }
+        #weeklyInsightsPanel { grid-column: 8 / -1; grid-row: 4; }
+        #overviewDietPanel { padding: 14px 16px; }
+        .overview-phase-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .overview-phase-title h2 { margin: 0; font-size: 15px; }
+        .overview-phase-title button { border: 0; background: transparent; padding: 0 4px; }
+        #overviewPhase { display: block; margin: 8px 0; font-size: 20px; }
+        .overview-phase-dates { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 12px; }
+        #overviewPhaseProgressStatus { display: none; }
+        #overviewStepsPanel { display: block; }
+        #overviewStepsPanel[hidden] { display: none; }
+        #overviewStepsPanel button { padding: 14px 16px 8px; }
+        .overview-steps-progress { display: block; padding: 0 16px 14px; }
+        .overview-steps-progress p { margin: 8px 0 0; }
+        #overviewStepsFill { background: #22c55e; }
+        #overviewStepsPanel button > span:first-child { color: var(--text); }
+        #overviewStepsPanel button > span:first-child svg { color: #22c55e; }
+        #overviewStepsToday { font-size: 20px; }
+        #weeklyInsightsPanel .weekly-insight[hidden] { display: flex; }
+        #toggleWeeklyInsights { display: none; }
+        #weeklyInsightsPanel .weekly-insight { padding: 12px; }
+        #weeklyInsightsPanel .weekly-insight h3 { font-size: 13px; }
+        #weeklyInsightsPanel .weekly-insight p { font-size: 13px; }
+        #weeklyInsightsPanel .insight-value { display: block; margin-top: 4px; font-size: 20px; font-weight: 700; }
+        #weeklyInsightsPanel .weekly-insight.progression h3 { display: none; }
+        #weeklyInsightsPanel .insight-desktop-title { display: block; font-size: 13px; font-weight: 700; }
+        #weeklyInsightsPanel .weekly-insight.progression p, #weeklyInsightsPanel .weekly-insight.records p, #weeklyInsightsPanel .weekly-insight.plateaus p { display: none; }
+        #weeklyInsightsPanel .insight-subtitle { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; }
+        #overviewStrengthPanel > .note:first-of-type { display: none; }
+        .workout-desktop { display: inline-flex; }
+        .workout-heading { margin-bottom: 14px; }
+        .workout-heading .note { margin: 3px 0 0; }
+        .workout-controls { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(160px, 1fr) minmax(140px, 1fr); gap: 12px; align-items: end; }
+        .workout-controls label { display: grid; gap: 5px; }
+        .workout-controls select, .workout-controls input { width: 100%; max-width: none; }
+        .workout-controls #createWorkoutRoutine { grid-column: 1 / -1; justify-self: center; }
+        .workout-controls #moveWorkout { grid-column: 1; grid-row: 2; justify-self: start; }
+        .workout-session-progress { display: grid; gap: 5px; color: var(--muted); font-size: 13px; }
+        .workout-session-progress strong { color: var(--text); }
+        .workout-summary-bar { display: flex; justify-content: space-between; align-items: center; margin: 14px 0; color: var(--muted); font-size: 13px; }
+        .workout-summary-bar button { background: transparent; border: 0; color: var(--muted); padding: 4px; }
+        .workout-summary-bar button[aria-pressed="true"] { color: #60a5fa; }
+        .workout-instructions { display: none; }
+        .workout-table { min-width: 720px; }
+        .workout-table th, .workout-table td { border-bottom: 1px solid var(--line); }
+        .workout-table th { font-size: 12px; }
+        .workout-table td:first-child { width: 28%; }
+        .workout-table td { vertical-align: middle; padding: 10px 8px; }
+        .workout-table .workout-desktop-name { display: none; }
+        .workout-row-title { display: flex; align-items: center; gap: 8px; border: 0; background: transparent; padding: 0; color: var(--text); text-align: left; }
+        .workout-row-target { display: block; margin: 4px 0 0 22px; color: var(--muted); font-size: 12px; }
+        .workout-row-status { width: 12px; height: 12px; border: 2px solid var(--muted); border-radius: 50%; flex: 0 0 12px; }
+        .workout-row-status[data-status="complete"] { border-color: #4ade80; }
+        .workout-row-status[data-status="partial"] { border-color: #60a5fa; }
+        .workout-row-status[data-status="declined"] { border-color: #f87171; }
+        .workout-row-progress { display: block; text-align: center; color: var(--muted); font-size: 13px; }
+        .workout-row-progress[data-status="complete"] { color: #4ade80; }
+        .workout-row-progress[data-status="partial"] { color: #60a5fa; }
+        .workout-row-progress[data-status="declined"] { color: #f87171; }
+        .workout-table .workout-done { display: none; }
+        .workout-table .workout-set-previous { display: block; margin-top: 4px; color: var(--muted); font-size: 10px; }
+        .workout-table .workout-set-change { display: block; margin-top: 3px; color: var(--muted); font-size: 10px; }
+        .workout-table .workout-set-change[data-change="up"] { color: #4ade80; }
+        .workout-table .workout-set-change[data-change="down"] { color: #f87171; }
+        .workout-table td input[type="number"] { width: 60px; padding: 7px 5px; text-align: center; }
+        .workout-table td input[type="number"]::-webkit-inner-spin-button, .workout-table td input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        .workout-table td input[type="number"] { -moz-appearance: textfield; }
+        .workout-table .workout-add-cell { width: 65px; text-align: center; }
+        .workout-table .workout-add { padding: 3px 5px; border: 0; background: transparent; font-size: 11px; color: var(--muted); }
+        .workout-actions { justify-content: flex-end; }
+        .workout-actions #openOneRepMax { display: none; }
+        .workout-actions #workoutStatus { flex: 1; order: -1; }
+        #workoutDraftStatus { display: block; order: -2; margin-right: auto; color: var(--muted); font-size: 12px; }
+        .workout-actions #clearWorkout { display: inline-flex; }
+      }
       #measurementTabs { margin-top: 0; }
       #measurementTabs button { font-weight: 400; }
+      #measurementTabs { gap: 0; padding: 0; border-bottom: 1px solid var(--line); }
+      #measurementTabs .responsive-menu-items { width: 100%; gap: 0; }
+      #measurementTabs .responsive-menu-items > button { flex: 1; min-width: 0; border: 0; border-radius: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); padding: 9px 12px; }
+      #measurementTabs .responsive-menu-items > button.active { color: var(--text); border-bottom-color: var(--red-dark); background: var(--bg); }
     </style>
     <style id="selectionStyles">
+      html { -webkit-tap-highlight-color: transparent; }
       body { -webkit-user-select: none; user-select: none; }
-      button, select, option, input { -webkit-user-select: none; user-select: none; }
+      button, select, option, input, [role="button"], summary { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+      button, [role="button"], summary { touch-action: manipulation; }
+      button * { -webkit-user-select: none; user-select: none; }
       input:is(:not([type]), [type="text"], [type="search"], [type="email"], [type="url"], [type="tel"], [type="password"],
         [type="number"], [type="date"], [type="datetime-local"], [type="month"], [type="week"], [type="time"]),
       textarea, [contenteditable]:not([contenteditable="false"]) { -webkit-user-select: text; user-select: text; }
@@ -1048,11 +1339,14 @@
     <nav class="page-switcher" aria-label="Fitness pages" data-responsive-menu data-menu-title="Fitness Pages" data-menu-label="Pages">
       <button type="button" class="nav-refresh" id="refreshApp" aria-label="Refresh app" title="Refresh app" data-menu-fixed><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
       <img class="nav-brand" src="./icons/icon.svg" alt="" aria-hidden="true" data-menu-item />
-      <button type="button" id="showTracker" aria-pressed="true">Vantage</button>
-      <button type="button" id="showRoutine" aria-pressed="false">Routine</button>
-      <button type="button" id="showMealPlans" aria-pressed="false">Diets</button>
+      <span class="nav-brand-text" data-menu-item>Vantage</span>
+      <button type="button" id="showTracker" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 10 9-7 9 7v10h-6v-7H9v7H3Z"/></svg><span>Home</span></button>
+      <button type="button" id="showTracking" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19V5m0 14h16M8 15l4-5 4 2 4-7"/></svg><span>Tracking</span></button>
+      <button type="button" id="showRoutine" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6v12M3 9v6M18 6v12m3-9v6M6 12h12"/></svg><span>Routine</span></button>
+      <button type="button" id="showMealPlans" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 3v6a3 3 0 0 0 6 0V3M7 3v18M18 3c-3 3-3 7 0 9h2V3m0 9v9"/></svg><span>Diets</span></button>
+      <button type="button" id="showJourney" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 21V3m0 1c5-3 9 3 14 0v10c-5 3-9-3-14 0"/></svg><span>Journey</span></button>
       <div class="nav-end" data-menu-fixed>
-        <button type="button" id="showSettings" aria-pressed="false">Settings</button>
+        <button type="button" id="showSettings" aria-label="Settings" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 0 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 0 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 0 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 0 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1h.1a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg><span>Settings</span></button>
         <button type="button" id="installApp" hidden>Install App</button>
       </div>
     </nav>
@@ -1063,10 +1357,10 @@
       <button type="button" class="mobile-settings" id="mobileSettings" aria-label="Settings" aria-pressed="false" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 0 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 0 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 0 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 0 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1h.1a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></button>
     </header>
     <nav class="mobile-tracking-tabs" id="mobileTrackingTabs" aria-label="Tracking sections" hidden>
-      <button type="button" data-mobile-track="strength" aria-pressed="true">Training</button>
-      <button type="button" data-mobile-track="body" aria-pressed="false">Measurements</button>
-      <button type="button" data-mobile-track="nutrition" aria-pressed="false">Nutrition</button>
-      <button type="button" data-mobile-track="steps" aria-pressed="false">Steps</button>
+      <h1 class="tracking-title">Tracking</h1>
+      <select class="tracking-selector" id="mobileTrackingSelect" aria-label="Tracking section">
+        <option value="strength">Strength Training</option><option value="body">Measurements</option><option value="nutrition">Nutrition</option><option value="steps">Steps</option>
+      </select>
     </nav>
     <nav class="mobile-nav" id="mobileNav" aria-label="Mobile navigation">
       <button type="button" data-mobile-page="home" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/></svg><span>Home</span></button>
@@ -1079,14 +1373,7 @@
       <header class="tracker-header">
         <div>
           <h1>Vantage</h1>
-        </div>
-        <div class="header-actions">
-          <div class="quick-actions" role="group" aria-label="Quick loggers" data-responsive-menu data-menu-title="Quick Loggers" data-menu-label="Quick Log">
-            <button type="button" data-jump-tab="strength" data-jump-group="loggers">Log Workout</button>
-            <button type="button" data-jump-tab="body" data-jump-group="loggers">Log Measurements</button>
-            <button type="button" data-jump-tab="nutrition" data-jump-group="loggers">Log Nutrition</button>
-            <button type="button" data-jump-tab="steps" data-jump-group="loggers">Log Steps</button>
-          </div>
+          <h1 id="trackingTitle">Tracking</h1>
         </div>
       </header>
       <div class="tabs tracker-tabs" role="group" aria-label="Vantage sections" data-responsive-menu data-menu-title="Vantage Sections" data-menu-label="Vantage">
@@ -1098,69 +1385,51 @@
         ><button data-tab="milestones" aria-pressed="false">Journey</button>
       </div>
       <section id="overview">
-        <h1 id="overviewTitle">Overview</h1>
+        <div class="overview-title-row"><div><h1 id="overviewTitle">Overview</h1><p class="overview-subtitle">Your progress at a glance</p></div><span class="overview-today" id="overviewToday"></span></div>
+        <div class="overview-shortcuts" aria-label="Quick loggers">
+          <button type="button" data-jump-tab="strength" data-jump-group="loggers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6v12M3 9v6M18 6v12m3-9v6M6 12h12"/></svg><span>Log Workout</span></button>
+          <button type="button" data-jump-tab="body" data-jump-group="loggers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m3 7 4-4 14 14-4 4L3 7Zm4-4 4 4m-1 2 2 2m-1 2 2 2m-1 2 2 2"/></svg><span class="mobile-label">Log Body</span><span class="desktop-label">Log Measurements</span></button>
+          <button type="button" data-jump-tab="nutrition" data-jump-group="loggers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 3v6a3 3 0 0 0 6 0V3M7 3v18M18 3c-3 3-3 7 0 9h2V3m0 9v9"/></svg><span>Log Nutrition</span></button>
+          <button type="button" data-jump-tab="steps" data-jump-group="loggers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 3c-2 0-3 3-3 6s1 5 3 5 3-2 3-5-1-6-3-6Zm8 0c-2 0-3 3-3 6s1 5 3 5 3-2 3-5-1-6-3-6ZM8 17v4m8-4v4"/></svg><span>Log Steps</span></button>
+        </div>
         <div class="stats">
-          <div class="stat"><small>Current Weight</small><strong id="overviewWeight">—</strong><small id="overviewWeightDate"></small></div>
-          <div class="stat"><small>Current Diet Phase</small><strong id="overviewPhase">—</strong><small id="overviewPhaseDate"></small></div>
-          <div class="stat"><small>Strength Trend</small><strong id="overviewTrend">—</strong><small>Since first recorded point</small></div>
-          <div class="stat"><small>Average Weight Change / Week</small><strong id="overviewWeeklyWeightChange">—</strong><small id="overviewWeightPeriod"></small></div>
+          <button type="button" class="stat overview-stat-link" id="overviewWeightCard"><span class="overview-stat-heading"><small>Current Weight</small><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v18M5 7h14M7 7l-4 7h8L7 7m10 0-4 7h8l-4-7M8 21h8"/></svg></span><strong id="overviewWeight">—</strong><svg class="overview-sparkline" id="overviewWeightSparkline" viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"></svg><small id="overviewWeightDate"></small><small id="overviewWeightTrendLabel">Last 7 days</small><svg class="card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+          <button type="button" class="stat overview-workout" id="overviewWorkout"><span class="overview-stat-heading"><small>Workout</small><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6v12M3 9v6M18 6v12m3-9v6M6 12h12"/></svg></span><strong id="overviewWorkoutStatus">—</strong><small id="overviewWorkoutNext">Next workout</small><svg class="card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+          <button type="button" class="stat overview-stat-link" id="overviewStrengthCard"><span class="overview-stat-heading"><small>Strength Trend</small><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m3 17 6-6 4 4 8-8m-6 0h6v6"/></svg></span><strong id="overviewTrend">—</strong><svg class="overview-sparkline" id="overviewStrengthSparkline" viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"></svg><small>Since first session</small><svg class="card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+          <button type="button" class="stat overview-stat-link" id="overviewWeeklyCard"><span class="overview-stat-heading"><small><span class="mobile-label">Weekly Change</span><span class="desktop-label">Weekly Weight Change</span></small><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 15l4-4 4 2 2-4"/></svg></span><strong id="overviewWeeklyWeightChange">—</strong><small id="overviewWeightPeriod"></small><svg class="card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+        </div>
+        <div class="panel" id="overviewDietPanel">
+          <div class="overview-phase-title"><h2>Current Diet Phase</h2><button type="button" id="overviewDietLink" aria-label="View diet phases"><svg class="card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button></div>
+          <strong id="overviewPhase">—</strong><span id="overviewPhaseProgressName" hidden></span>
+          <div class="overview-phase-heading"><span id="overviewPhaseDate"></span><strong id="overviewPhasePercent"></strong></div>
+          <div class="overview-phase-track" id="overviewPhaseTrack" hidden role="progressbar" aria-label="Diet phase progress" aria-valuemin="0" aria-valuemax="100">
+            <div class="overview-phase-fill" id="overviewPhaseFill"></div>
+          </div>
+          <p class="note" id="overviewPhaseProgressStatus"></p>
+          <div class="overview-phase-dates"><span id="overviewPhaseStart"></span><span id="overviewPhaseRemaining"></span></div>
+          <div class="weight-goals" id="overviewWeightGoals"></div>
+        </div>
+        <div class="panel today-steps" id="overviewStepsPanel">
+          <button type="button" id="viewSteps" aria-label="Today's Steps: View Steps stats">
+            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 3c-2 0-3 3-3 6s1 5 3 5 3-2 3-5-1-6-3-6Zm8 0c-2 0-3 3-3 6s1 5 3 5 3-2 3-5-1-6-3-6ZM8 17v4m8-4v4"/></svg><span>Today's Steps</span></span>
+            <strong id="overviewStepsToday">—</strong><svg class="insight-arrow card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+          </button>
+          <div class="overview-steps-progress"><div class="overview-phase-track" id="overviewStepsTrack" role="progressbar" aria-label="Daily step goal" aria-valuemin="0" aria-valuemax="100"><div class="overview-phase-fill" id="overviewStepsFill"></div></div><p class="note" id="overviewStepsNote"></p></div>
         </div>
         <div class="panel" id="weeklyInsightsPanel">
           <div class="weekly-insights-heading">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6m-5 3h4M8 14a6 6 0 1 1 8 0c-1 .8-1 1.5-1 2H9c0-.5 0-1.2-1-2Z"/></svg>
             <h2>Weekly Insights</h2>
+            <span class="insight-count" id="weeklyInsightCount">4 insights</span>
           </div>
-          <p class="note">Automatically generated from your saved workouts and measurements.</p>
           <div class="weekly-insights-list" id="weeklyInsights" aria-live="polite"></div>
+          <button type="button" class="insight-toggle" id="toggleWeeklyInsights" aria-expanded="false" aria-controls="weeklyInsights">View all insights</button>
         </div>
         <div class="panel" id="overviewStrengthPanel">
           <h2>Strength Progression</h2>
           <p class="note">Overall, Upper, Lower and Core use the same calculation as Strength Training. Each exercise starts at 100%; group lines appear when eligible workouts exist. Click a legend item to show or hide a line.</p>
           <p class="note" id="overviewStrengthStatus"></p>
           <div class="chart strength-chart" id="overviewChartContainer"><canvas id="overviewStrengthChart" aria-label="Overall, upper, lower and core strength progression" role="img"></canvas></div>
-        </div>
-        <div class="overview-grid">
-          <div class="panel">
-            <h2>Ready To Progress</h2>
-            <span class="overview-value overload-ready" id="overviewReadyCount">—</span>
-            <p class="note">Based on each exercise's latest saved session and its routine target. Check form and effort before increasing load.</p>
-            <p class="note" id="overviewReadyStatus"></p>
-            <ul class="overview-list" id="overviewReadyList"></ul>
-            <button type="button" id="viewProgressiveOverload" style="margin-top: 12px">View Progressive Overload</button>
-          </div>
-          <div class="panel">
-            <h2>Personal Records</h2>
-            <span class="overview-value overview-records" id="overviewRecordCount">—</span>
-            <p class="note">Current all-time record entries dated this week, including manually logged one-rep maxes.</p>
-            <button type="button" id="viewPersonalRecords" style="margin-top: 12px">View Personal Records</button>
-          </div>
-          <div class="panel overview-plateau">
-            <h2>Exercise Progression Status</h2>
-            <span class="overview-value plateau-count" id="overviewPlateauCount">—</span>
-            <p class="note" id="overviewPlateauStatus"></p>
-            <ul class="overview-list plateau-scroll" id="overviewPlateauList" tabindex="0" aria-label="Potential plateau exercises"></ul>
-            <button type="button" id="viewPlateaus" style="margin-top: 12px">View All Exercises</button>
-          </div>
-        </div>
-        <div class="panel" id="overviewDietPanel">
-          <h2>Diet Phase Progress</h2>
-          <div class="overview-phase-heading"><span id="overviewPhaseProgressName">—</span><strong id="overviewPhasePercent"></strong></div>
-          <div class="overview-phase-track" id="overviewPhaseTrack" hidden role="progressbar" aria-label="Diet phase progress" aria-valuemin="0" aria-valuemax="100">
-            <div class="overview-phase-fill" id="overviewPhaseFill"></div>
-          </div>
-          <p class="note" id="overviewPhaseProgressStatus"></p>
-          <div class="weight-goals" id="overviewWeightGoals"></div>
-        </div>
-        <div class="panel" id="overviewStepsPanel" hidden>
-          <h2>Steps</h2>
-          <div class="steps-stats">
-            <div><span>Average per logged day (7 days)</span><strong id="overviewStepsAverage">—</strong></div>
-            <div><span>Total steps (7 days)</span><strong id="overviewStepsTotal">—</strong></div>
-            <div><span>Highest day (7 days)</span><strong id="overviewStepsHighest">—</strong></div>
-            <div><span>Days logged (7 days)</span><strong id="overviewStepsLogged">—</strong></div>
-          </div>
-          <p class="note" id="overviewStepsStatus"></p>
-          <button type="button" id="viewSteps">View Steps</button>
         </div>
       </section>
       <section id="strength" class="hidden">
@@ -1169,23 +1438,25 @@
           <button type="button" data-workspace="strength" data-view="insights" aria-pressed="false">Graphs &amp; Stats</button>
           <button type="button" data-workspace="strength" data-view="history" aria-pressed="false">History</button>
         </nav>
-        <div class="panel" data-workspace-group="strength" data-group="loggers">
-          <h2>Workout Log</h2>
-          <div class="controls">
+        <div class="panel" id="workoutLogPanel" data-workspace-group="strength" data-group="loggers">
+          <div class="workout-heading"><div><h2>Workout Logger</h2><p class="note workout-desktop">Record your training session</p></div><button type="button" id="workoutHeaderOneRepMax" class="workout-desktop">◎ Log 1RM</button></div>
+          <div class="controls workout-controls">
             <label id="workoutDayLabel"
               >Workout Day
               <select id="day"></select></label
             ><button type="button" id="createWorkoutRoutine" hidden>Create Routine</button>
             <button type="button" id="moveWorkout" hidden>Restructure Week</button>
-            <label>Date <input type="date" id="sessionDate" /></label>
+            <label id="workoutDateLabel">Date <input type="date" id="sessionDate" /></label>
+            <div class="workout-desktop workout-session-progress"><span>Session progress</span><strong id="workoutSessionProgress">0 / 0 sets</strong></div>
           </div>
-          <p class="note">
+          <p class="note workout-instructions">
             For weighted exercises, enter the weight and reps for each set; for Farmer's Carries,
             enter the weight and duration in seconds. For Dips, Pull-ups, Push-ups, and Hanging
             Leg Raises, leave weight blank for bodyweight. For bodyweight exercises, enter reps.
             Leave all sets blank for an exercise you did not do. Sessions are kept by date.
             Add a set when needed; extra sets are saved and included in comparisons and history.
           </p>
+          <div class="workout-desktop workout-summary-bar"><span id="workoutPlanSummary"></span></div>
           <div class="scroll workout-scroll">
             <table class="workout-table">
               <thead>
@@ -1196,9 +1467,9 @@
               <tbody id="workoutRows"></tbody>
             </table>
           </div>
-          <div class="controls" style="margin-top: 16px">
-            <button id="saveWorkout" class="primary">Save Session</button
-            ><span id="workoutStatus" class="muted"></span>
+          <div class="controls workout-actions">
+            <button type="button" id="openOneRepMax"><span>◎ Log One-Rep Max</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+            <button type="button" id="clearWorkout" class="workout-desktop">Clear Session</button><button id="saveWorkout" class="primary">Save Workout</button><span id="workoutDraftStatus"></span><span id="workoutStatus" class="muted"></span>
           </div>
         </div>
         <div class="panel" data-workspace-group="strength" data-group="insights" data-wide data-order style="--workspace-order: 1">
@@ -1262,7 +1533,8 @@
           <p class="note" id="recordStatus"></p>
           <div id="recordRows"></div>
         </div>
-        <div class="panel" data-workspace-group="strength" data-group="loggers">
+        <div class="panel" id="oneRepMaxPanel" data-workspace-group="strength" data-group="loggers">
+          <button type="button" id="backToWorkout">← Back to Workout</button>
           <h2>Log A Measured One-Rep Max</h2>
           <p class="note">The logger lists major compound lifts. Enter a measured max, not an estimate. For pull-ups and dips, enter the total load in kg (body weight plus any added weight). Previously saved entries for other exercises remain available in the history.</p>
           <form id="oneRepMaxForm" class="controls">
@@ -1285,7 +1557,7 @@
             </div>
           </details>
         </div>
-        <div class="panel" data-workspace-group="strength" data-group="insights" data-wide data-order style="--workspace-order: 0">
+        <div class="panel" id="exerciseProgressionPanel" data-workspace-group="strength" data-group="insights" data-wide data-order style="--workspace-order: 0">
           <h2>Exercise Progression</h2>
           <div class="controls">
             <label
@@ -1740,13 +2012,16 @@
             <p class="note" id="nutritionMacroStatus" role="status"></p>
           </form>
           <p class="note">Appearance settings are saved on this device and included in your Vantage backup.</p>
-          <form id="settingsForm" class="customization-form">
+          <form id="settingsForm" class="customization-form" novalidate>
             <label class="scale-setting">Display Scale <input id="settingsScale" type="range" min="70" max="100" step="5" value="100" /><output id="settingsScaleValue" for="settingsScale">100%</output></label>
             <div class="customization-colors">
               <label>Accent colour <input id="settingsAccent" type="color" value="#dc143c" /></label>
             </div>
             <h2>Appearance colours</h2>
             <div class="customization-colors" id="settingsChartColors"></div>
+            <h2>Nutrition macro colours</h2>
+            <p class="note">These colours are used in meal plans and daily macro summaries.</p>
+            <div class="customization-colors" id="settingsMacroColors"></div>
             <div class="controls"><button type="submit" class="primary">Save Settings</button><button type="button" id="settingsReset">Reset Defaults</button></div>
             <p class="note" id="settingsStatus" role="status"></p>
           </form>
@@ -1855,6 +2130,52 @@
     .routine-navigation { display: flex; align-items: center; gap: 8px; }
     .routine-navigation nav { flex: 1; min-width: 0; }
     #tab-volume { flex: 0 0 auto; }
+    .routine-week { display: grid; grid-template-columns: 34px minmax(0, 1fr) 34px; align-items: center; gap: 8px; margin: 12px 0; text-align: center; }
+    .routine-week strong { font-size: 15px; }
+    .routine-week button { min-height: 34px; padding: 4px; }
+    #routineWeekLabel { display: none; }
+    .routine-week-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin: 10px 0; }
+    .routine-week-days button { display: grid; gap: 3px; justify-items: center; min-width: 0; padding: 8px 2px; border-color: var(--line); font-size: 11px; }
+    .routine-week-days strong { font-size: 17px; }
+    .routine-week-days i { width: 4px; height: 4px; border-radius: 50%; background: transparent; }
+    .routine-week-days button[data-scheduled="true"] i { background: var(--accent); }
+    .routine-week-days button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); }
+    .routine-week-days button[aria-pressed="true"] i { background: #fff; }
+    .routine-workout-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .routine-workout-heading h2 { margin: 0; }
+    .routine-workout-heading .meta { margin: 3px 0 0; }
+    .routine-workout-heading button { white-space: nowrap; }
+    .routine-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .routine-stat { display: grid; gap: 3px; justify-items: center; padding: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+    .routine-stat strong { font-size: 23px; }
+    .routine-stat span { font-size: 13px; color: var(--muted); }
+    .routine-exercise { padding: 0; overflow: hidden; }
+    .routine-exercise-toggle { display: flex; align-items: center; width: 100%; gap: 10px; padding: 12px; border: 0; background: transparent; text-align: left; }
+    .routine-exercise-toggle > span:nth-child(2) { flex: 1; min-width: 0; }
+    .routine-exercise-toggle h3 { font-size: 15px; }
+    .routine-exercise-toggle .muscles { margin: 3px 0 0; color: var(--muted); font-size: 12px; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .routine-number { color: var(--accent); font-size: 13px; }
+    .routine-chevron { display: grid; place-items: center; width: 24px; height: 24px; flex: 0 0 24px; color: var(--muted); transition: transform .2s; }
+    .routine-chevron svg { width: 24px; height: 24px; }
+    .routine-exercise[data-expanded="true"] .routine-chevron { transform: rotate(180deg); }
+    .routine-exercise[data-expanded="false"] .routine-exercise-details { display: none; }
+    .routine-exercise-details { padding: 0 12px 12px; }
+    .routine-exercise-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 12px 12px; }
+    .routine-exercise-metrics > div { padding: 10px; background: var(--control-bg); border-radius: 8px; }
+    .routine-exercise-metrics span { display: block; color: var(--muted); font-size: 12px; }
+    .routine-exercise-metrics strong { display: block; margin-top: 3px; font-size: 17px; }
+    .routine-equipment { margin: 10px 0; padding: 0; list-style: none; }
+    .routine-equipment li { display: flex; justify-content: space-between; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+    .routine-equipment li:last-child { border-bottom: 0; }
+    .routine-equipment li strong { text-align: right; }
+    .routine-exercise h4 { margin: 12px 0 6px; font-size: 12px; color: var(--muted); text-transform: uppercase; }
+    .routine-exercise .routine-technique { font-size: 13px; }
+    .routine-edit-settings { padding: 4px 0; border: 0; color: var(--accent); background: transparent; }
+    .routine-prescription { display: none; }
+    #routine-settings-help { display: none; }
+    .routine-navigation nav { display: none; }
+    #notice:not([hidden]) { padding: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; color: var(--muted); }
+    #notice:not([hidden])::before { content: "ⓘ"; color: #60a5fa; margin-right: 8px; }
 
     h1 {
       font-size: clamp(20px, 4vw, 28px);
@@ -1943,9 +2264,11 @@
       margin: 0 0 12px;
       overflow-wrap: anywhere;
     }
-    section[id^="day-"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-    section[id^="day-"] > h2, section[id^="day-"] > .meta { grid-column: 1 / -1; }
+    section[id^="day-"] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    section[id^="day-"] > .routine-workout-heading, section[id^="day-"] > .routine-stats { grid-column: 1 / -1; }
     section[id^="day-"] > article { margin: 0; }
+    #routine-rest { padding: 20px 0; color: var(--muted); }
+    #routine-rest p { margin: 0; }
 
     h3 {
       font-size: 18px;
@@ -2140,6 +2463,8 @@
         <button type="button" id="editRoutine">Edit Routine</button>
         <label id="routineWeekLabel">Week <input type="date" id="routineViewWeek" /></label>
       </div>
+      <div class="routine-week"><button type="button" id="routinePreviousWeek" aria-label="Previous week">‹</button><strong id="routineWeekRange"></strong><button type="button" id="routineNextWeek" aria-label="Next week">›</button></div>
+      <div class="routine-week-days" id="routine-week-days" aria-label="Workout weekdays"></div>
       <div class="routine-navigation" role="tablist" aria-label="Routine views">
       <nav data-routine-tabs aria-label="Routine days" data-responsive-menu data-menu-title="Routine Views" data-menu-label="Select a day to view" data-menu-mobile data-menu-layout="equal"></nav>
         <button role="tab" id="tab-volume" aria-controls="weekly-volume" aria-selected="false">
@@ -2151,6 +2476,7 @@
 
   <main>
     <p id="notice" role="status" hidden></p>
+    <section id="routine-rest" aria-label="Rest day" hidden><p id="routine-rest-message" role="status"></p></section>
     <section id="routine-empty" class="routine-empty" hidden>
       <h2>Create your routine</h2>
       <p>Choose a split and schedule your workout days, then add exercises and set targets. You can track workouts, see weekly training volume and temporarily adjust a week when plans change.</p>
@@ -2313,6 +2639,7 @@
     function getEditableValues(article) {
       return [...article.querySelectorAll('li')]
         .map((item) => {
+          if (item.classList.contains('routine-prescription')) return null;
           const text = item.textContent.trim(),
             separator = text.indexOf(':');
           if (separator < 0) return null;
@@ -2339,23 +2666,21 @@
           const value = saved && typeof saved[label] === 'string'
             ? saved[label]
             : defaultValues.get(article)[index].value;
-          item.textContent = `${label}: ${value}`;
+          const display = item.querySelector('strong');
+          if (display) display.textContent = value;
+          else item.textContent = `${label}: ${value}`;
+          if (label === 'Current Weight') article.querySelector('.routine-exercise-metrics strong').textContent = value;
         });
       });
     }
 
     articles.forEach((article) => {
-      const title = article.querySelector('h3').textContent.trim();
-      article.setAttribute('role', 'button');
-      article.tabIndex = 0;
-      article.setAttribute('aria-haspopup', 'dialog');
-      article.setAttribute('aria-label', `Edit ${title} settings`);
-      article.addEventListener('click', () => openEditor(article));
-      article.addEventListener('keydown', (event) => {
-        if (event.target !== article || !['Enter', ' '].includes(event.key)) return;
-        event.preventDefault();
-        openEditor(article);
-      });
+      const toggle = article.querySelector('.routine-exercise-toggle');
+      toggle.onclick = () => {
+        const expanded = article.dataset.expanded !== 'true';
+        article.dataset.expanded = String(expanded); toggle.setAttribute('aria-expanded', String(expanded));
+      };
+      article.querySelector('.routine-edit-settings').onclick = () => openEditor(article);
     });
     renderDetails();
 
@@ -2363,6 +2688,8 @@
     document.getElementById('createRoutine').addEventListener('click', () => window.parent.openRoutineEditor());
     document.getElementById('routineViewWeek').addEventListener('change', (event) => window.parent.setRoutineViewWeek?.(event.target.value));
     document.getElementById('routineViewWeek').value = window.parent.routineViewDate || '';
+    document.getElementById('routinePreviousWeek').onclick = () => window.parent.shiftRoutineWeek?.(-7);
+    document.getElementById('routineNextWeek').onclick = () => window.parent.shiftRoutineWeek?.(7);
     window.refreshRoutineSettings = () => { readRoutineSettings(); renderDetails(); };
 
     function openEditor(article) {
@@ -2433,16 +2760,39 @@
 
     function show(i) {
       if (!tabs[i]) return;
+      document.getElementById('routine-rest').hidden = true;
+      notice.hidden = true;
       tabs.forEach((t, j) => {
         t.setAttribute('aria-selected', j === i);
         t.tabIndex = j === i ? 0 : -1;
         panels[j].hidden = j !== i;
       });
-      const title = document.getElementById('routineTitle');
-      title.textContent = tabs[i].id === 'tab-volume' ? 'Weekly Sets' : tabs[i].textContent.trim();
+      document.getElementById('routineTitle').textContent = 'Routine';
+      const volume = document.getElementById('tab-volume');
+      if (tabs[i].id !== 'tab-volume') {
+        panels[i].querySelector('.routine-workout-heading')?.append(volume);
+      }
+      document.querySelectorAll('#routine-week-days button').forEach((button) => {
+        button.setAttribute('aria-pressed', String(button.dataset.weekday === tabs[i].dataset.weekday));
+      });
       document.getElementById('routine-settings-help').hidden = tabs[i].id === 'tab-volume';
       window.scrollTo(0, 0);
     }
+    function showRest(weekday) {
+      tabs.forEach((tab) => { tab.setAttribute('aria-selected', 'false'); tab.tabIndex = -1; });
+      panels.forEach((panel) => { panel.hidden = true; });
+      document.querySelectorAll('#routine-week-days button').forEach((day) => day.setAttribute('aria-pressed', String(day.dataset.weekday === weekday)));
+      document.getElementById('routine-rest-message').textContent = `No workouts scheduled for ${weekday}.`;
+      document.getElementById('routine-rest').hidden = false;
+      notice.hidden = true;
+    }
+    document.querySelectorAll('#routine-week-days button').forEach((button) => {
+      button.onclick = () => {
+        const index = tabs.findIndex((tab) => tab.dataset.weekday === button.dataset.weekday);
+        if (index >= 0) show(index);
+        else showRest(button.dataset.weekday);
+      };
+    });
 
     tabs.forEach((t, i) => {
       t.addEventListener('click', () => {
@@ -2469,11 +2819,7 @@
       selected = tabs.findIndex((tab) => tab.dataset.weekday === today);
 
     if (selected >= 0) show(selected);
-    else if (tabs.some((tab) => tab.dataset.weekday)) {
-      show(0);
-      notice.textContent = 'Today is a rest day. Showing your next workout.';
-      notice.hidden = false;
-    }
+    else if (tabs.some((tab) => tab.dataset.weekday)) showRest(today);
     window.parent.setupResponsiveMenus?.(document);
     })();
   </script>
@@ -2508,6 +2854,60 @@
       .meal-header-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
       .meal-header-top .meal-actions { margin: 0; }
       .meal-header-top h1 { min-width: 0; overflow-wrap: anywhere; }
+      .meal-page-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .meal-page-header h1 { font-size: 25px; }
+      .manage-menu { position: relative; }
+      .manage-menu > button { display: flex; align-items: center; gap: 6px; }
+      .manage-menu > button svg { width: 16px; height: 16px; }
+      .manage-options { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; display: grid; gap: 6px; width: 190px; padding: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+      .manage-options button { text-align: left; }
+      .meal-week { display: grid; grid-template-columns: 34px minmax(0, 1fr) 34px; gap: 8px; align-items: center; text-align: center; margin: 12px 0; }
+      .meal-week strong { font-size: 15px; }
+      .meal-week button { min-height: 34px; padding: 4px; }
+      .meal-day-number { display: block; font-size: 17px; font-weight: 700; }
+      .meal-day-label { font-size: 11px; }
+      .meal-plan-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 16px 0 10px; }
+      .meal-plan-title h2 { font-size: 21px; }
+      .meal-plan-title .intro { margin: 3px 0 0; }
+      .meal-plan-title #phase-buttons { margin-left: auto; }
+      .daily-summary { margin: 12px 0; padding: 16px; }
+      .daily-summary-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+      .daily-summary-top p { margin: 0; color: var(--muted); font-size: 13px; }
+      .daily-summary-top strong { display: block; font-size: 32px; line-height: 1.2; }
+      .daily-summary-top small { color: var(--muted); font-size: 12px; }
+      .macro-ring { position: relative; width: 76px; height: 76px; display: grid; place-items: center; flex: 0 0 76px; }
+      .macro-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+      .macro-ring span { z-index: 1; display: grid; place-content: center; text-align: center; font-size: 10px; line-height: 1.1; pointer-events: none; }
+      .macro-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+      .macro-grid > div { min-width: 0; border-top: 3px solid var(--macro-color); padding-top: 6px; }
+      .macro-grid span { display: block; color: var(--muted); font-size: 12px; }
+      .macro-grid strong { display: block; color: var(--macro-color); font-size: 16px; white-space: nowrap; }
+      .macro-grid .macro-share { margin-top: 2px; color: var(--muted); font-size: 10px; }
+      .macro-chart-note { margin: 8px 0 0; color: var(--muted); font-size: 11px; }
+      .meal-list-heading { display: flex; align-items: center; justify-content: space-between; margin: 16px 0 10px; }
+      .meal-list-heading h2 { font-size: 18px; }
+      .meal-list-heading span { color: var(--muted); font-size: 12px; }
+      .meal-card { padding: 0; overflow: hidden; }
+      .meal-card-toggle { display: flex; width: 100%; align-items: center; gap: 10px; padding: 12px; border: 0; background: transparent; text-align: left; }
+      .meal-card-toggle > span:nth-child(2) { flex: 1; min-width: 0; }
+      .meal-card-toggle h3 { font-size: 15px; }
+      .meal-card-toggle .time { margin: 2px 0 0; font-size: 12px; }
+      .meal-icon { display: grid; place-items: center; flex: 0 0 22px; color: var(--accent); }
+      .meal-icon svg { width: 22px; height: 22px; }
+      .meal-chevron { display: grid; place-items: center; flex: 0 0 24px; width: 24px; height: 24px; color: var(--muted); transition: transform .2s; }
+      .meal-chevron svg { width: 24px; height: 24px; }
+      .meal-card[data-expanded="true"] .meal-chevron { transform: rotate(180deg); }
+      .meal-card[data-expanded="false"] .meal-ingredients { display: none; }
+      .meal-card-content { padding: 0 12px 12px; }
+      .meal-calories { display: block; font-size: 21px; margin: 4px 0 8px; }
+      .meal-card .nutrition { display: none; }
+      .meal-card .macro-grid { margin-top: 8px; }
+      .meal-ingredients { margin-top: 14px; }
+      .meal-ingredients h4 { color: var(--muted); text-transform: uppercase; font-size: 11px; margin: 0 0 6px; }
+      .meal-ingredients ul { list-style: none; padding: 0; margin: 0; }
+      .meal-ingredients li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+      .meal-ingredients li:last-child { border-bottom: 0; }
+      .meal-ingredients li strong { white-space: nowrap; }
       .meal-navigation { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding-bottom: 12px; }
       .meal-navigation > nav { min-width: 0; }
       #meal-plan-days { flex: 1; }
@@ -2544,7 +2944,7 @@
       h2 { font-size: 24px; margin: 0; }
       .meals {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: minmax(0, 1fr);
         gap: 14px;
       }
       .panel {
@@ -2594,31 +2994,35 @@
       .meal-empty-box button { padding: 9px 11px; }
       @media (max-width: 650px) {
         main { padding: 20px 12px 36px; }
-        .days { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        .days { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+        #meal-plan-days button { min-width: 0 !important; padding: 8px 2px; border-color: var(--line); }
+        #meal-plan-days button[aria-pressed="true"] { border-color: var(--accent); }
         .meals, .summary { grid-template-columns: 1fr; }
         .meal-navigation { align-items: center; }
-        #meal-plan-days { flex: 0 1 auto; }
+        #meal-plan-days { flex: 1; }
+        .meal-plan-title #phase-buttons { flex: 0 0 auto; }
       }
     </style>
 <main>
       <header>
-        <div class="meal-header-top"><h1 id="meal-page-title" hidden>Meal Plans</h1><div class="meal-actions"><button type="button" id="edit-meal-plans" hidden>Edit Plans &amp; Diets</button></div></div>
-        <p class="intro" id="meal-page-intro" hidden>Choose a diet phase and day to view your meal plan.</p>
+        <div class="meal-page-header"><h1 id="meal-title" hidden>Diets</h1><div class="manage-menu" id="meal-manage" hidden><button type="button" id="manage-toggle" aria-expanded="false" aria-controls="manage-options"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1 12-12-3-3L5 16l-1 4Z"/></svg>Manage <span aria-hidden="true">⌄</span></button><div class="manage-options" id="manage-options" hidden><button type="button" id="edit-meal-plans">Edit Meal Plans</button><button type="button" id="manage-ingredients">Edit Ingredients</button><button type="button" id="manage-diet-phases">Edit Diet Phases</button></div></div></div>
+        <div class="meal-week"><button type="button" id="mealPreviousWeek" aria-label="Previous week">‹</button><strong id="mealWeekRange"></strong><button type="button" id="mealNextWeek" aria-label="Next week">›</button></div>
         <div class="meal-navigation">
-        <nav id="meal-plan-days" class="days" aria-label="Days of the week" data-responsive-menu data-menu-title="Days of the Week" data-menu-label="Select a day to view" data-menu-mobile data-menu-layout="equal" hidden>
-          <button type="button" data-day="1" aria-pressed="false">Monday</button>
-          <button type="button" data-day="2" aria-pressed="false">Tuesday</button>
-          <button type="button" data-day="3" aria-pressed="false">Wednesday</button>
-          <button type="button" data-day="4" aria-pressed="false">Thursday</button>
-          <button type="button" data-day="5" aria-pressed="false">Friday</button>
-          <button type="button" data-day="6" aria-pressed="false">Saturday</button>
-          <button type="button" data-day="0" aria-pressed="false">Sunday</button>
+        <nav id="meal-plan-days" class="days" aria-label="Days of the week" hidden>
+          <button type="button" data-day="1" aria-pressed="false"><span class="meal-day-label">Mon</span><span class="meal-day-number"></span></button>
+          <button type="button" data-day="2" aria-pressed="false"><span class="meal-day-label">Tue</span><span class="meal-day-number"></span></button>
+          <button type="button" data-day="3" aria-pressed="false"><span class="meal-day-label">Wed</span><span class="meal-day-number"></span></button>
+          <button type="button" data-day="4" aria-pressed="false"><span class="meal-day-label">Thu</span><span class="meal-day-number"></span></button>
+          <button type="button" data-day="5" aria-pressed="false"><span class="meal-day-label">Fri</span><span class="meal-day-number"></span></button>
+          <button type="button" data-day="6" aria-pressed="false"><span class="meal-day-label">Sat</span><span class="meal-day-number"></span></button>
+          <button type="button" data-day="0" aria-pressed="false"><span class="meal-day-label">Sun</span><span class="meal-day-number"></span></button>
         </nav>
-        <nav id="phase-buttons" class="days phases" aria-label="Diet phases" data-responsive-menu data-menu-title="Diet Phases" data-menu-label="Diet Phases" data-menu-always data-menu-collapsed="true" hidden></nav>
         </div>
       </header>
 
       <section id="meal-plan-content" aria-labelledby="plan-title">
+        <div class="meal-plan-title" id="meal-plan-title" hidden><div><h2 id="meal-page-title">Meal Plans</h2><p class="intro" id="meal-page-intro">Choose a diet phase and day to view your meal plan.</p></div><nav id="phase-buttons" class="days phases" aria-label="Diet phases" data-responsive-menu data-menu-title="Diet Phases" data-menu-label="Phases" data-menu-always data-menu-collapsed="true" hidden></nav></div>
+        <div class="panel daily-summary" id="meal-daily-summary" hidden></div>
         <div class="plan-heading" id="meal-plan-heading" hidden>
           <p id="selected-day" aria-live="polite">Meal plan</p>
           <h2 id="plan-title">No meal plan selected</h2>
@@ -2628,9 +3032,9 @@
           <h2>Create a diet phase</h2>
           <p id="meal-empty" class="meal-empty">Create a diet phase before making a meal plan so you can assign the plan to it.</p>
           <button type="button" id="create-diet-phase">Create Diet Phase</button>
-          <button type="button" id="manage-ingredients">Edit Ingredients</button>
         </section>
         <div id="flexible-plan" hidden><p class="phase-note">Choose from your saved meal plans when you log a day.</p><button type="button" id="choose-daily-plan">Choose Today’s Plan</button></div>
+        <div class="meal-list-heading" id="meal-list-heading" hidden><h2>Today's Meals</h2><span>Meal plan</span></div>
         <div id="phase-meals" class="meals" hidden></div>
         <div id="phase-summary" class="summary" hidden></div>
         <div class="meals" id="original-meals" hidden></div>
@@ -2645,7 +3049,95 @@
       let mealState = null;
       let selectedPhase = "";
       let selectedWeekday = new Date().getDay();
+      let selectedWeek = new Date();
       const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+      const defaultMacroColors = { calories: "#f2f2f2", protein: "#ef4444", carbs: "#3b82f6", fat: "#fbbf24", fibre: "#22c55e" };
+      const macroColor = (key) => mealState?.colors?.[key] || defaultMacroColors[key] || "#a78bfa";
+      function renderMealWeek() {
+        const start = new Date(selectedWeek); start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+        const end = new Date(start); end.setDate(end.getDate() + 6);
+        const month = (date) => date.toLocaleDateString("en-GB", { month: "long" });
+        document.getElementById("mealWeekRange").textContent = start.getMonth() === end.getMonth()
+          ? `${start.getDate()} – ${end.getDate()} ${month(end)} ${end.getFullYear()}`
+          : `${start.getDate()} ${month(start)} – ${end.getDate()} ${month(end)} ${end.getFullYear()}`;
+        dayButtons.forEach((button) => {
+          const date = new Date(start); date.setDate(date.getDate() + ((Number(button.dataset.day) + 6) % 7));
+          button.querySelector(".meal-day-number").textContent = String(date.getDate());
+          button.setAttribute("aria-label", days[Number(button.dataset.day)]);
+        });
+      }
+      function macroShares(totals) {
+        const values = (mealState.metrics || []).filter((key) => key !== "calories").map((key) => {
+          const value = totals?.[key];
+          const number = typeof value === "string" && value.trim().startsWith("<") ? Number(value.trim().slice(1)) : value;
+          const amount = Number.isFinite(number) && number > 0 ? number / (mealState.units?.[key] === "mg" ? 1000 : 1) : 0;
+          return { key, amount };
+        }).filter(({ amount }) => amount > 0);
+        const total = values.reduce((sum, { amount }) => sum + amount, 0);
+        return Object.fromEntries(values.map(({ key, amount }) => [key, amount / total * 100]));
+      }
+      function macroApproximate(value) { return typeof value === "string" && value.trim().startsWith("<"); }
+      function macroGrid(totals, shares) {
+        const grid = document.createElement("div"); grid.className = "macro-grid";
+        (mealState.metrics || []).filter((key) => key !== "calories").forEach((key) => {
+          const cell = document.createElement("div"); cell.style.setProperty("--macro-color", macroColor(key));
+          const label = document.createElement("span"); label.textContent = mealState.labels?.[key] || key;
+          const value = document.createElement("strong"); value.textContent = totals?.[key] == null ? "—" : format(totals[key], key);
+          cell.append(label, value); grid.append(cell);
+          if (shares?.[key] != null) {
+            const share = document.createElement("span"); share.className = "macro-share";
+            share.textContent = `${macroApproximate(totals?.[key]) ? "~" : ""}${Number(shares[key].toFixed(1))}%`; cell.append(share);
+          }
+        });
+        return grid;
+      }
+      function macroRing(shares, totals) {
+        const ring = document.createElement("div"); ring.className = "macro-ring";
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("viewBox", "0 0 80 80");
+        svg.setAttribute("aria-hidden", "true");
+        const circle = (color, dash, offset) => {
+          const segment = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          segment.setAttribute("cx", "40"); segment.setAttribute("cy", "40"); segment.setAttribute("r", "32");
+          segment.setAttribute("fill", "none"); segment.setAttribute("stroke", color); segment.setAttribute("stroke-width", "10");
+          if (dash != null) { segment.setAttribute("stroke-dasharray", dash); segment.setAttribute("stroke-dashoffset", String(offset)); }
+          svg.append(segment); return segment;
+        };
+        circle("var(--line)");
+        const circumference = 2 * Math.PI * 32;
+        let offset = 0;
+        const entries = Object.entries(shares);
+        entries.forEach(([key, percent]) => {
+          const gap = entries.length > 1 ? Math.min(3, circumference * percent / 100 / 4) : 0;
+          const length = circumference * percent / 100;
+          const segment = circle(macroColor(key), `${Math.max(0, length - gap)} ${circumference}`, -offset);
+          const title = document.createElementNS("http://www.w3.org/2000/svg", "title");
+          title.textContent = `${mealState.labels?.[key] || key}: ${macroApproximate(totals?.[key]) ? "~" : ""}${Number(percent.toFixed(1))}%`; segment.append(title);
+          offset += length;
+        });
+        ring.setAttribute("role", "img");
+        ring.setAttribute("aria-label", entries.length
+          ? `Daily macro share by grams: ${entries.map(([key, percent]) => `${mealState.labels?.[key] || key} ${macroApproximate(totals?.[key]) ? "approximately " : ""}${Number(percent.toFixed(1))}%`).join(", ")}${entries.some(([key]) => macroApproximate(totals?.[key])) ? ". Upper bounds are used for values marked <." : ""}`
+          : "Daily macros: no macro amounts recorded");
+        const text = document.createElement("span"); text.textContent = "Daily macros";
+        ring.append(svg, text);
+        return ring;
+      }
+      function renderDailySummary(entry) {
+        const panel = document.getElementById("meal-daily-summary"); panel.replaceChildren();
+        panel.hidden = !entry;
+        if (!entry) return;
+        const top = document.createElement("div"); top.className = "daily-summary-top";
+        const text = document.createElement("div"), label = document.createElement("p"), value = document.createElement("strong"), target = document.createElement("small");
+        label.textContent = "Planned daily calories"; value.textContent = entry.totals?.calories == null ? "—" : format(entry.totals.calories, "calories");
+        target.textContent = entry.targets?.calories == null ? "" : `Target: ${format(entry.targets.calories, "calories")}`;
+        text.append(label, value, target);
+        const shares = macroShares(entry.totals);
+        top.append(text, macroRing(shares, entry.totals)); panel.append(top, macroGrid(entry.totals, shares));
+        if (Object.keys(shares).some((key) => macroApproximate(entry.totals?.[key]))) {
+          const note = document.createElement("p"); note.className = "macro-chart-note";
+          note.textContent = "Percentages are estimates for values marked <."; panel.append(note);
+        }
+      }
 
       function selectDay(day) {
         selectedWeekday = day;
@@ -2670,6 +3162,41 @@
         });
         const formatted = `${bound ? "<" : ""}${number}`;
         return metric === "steps" ? formatted : `${formatted} ${mealState?.units?.[metric] || (metric === "calories" ? "kcal" : "g")}`;
+      }
+      function mealTimeWindow(time) {
+        if (typeof time !== "string" || !time.trim()) return null;
+        const matches = [...time.matchAll(/(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)?/gi)]
+          .filter((match) => match[2] != null || match[3] != null);
+        if (!matches.length) return null;
+        const periods = matches.map((match) => match[3]?.replace(/\./g, "").toLowerCase() || "");
+        const toMinutes = (match, index) => {
+          let hour = Number(match[1]), minutes = Number(match[2] || 0);
+          if (hour > 23 || minutes > 59) return null;
+          const period = periods[index] || periods[1 - index] || "";
+          if (period) {
+            if (hour < 1 || hour > 12) return null;
+            hour = hour % 12 + (period === "pm" ? 12 : 0);
+          }
+          return hour * 60 + minutes;
+        };
+        const start = toMinutes(matches[0], 0), end = matches[1] ? toMinutes(matches[1], 1) : start;
+        return start == null || end == null || end < start ? null : [start, end];
+      }
+      function nearbyMeal(items) {
+        const now = new Date(), currentWeek = new Date();
+        currentWeek.setDate(currentWeek.getDate() - ((currentWeek.getDay() + 6) % 7));
+        const selected = new Date(selectedWeek);
+        selected.setDate(selected.getDate() - ((selected.getDay() + 6) % 7));
+        if (selectedWeekday !== now.getDay() || selected.toDateString() !== currentWeek.toDateString()) return -1;
+        const minutes = now.getHours() * 60 + now.getMinutes();
+        let closest = -1, distance = 61;
+        items.forEach((item, index) => {
+          const window = mealTimeWindow(item.time);
+          if (!window) return;
+          const difference = minutes < window[0] ? window[0] - minutes : minutes > window[1] ? minutes - window[1] : 0;
+          if (difference < distance) { closest = index; distance = difference; }
+        });
+        return closest;
       }
       function renderPhasePlan() {
         const phases = document.getElementById("phase-buttons");
@@ -2703,6 +3230,7 @@
         document.getElementById("meal-plan-heading").hidden = empty || !!plan;
         document.getElementById("meal-empty-box").hidden = !empty;
         document.getElementById("edit-meal-plans").hidden = empty;
+        document.getElementById("manage-ingredients").hidden = empty;
         document.getElementById("phase-buttons").hidden = empty;
         document.getElementById("meal-plan-days").hidden = !plan || flexible;
         document.getElementById("flexible-plan").hidden = !flexible;
@@ -2714,25 +3242,59 @@
         selectedDay.textContent = plan ? `${days[selectedWeekday]}'s meal plan` : "";
         planTitle.textContent = empty ? "No diet phase yet" : plan?.name || `${phase?.name || "Diet phase"} — No plan yet`;
         const items = entry?.items || (entry?.meals ? [{ id: "legacy", name: "Meals", ingredients: entry.meals, totals: entry.totals }] : []);
+        const expandedMeal = nearbyMeal(items);
+        renderMealWeek();
+        renderDailySummary(items.length ? entry : null);
+        document.getElementById("meal-title").hidden = empty;
+        document.getElementById("meal-manage").hidden = empty;
+        document.getElementById("meal-plan-title").hidden = empty;
+        document.getElementById("meal-list-heading").hidden = !items.length;
+        document.getElementById("meal-list-heading").querySelector("h2").textContent = selectedWeekday === new Date().getDay() ? "Today's Meals" : `${days[selectedWeekday]}'s Meals`;
         status.hidden = empty || flexible || !!items.length;
         status.textContent = plan ? "No meals entered for this day." : "No meal plan saved for this phase yet.";
         meals.hidden = !items.length;
         summary.hidden = !items.length;
-        items.forEach((item) => {
+        items.forEach((item, index) => {
           const card = document.createElement("article");
-          card.className = "panel";
-          const heading = document.createElement("h3");
-          heading.textContent = item.name || "Meal";
-          card.append(heading);
+          card.className = "panel meal-card"; card.dataset.expanded = String(index === expandedMeal);
+          const toggle = document.createElement("button"); toggle.type = "button"; toggle.className = "meal-card-toggle";
+          toggle.setAttribute("aria-expanded", String(index === expandedMeal)); toggle.setAttribute("aria-label", item.name || "Meal");
+          const icon = document.createElement("span"); icon.className = "meal-icon"; icon.setAttribute("aria-hidden", "true");
+          const bowl = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+          bowl.setAttribute("viewBox", "0 0 24 24"); bowl.setAttribute("fill", "none"); bowl.setAttribute("stroke", "currentColor");
+          bowl.setAttribute("stroke-width", "2"); bowl.setAttribute("stroke-linecap", "round"); bowl.setAttribute("stroke-linejoin", "round");
+          const bowlPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          bowlPath.setAttribute("d", "M3 11h18a9 9 0 0 1-18 0ZM8 20h8M8 3c-2 2 2 3 0 5m4-5c-2 2 2 3 0 5m4-5c-2 2 2 3 0 5");
+          bowl.append(bowlPath); icon.append(bowl);
+          const title = document.createElement("span"), heading = document.createElement("h3"); heading.textContent = item.name || "Meal"; title.append(heading);
           if (item.time) {
-            const time = document.createElement("p"); time.className = "time"; time.textContent = item.time; card.append(time);
+            const time = document.createElement("p"); time.className = "time"; time.textContent = item.time; title.append(time);
           }
+          const chevron = document.createElement("span"); chevron.className = "meal-chevron"; chevron.setAttribute("aria-hidden", "true");
+          const chevronSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+          chevronSvg.setAttribute("viewBox", "0 0 24 24"); chevronSvg.setAttribute("fill", "none"); chevronSvg.setAttribute("stroke", "currentColor");
+          chevronSvg.setAttribute("stroke-width", "2"); chevronSvg.setAttribute("stroke-linecap", "round"); chevronSvg.setAttribute("stroke-linejoin", "round");
+          const chevronPath = document.createElementNS("http://www.w3.org/2000/svg", "path"); chevronPath.setAttribute("d", "m6 9 6 6 6-6");
+          chevronSvg.append(chevronPath); chevron.append(chevronSvg);
+          toggle.append(icon, title, chevron); toggle.onclick = () => { const expanded = card.dataset.expanded !== "true"; card.dataset.expanded = String(expanded); toggle.setAttribute("aria-expanded", String(expanded)); };
+          card.append(toggle);
+          const content = document.createElement("div"); content.className = "meal-card-content";
+          const calories = document.createElement("strong"); calories.className = "meal-calories";
+          calories.textContent = item.totals?.calories == null ? "—" : format(item.totals.calories, "calories");
+          content.append(calories, macroGrid(item.totals));
           if (item.ingredients) {
+            const ingredients = document.createElement("div"); ingredients.className = "meal-ingredients";
+            const heading = document.createElement("h4"); heading.textContent = "Ingredients"; ingredients.append(heading);
             const list = document.createElement("ul");
             item.ingredients.split("\n").filter(Boolean).forEach((line) => {
-              const li = document.createElement("li"); li.textContent = line; list.append(li);
+              const li = document.createElement("li"), separator = line.lastIndexOf(" – ");
+              if (separator >= 0) {
+                const name = document.createElement("span"), amount = document.createElement("strong");
+                name.textContent = line.slice(0, separator); amount.textContent = line.slice(separator + 3); li.append(name, amount);
+              } else li.textContent = line;
+              list.append(li);
             });
-            card.append(list);
+            ingredients.append(list); content.append(ingredients);
           }
           const nutrition = document.createElement("div");
           nutrition.className = "nutrition";
@@ -2742,7 +3304,7 @@
             value.textContent = `${mealState.labels[metric]}: ${format(item.totals[metric], metric)}`;
             nutrition.append(value);
           });
-          card.append(nutrition);
+          content.append(nutrition); card.append(content);
           meals.append(card);
         });
         if (items.length) {
@@ -2768,8 +3330,19 @@
         renderPhasePlan();
       };
       document.getElementById("edit-meal-plans").onclick = () => window.parent.openNutritionPhase?.(selectedPhase);
+      document.getElementById("manage-diet-phases").onclick = () => window.parent.openDietPhases?.();
       document.getElementById("create-diet-phase").onclick = () => window.parent.openDietPhases?.();
       document.getElementById("manage-ingredients").onclick = () => window.parent.openNutritionIngredients?.();
+      document.getElementById("manage-toggle").onclick = () => {
+        const button = document.getElementById("manage-toggle"), options = document.getElementById("manage-options");
+        options.hidden = !options.hidden; button.setAttribute("aria-expanded", String(!options.hidden));
+      };
+      document.addEventListener("click", (event) => {
+        if (event.target.closest(".manage-menu")) return;
+        document.getElementById("manage-options").hidden = true; document.getElementById("manage-toggle").setAttribute("aria-expanded", "false");
+      });
+      document.getElementById("mealPreviousWeek").onclick = () => { selectedWeek.setDate(selectedWeek.getDate() - 7); renderMealWeek(); };
+      document.getElementById("mealNextWeek").onclick = () => { selectedWeek.setDate(selectedWeek.getDate() + 7); renderMealWeek(); };
       document.getElementById("choose-daily-plan").onclick = () => window.parent.jumpToWorkspace?.("nutrition", "loggers");
       selectDay(selectedWeekday);
       window.parent.setupResponsiveMenus?.(document);
@@ -2780,6 +3353,8 @@
       const routinePage = document.getElementById("routinePage");
       const mealPlansPage = document.getElementById("mealPlansPage");
       const showTracker = document.getElementById("showTracker");
+      const showTracking = document.getElementById("showTracking");
+      const showJourney = document.getElementById("showJourney");
       const showRoutine = document.getElementById("showRoutine");
       const showMealPlans = document.getElementById("showMealPlans");
       const showSettings = document.getElementById("showSettings");
@@ -2805,6 +3380,8 @@
       function setEditorView(editor, view) {
         const panels = editorPanels[editor];
         if (!panels || !panels[view]) return;
+        if (editor === "meals" && view === "ingredients" && !milestoneGroups.find((group) => group.type === "diet").items.length)
+          view = "phases";
         Object.entries(panels).forEach(([key, id]) => { document.getElementById(id).hidden = key !== view; });
         document.querySelectorAll(`[data-editor="${editor}"]`).forEach((button) => {
           const selected = button.dataset.editorView === view;
@@ -2820,7 +3397,7 @@
         button.addEventListener("click", () => setEditorView(button.dataset.editor, button.dataset.editorView));
         button.addEventListener("keydown", (event) => {
           if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-          const tabs = [...document.querySelectorAll(`[data-editor="${button.dataset.editor}"]`)];
+          const tabs = [...document.querySelectorAll(`[data-editor="${button.dataset.editor}"]`)].filter((tab) => !tab.hidden);
           const index = tabs.indexOf(button);
           const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 :
             (index + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
@@ -2831,12 +3408,14 @@
         const header = document.querySelector(".mobile-header");
         const tracking = document.getElementById("mobileTrackingTabs");
         const measurements = document.getElementById("measurementTabs");
+        const navigation = document.getElementById("mobileNav");
         const scale = Number.parseFloat(getComputedStyle(trackerPage).zoom) || 1;
         document.documentElement.style.setProperty("--mobile-header-height", `${header.offsetHeight}px`);
         document.documentElement.style.setProperty("--mobile-tracking-height", `${tracking.hidden ? 0 : tracking.offsetHeight}px`);
         document.documentElement.style.setProperty("--mobile-measurement-height", `${measurements.getClientRects().length ? measurements.offsetHeight : 0}px`);
         document.documentElement.style.setProperty("--mobile-tracker-header-offset", `${header.offsetHeight / scale}px`);
         document.documentElement.style.setProperty("--mobile-tracker-tracking-offset", `${tracking.hidden ? 0 : tracking.offsetHeight / scale}px`);
+        document.documentElement.style.setProperty("--mobile-nav-offset", `${navigation.offsetHeight / scale}px`);
       }
       function syncMobileNavigation() {
         const active = document.querySelector("[data-tab].active")?.dataset.tab || "overview";
@@ -2847,8 +3426,12 @@
           page === "meals" || page === "meal-editor" ? "meals" : tracking ? "tracking" :
             active === "milestones" ? "milestones" : "home";
         document.querySelectorAll("[data-mobile-page]").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.mobilePage === selected)));
-        document.querySelectorAll("[data-mobile-track]").forEach((button) => button.setAttribute("aria-pressed", String(tracking && button.dataset.mobileTrack === active)));
+        showTracker.setAttribute("aria-pressed", String(page === "tracker" && selected === "home"));
+        showTracking.setAttribute("aria-pressed", String(page === "tracker" && selected === "tracking"));
+        showJourney.setAttribute("aria-pressed", String(page === "tracker" && selected === "milestones"));
         document.getElementById("mobileTrackingTabs").hidden = !tracking;
+        document.getElementById("mobileTrackingSelect").value = tracking ? active : mobileTrackingTab;
+        trackerPage.dataset.tracking = String(tracking);
         document.getElementById("mobileSettings").setAttribute("aria-pressed", String(page === "settings"));
         requestAnimationFrame(updateMobileOffsets);
       }
@@ -2897,6 +3480,7 @@
       new ResizeObserver(updateMobileOffsets).observe(document.querySelector(".mobile-header"));
       new ResizeObserver(updateMobileOffsets).observe(document.getElementById("mobileTrackingTabs"));
       new ResizeObserver(updateMobileOffsets).observe(document.getElementById("measurementTabs"));
+      new ResizeObserver(updateMobileOffsets).observe(document.getElementById("mobileNav"));
       let responsiveMenuSequence = 0;
       function setupResponsiveMenus(root = document) {
         if (root !== document) {
@@ -3047,15 +3631,18 @@
       }
 
       showTracker.addEventListener("click", () => mobileLayout.matches ? mobileNavigate("home") : switchPage("tracker"));
+      showTracker.addEventListener("click", () => { if (!mobileLayout.matches) selectTrackerTab("overview"); });
+      showTracking.addEventListener("click", () => mobileNavigate("tracking"));
+      showJourney.addEventListener("click", () => mobileNavigate("milestones"));
       showRoutine.addEventListener("click", () => switchPage("routine"));
       showMealPlans.addEventListener("click", () => switchPage("meals"));
       showSettings.addEventListener("click", () => switchPage("settings"));
       document.querySelectorAll("#refreshApp, #mobileRefresh").forEach((button) => button.addEventListener("click", () => location.reload()));
       document.querySelectorAll("[data-mobile-page]").forEach((button) => button.addEventListener("click", () => mobileNavigate(button.dataset.mobilePage)));
-      document.querySelectorAll("[data-mobile-track]").forEach((button) => button.addEventListener("click", () => {
-        mobileTrackingTab = button.dataset.mobileTrack;
+      document.getElementById("mobileTrackingSelect").addEventListener("change", (event) => {
+        mobileTrackingTab = event.target.value;
         mobileNavigate("tracking");
-      }));
+      });
       document.getElementById("mobileSettings").addEventListener("click", () => switchPage("settings"));
       mobileLayout.addEventListener("change", syncMobileNavigation);
       function openRoutineEditor(day, week = false) {
@@ -3142,6 +3729,22 @@
         parsed.setUTCDate(parsed.getUTCDate() - ((parsed.getUTCDay() + 6) % 7));
         return parsed.toISOString().slice(0, 10);
       }
+      function routineWeekRange(date) {
+        const start = parseMilestoneDate(routineWeekStart(date));
+        if (!start) return "";
+        const end = new Date(start); end.setUTCDate(end.getUTCDate() + 6);
+        const month = (value) => value.toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" });
+        return start.getUTCMonth() === end.getUTCMonth()
+          ? `${start.getUTCDate()} – ${end.getUTCDate()} ${month(end)} ${end.getUTCFullYear()}`
+          : `${start.getUTCDate()} ${month(start)} – ${end.getUTCDate()} ${month(end)} ${end.getUTCFullYear()}`;
+      }
+      function shiftRoutineWeek(days) {
+        const date = parseMilestoneDate(routineViewDate);
+        if (!date) return;
+        date.setUTCDate(date.getUTCDate() + days);
+        setRoutineViewWeek(date.toISOString().slice(0, 10));
+      }
+      window.shiftRoutineWeek = shiftRoutineWeek;
       function routineWeekday(day) { return day?.split("::")[0] || ""; }
       function routineForDate(date, routine = data.routine || [], split = data.routineSplit, weeks = data.routineWeeks || {}) {
         const override = weeks[routineWeekStart(date)];
@@ -3245,9 +3848,40 @@
         projection: "#60a5fa", maintenance: "#60a5fa", sets: "#fbbf24",
         set1: "#ef4444", set2: "#60a5fa", set3: "#34d399", set4: "#fbbf24", set5: "#f472b6", set6: "#a78bfa",
         bulk: "#3b82f6", cut: "#ef4444", phaseMaintenance: "#22c55e",
-        overviewReady: "#4ade80", overviewRecords: "#eab749", overviewPlateau: "#f87171",
+        overviewReady: "#4ade80", overviewRecords: "#c084fc", overviewPlateau: "#f87171",
         overviewNeutral: "#d4d4d4", overviewPhase: "#60a5fa",
       };
+      const macroColorDefaults = {
+        calories: "#f2f2f2", protein: "#ef4444", carbs: "#3b82f6", fat: "#fbbf24", fibre: "#22c55e",
+        sugar: "#f472b6", saturatedFat: "#fb923c", transFat: "#f97316", monounsaturatedFat: "#eab308",
+        polyunsaturatedFat: "#a3e635", starch: "#60a5fa", sodium: "#a78bfa", salt: "#c084fc",
+        cholesterol: "#fb7185", potassium: "#2dd4bf", alcohol: "#f59e0b",
+      };
+      function macroColor(key) {
+        return data.settings?.macroColors?.[key] || macroColorDefaults[key] || "#a78bfa";
+      }
+      function normalizeHex(value) {
+        const text = value.trim().replace(/^#/, "");
+        return /^(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(text) ? `#${text.length === 3 ? [...text].map((letter) => letter + letter).join("") : text}`.toLowerCase() : null;
+      }
+      function setupColorControls(input, label) {
+        if (input.dataset.colorReady) return;
+        input.dataset.colorReady = "true";
+        const controls = document.createElement("span"); controls.className = "color-controls";
+        const fields = document.createElement("span"); fields.className = "color-inputs";
+        input.before(controls); fields.append(input);
+        const hex = document.createElement("input"); hex.type = "text"; hex.className = "color-hex"; hex.maxLength = 7;
+        hex.placeholder = "#RRGGBB"; hex.setAttribute("aria-label", `${label} hex code`); hex.value = input.value;
+        hex.addEventListener("input", () => {
+          const color = normalizeHex(hex.value);
+          hex.setCustomValidity(color ? "" : "Enter a hex colour such as #123456.");
+          if (color) input.value = color;
+        });
+        hex.addEventListener("change", () => { const color = normalizeHex(hex.value); if (color) hex.value = color; });
+        input.addEventListener("input", () => { hex.value = input.value; hex.setCustomValidity(""); });
+        fields.append(hex); controls.append(fields);
+        input.colorHex = hex;
+      }
       const chartLabels = {
         overall: "Overall strength", upper: "Upper strength", lower: "Lower strength", core: "Core strength",
         weight: "Body weight", navel: "Navel", muscle: "Muscle measurements", average: "7-day average",
@@ -3320,7 +3954,9 @@
           (value.accent == null || color(value.accent)) &&
           (value.scale == null || (Number.isFinite(value.scale) && value.scale >= 70 && value.scale <= 100)) &&
           (value.chartColors == null || (typeof value.chartColors === "object" && !Array.isArray(value.chartColors) &&
-            Object.entries(value.chartColors).every(([key, item]) => Object.hasOwn(chartDefaults, key) && color(item))));
+            Object.entries(value.chartColors).every(([key, item]) => Object.hasOwn(chartDefaults, key) && color(item)))) &&
+          (value.macroColors == null || (typeof value.macroColors === "object" && !Array.isArray(value.macroColors) &&
+            Object.entries(value.macroColors).every(([key, item]) => /^[a-z0-9-]+$/i.test(key) && color(item))));
       }
       function applyScale(value = 100) {
         const scale = Number.isFinite(value) && value >= 70 && value <= 100 ? value : 100;
@@ -3333,6 +3969,7 @@
         document.documentElement.dataset.uiScale = String(scale);
         if ($("settingsScale")) $("settingsScale").value = String(scale);
         if ($("settingsScaleValue")) $("settingsScaleValue").textContent = `${scale}%`;
+        fitCharts();
         requestAnimationFrame(updateMobileOffsets);
         requestAnimationFrame(fitCharts);
         requestAnimationFrame(() => { resizeEmbeddedPage(routinePage); resizeEmbeddedPage(mealPlansPage); });
@@ -3563,8 +4200,14 @@
         document.documentElement.style.setProperty("--overview-phase-progress", chartColor("overviewPhase"));
         document.querySelectorAll("[data-chart-color]").forEach((input) => {
           input.value = chartColor(input.dataset.chartColor);
+          if (input.colorHex) input.colorHex.value = input.value;
         });
         if ($("settingsAccent")) $("settingsAccent").value = accent;
+        if ($("settingsAccent")?.colorHex) $("settingsAccent").colorHex.value = accent;
+        nutritionDefinitions().forEach(({ key }) => {
+          document.documentElement.style.setProperty(`--macro-${key}`, macroColor(key));
+          mealPlansPage.contentDocument?.documentElement.style.setProperty(`--macro-${key}`, macroColor(key));
+        });
       }
       function renderSettings() {
         renderAutomaticBackup();
@@ -3580,11 +4223,19 @@
           keys.forEach((key) => {
             const field = document.createElement("label"); field.textContent = chartLabels[key];
             const input = document.createElement("input"); input.type = "color"; input.dataset.chartColor = key; input.value = chartColor(key);
-            field.append(input); fields.append(field);
+            field.append(input); fields.append(field); setupColorControls(input, chartLabels[key]);
           });
           group.append(fields); list.append(group);
         });
+        const macroFields = $("settingsMacroColors"); macroFields.replaceChildren();
+        nutritionDefinitions().forEach(({ key, label }) => {
+          const field = document.createElement("label"); field.textContent = label;
+          const input = document.createElement("input"); input.type = "color"; input.dataset.macroColor = key; input.value = macroColor(key);
+          field.append(input); macroFields.append(field); setupColorControls(input, label);
+        });
         $("settingsAccent").value = data.settings.accent || "#dc143c";
+        setupColorControls($("settingsAccent"), "Accent colour");
+        $("settingsAccent").colorHex.value = $("settingsAccent").value;
         applyScale(data.settings.scale);
       }
       const $ = (id) => document.getElementById(id),
@@ -3643,6 +4294,7 @@
         $("workoutDayLabel").hidden = !select.options.length;
         $("createWorkoutRoutine").hidden = !!(data.routine || []).length;
         $("moveWorkout").hidden = !select.options.length;
+        $("workoutDateLabel").hidden = !(data.routine || []).length;
         if ([...select.options].some((option) => option.value === selected)) select.value = selected;
         else {
           const weekday = parseMilestoneDate($("sessionDate").value)?.toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" });
@@ -3667,6 +4319,19 @@
         template.querySelector("#routineFooter").hidden = empty;
         template.querySelector("#routineViewWeek").value = routineViewDate;
         template.querySelector("#tab-volume").hidden = empty;
+        template.querySelector("#routineWeekRange").textContent = routineWeekRange(routineViewDate);
+        template.querySelector("#routine-week-days").replaceChildren();
+        const week = routineWeekStart(routineViewDate);
+        routineWeekdays.forEach((weekday, index) => {
+          const date = parseMilestoneDate(week); date.setUTCDate(date.getUTCDate() + index);
+          const button = document.createElement("button"); button.type = "button"; button.dataset.weekday = weekday;
+          button.dataset.scheduled = String(routine.some((day) => routineWeekday(day.day) === weekday));
+          button.setAttribute("aria-pressed", "false"); button.setAttribute("aria-label", `${weekday}, ${date.getUTCDate()}`);
+          const label = document.createElement("span"); label.textContent = weekday.slice(0, 3);
+          const number = document.createElement("strong"); number.textContent = String(date.getUTCDate());
+          const dot = document.createElement("i"); dot.setAttribute("aria-hidden", "true");
+          button.append(label, number, dot); template.querySelector("#routine-week-days").append(button);
+        });
         nav.hidden = empty;
         volume.hidden = empty;
         nav.querySelectorAll("[data-day]").forEach((button) => button.remove());
@@ -3684,27 +4349,70 @@
           const heading = document.createElement("h2"); heading.textContent = routineTitle(day) || routineWeekday(day.day);
           const summary = document.createElement("p"); summary.className = "meta";
           const sets = day.exercises.reduce((sum, exercise) => sum + (Number(exercise.sets) || 0), 0);
-          summary.textContent = `${day.exercises.length} exercises · ${sets} working sets`;
-          section.append(heading, summary);
-          day.exercises.forEach((exercise) => {
+          const dayDate = parseMilestoneDate(week); dayDate.setUTCDate(dayDate.getUTCDate() + routineWeekdays.indexOf(routineWeekday(day.day)));
+          summary.textContent = dayDate.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+          const headingGroup = document.createElement("div"); headingGroup.className = "routine-workout-heading";
+          const headingText = document.createElement("div"); headingText.append(heading, summary); headingGroup.append(headingText);
+          const stats = document.createElement("div"); stats.className = "routine-stats";
+          [[day.exercises.length, "Exercises"], [sets, "Working sets"]].forEach(([value, label]) => {
+            const stat = document.createElement("div"); stat.className = "routine-stat";
+            const number = document.createElement("strong"); number.textContent = String(value);
+            const text = document.createElement("span"); text.textContent = label; stat.append(number, text); stats.append(stat);
+          });
+          section.append(headingGroup, stats);
+          day.exercises.forEach((exercise, exerciseIndex) => {
             const article = document.createElement("article");
+            article.className = "routine-exercise"; article.dataset.expanded = String(exerciseIndex === 0);
             article.dataset.primaryMuscles = (exercise.primaryMuscles || []).join("|");
             if (exercise.trackerExercise) article.dataset.trackerExercise = exercise.trackerExercise;
-            const title = document.createElement("h3"); title.textContent = exercise.name; article.append(title);
-            const muscles = document.createElement("p"); muscles.className = "muscles"; muscles.textContent = exercise.muscles || ""; article.append(muscles);
-            if (exercise.description) {
-              const description = document.createElement("p"); description.textContent = exercise.description; article.append(description);
-            }
-            const fields = document.createElement("ul");
-            (exercise.fields || []).forEach((field) => {
-              const item = document.createElement("li"); item.textContent = `${field.label}: ${field.value}`; fields.append(item);
+            const toggle = document.createElement("button"); toggle.type = "button"; toggle.className = "routine-exercise-toggle";
+            toggle.setAttribute("aria-expanded", String(exerciseIndex === 0)); toggle.setAttribute("aria-label", exercise.name);
+            const number = document.createElement("span"); number.className = "routine-number"; number.textContent = String(exerciseIndex + 1).padStart(2, "0");
+            const titleGroup = document.createElement("span"), title = document.createElement("h3"); title.textContent = exercise.name;
+            const muscles = document.createElement("p"); muscles.className = "muscles"; muscles.textContent = exercise.muscles || "";
+            titleGroup.append(title, muscles);
+            const chevron = document.createElement("span"); chevron.className = "routine-chevron"; chevron.setAttribute("aria-hidden", "true");
+            const chevronSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+            chevronSvg.setAttribute("viewBox", "0 0 24 24"); chevronSvg.setAttribute("fill", "none"); chevronSvg.setAttribute("stroke", "currentColor");
+            chevronSvg.setAttribute("stroke-width", "2"); chevronSvg.setAttribute("stroke-linecap", "round"); chevronSvg.setAttribute("stroke-linejoin", "round");
+            const chevronPath = document.createElementNS("http://www.w3.org/2000/svg", "path"); chevronPath.setAttribute("d", "m6 9 6 6 6-6");
+            chevronSvg.append(chevronPath); chevron.append(chevronSvg);
+            toggle.append(number, titleGroup, chevron); article.append(toggle);
+            const details = document.createElement("div"); details.className = "routine-exercise-details";
+            const metrics = document.createElement("div"); metrics.className = "routine-exercise-metrics";
+            const current = (exercise.fields || []).find((field) => field.label === "Current Weight");
+            const prescription = exercise.sets && exercise.min && exercise.max ? `${exercise.sets} × ${exercise.min === exercise.max ? exercise.min : `${exercise.min}–${exercise.max}`}` : "—";
+            [[current ? "Current weight" : "Current setting", current?.value || "—"], ["Sets × Reps", prescription]].forEach(([label, value]) => {
+              const metric = document.createElement("div"), caption = document.createElement("span"), amount = document.createElement("strong");
+              caption.textContent = label; amount.textContent = value; metric.append(caption, amount); metrics.append(metric);
             });
-            if (exercise.sets && exercise.min && exercise.max) {
+            article.append(metrics);
+            const equipmentFields = (exercise.fields || []).filter((field) => field !== current);
+            if (equipmentFields.length) {
+              const equipment = document.createElement("h4"); equipment.textContent = "Equipment settings"; details.append(equipment);
+            }
+            const fields = document.createElement("ul"); fields.className = "routine-equipment";
+            (exercise.fields || []).forEach((field) => {
               const item = document.createElement("li");
+              if (field === current) { item.hidden = true; item.textContent = `${field.label}: ${field.value}`; }
+              else {
+                const label = document.createElement("span"), value = document.createElement("strong");
+                label.textContent = `${field.label}: `; value.textContent = field.value; item.append(label, value);
+              }
+              fields.append(item);
+            });
+            details.append(fields);
+            if (exercise.description) {
+              const heading = document.createElement("h4"); heading.textContent = "Technique";
+              const description = document.createElement("p"); description.className = "routine-technique"; description.textContent = exercise.description; details.append(heading, description);
+            }
+            if (exercise.sets && exercise.min && exercise.max) {
+              const item = document.createElement("li"); item.className = "routine-prescription";
               item.textContent = `${exercise.sets} sets ${exercise.min}–${exercise.max} ${exercise.unit || "reps"}${exercise.qualifier ? ` ${exercise.qualifier}` : ""}`;
               fields.append(item);
             }
-            article.append(fields); section.append(article);
+            const edit = document.createElement("button"); edit.type = "button"; edit.className = "routine-edit-settings"; edit.textContent = "✎ Edit exercise settings"; details.append(edit);
+            article.append(details); section.append(article);
           });
           main.insertBefore(section, volume);
         });
@@ -4108,8 +4816,19 @@
         document.querySelectorAll(`[data-workspace-group="${workspace}"]`).forEach((item) => {
           item.hidden = !item.dataset.group.split(" ").includes(view);
         });
+        if (workspace === "strength") {
+          section.dataset.loggerView = "workout";
+          $("oneRepMaxPanel").hidden = true;
+        }
         if (workspace === "steps" && view === "insights" && typeof renderSteps === "function") renderSteps();
         setTimeout(fitCharts, 0);
+      }
+      function openOneRepMaxMenu() {
+        setWorkspaceView("strength", "loggers");
+        $("strength").dataset.loggerView = "one-rep-max";
+        $("workoutLogPanel").hidden = true;
+        $("oneRepMaxPanel").hidden = false;
+        window.scrollTo(0, 0);
       }
       function jumpToWorkspace(workspace, view) {
         switchPage("tracker");
@@ -4426,11 +5145,14 @@
         });
         const current = nutritionPhaseForDate(milestoneToday().toISOString().slice(0, 10));
         mealPlansPage.contentWindow.renderMealPlans({ phases, plans, current: current?.key, metrics: nutritionMetrics,
-          labels: nutritionMetricLabels, units: nutritionMetricUnits }, reset);
+          labels: nutritionMetricLabels, units: nutritionMetricUnits,
+          colors: Object.fromEntries(nutritionDefinitions().map(({ key }) => [key, macroColor(key)])) }, reset);
       }
       function openNutritionIngredients() {
         switchPage("meal-editor");
-        setEditorView("meals", "ingredients");
+        const hasPhases = milestoneGroups.find((group) => group.type === "diet").items.length;
+        setEditorView("meals", hasPhases ? "ingredients" : "phases");
+        if (!hasPhases) return;
         nutritionCatalogFields();
         nutritionCatalogList();
       }
@@ -5376,6 +6098,29 @@
       }
       function fitCharts() { Object.values(charts).forEach(fitChart); }
       const workoutExtras = new Map();
+      const workoutExpanded = new Map();
+      const workoutDraftKey = "vantage-workout-draft-v1";
+      function workoutDrafts() {
+        try { return JSON.parse(localStorage.getItem(workoutDraftKey) || "{}"); }
+        catch (error) { console.warn("Could not read workout drafts.", error); return {}; }
+      }
+      function saveWorkoutDraft() {
+        const key = `${$("sessionDate").value}|${$("day").value}`;
+        if (!$("day").value || !$("sessionDate").value) return;
+        const drafts = workoutDrafts();
+        drafts[key] = [...$("workoutRows").children].map((row) => ({
+          name: row.dataset.name, values: [...row.querySelectorAll('input[type="number"]')].map((input) => input.value),
+          done: [...row.querySelectorAll("[data-workout-done]")].map((input) => input.checked),
+        }));
+        try { localStorage.setItem(workoutDraftKey, JSON.stringify(drafts)); $("workoutDraftStatus").textContent = "Draft saved locally"; }
+        catch (error) { console.warn("Could not save workout draft.", error); $("workoutDraftStatus").textContent = "Draft could not be saved locally."; }
+      }
+      function clearWorkoutDraft() {
+        const key = `${$("sessionDate").value}|${$("day").value}`, drafts = workoutDrafts();
+        delete drafts[key];
+        try { localStorage.setItem(workoutDraftKey, JSON.stringify(drafts)); $("workoutDraftStatus").textContent = ""; }
+        catch (error) { console.warn("Could not clear workout draft.", error); $("workoutDraftStatus").textContent = "Draft could not be cleared locally."; }
+      }
       function workoutKey(date, day, name) { return `${date}|${day}|${name}`; }
       function workoutSetDone(name, set, explicit) {
         if (typeof explicit === "boolean") return explicit;
@@ -5390,13 +6135,85 @@
           if (!workoutSetDone(name, set)) continue;
           if (timeOnlyExercises.has(name)) return `${set[1]} sec`;
           if (bodyweightExercises.has(name) || (optionalWeightExercises.has(name) && set[0] == null)) return "bodyweight";
-          if (Number.isFinite(set[0])) return `${set[0]} kg`;
+          if (Number.isFinite(set[0])) return `${set[0]} kg${set[1] ? ` × ${set[1]}${weightedTimeExercises.has(name) ? " sec" : ""}` : ""}`;
         }
         return "";
       }
+      function previousWorkoutSet(name, date, index) {
+        const sessions = data.sessions.filter((session) => session.exercise === name && session.date < date)
+          .sort((a, b) => b.date.localeCompare(a.date));
+        for (const session of sessions) {
+          const set = session.sets?.[index];
+          if (workoutSetDone(name, set)) return set;
+        }
+        return null;
+      }
+      function workoutSetText(name, set) {
+        if (!set) return "—";
+        if (timeOnlyExercises.has(name)) return `${set[1]} sec`;
+        if (bodyweightExercises.has(name) || (optionalWeightExercises.has(name) && set[0] == null)) return `bodyweight × ${set[1]}`;
+        return `${set[0] ?? "—"} × ${set[1] ?? "—"}${weightedTimeExercises.has(name) ? " sec" : ""}`;
+      }
+      function workoutSetChange(name, current, previous) {
+        if (!previous || !workoutSetDone(name, current)) return { text: previous ? "Not logged" : "No previous set", kind: "" };
+        const weight = (current[0] ?? 0) - (previous[0] ?? 0), reps = (current[1] ?? 0) - (previous[1] ?? 0);
+        if (weight) return { text: `${weight > 0 ? "+" : "−"}${Math.abs(weight)} kg`, kind: weight > 0 ? "up" : "down" };
+        if (reps) return { text: `${reps > 0 ? "+" : "−"}${Math.abs(reps)} ${weightedTimeExercises.has(name) || timeOnlyExercises.has(name) ? "sec" : Math.abs(reps) === 1 ? "rep" : "reps"}`, kind: reps > 0 ? "up" : "down" };
+        return { text: "Unchanged", kind: "" };
+      }
+      function updateWorkoutProgress() {
+        const rows = [...$("workoutRows").children];
+        let complete = 0, planned = 0;
+        rows.forEach((row) => {
+          const prescribed = Number(row.dataset.prescribed), checkboxes = [...row.querySelectorAll("[data-workout-done]")];
+          const done = checkboxes.slice(0, prescribed).filter((input) => input.checked).length;
+          complete += done; planned += prescribed;
+          const progress = row.querySelector(".workout-row-progress"), status = row.querySelector(".workout-row-status");
+          const state = !done ? "empty" : done === prescribed ? "complete" : "partial";
+          if (progress) { progress.textContent = `${done}/${prescribed}`; progress.dataset.status = state; }
+          if (status) status.dataset.status = state;
+          [...row.querySelectorAll("[data-set-index]")].forEach((cell) => {
+            if (cell.dataset.emptySet === "true") return;
+            const index = Number(cell.dataset.setIndex), previous = previousWorkoutSet(row.dataset.name, $("sessionDate").value, index);
+            const values = [...cell.querySelectorAll('input[type="number"]')].map((input) => num(input.value));
+            const single = bodyweightExercises.has(row.dataset.name) || timeOnlyExercises.has(row.dataset.name);
+            const current = single ? [null, values[0]] : values;
+            const change = workoutSetChange(row.dataset.name, current, previous);
+            const previousLabel = cell.querySelector(".workout-set-previous"), changeLabel = cell.querySelector(".workout-set-change");
+            if (previousLabel) previousLabel.textContent = previous ? `Prev: ${workoutSetText(row.dataset.name, previous)}` : "";
+            if (changeLabel) { changeLabel.textContent = change.text; changeLabel.dataset.change = change.kind; }
+          });
+        });
+        $("workoutSessionProgress").textContent = `${complete} / ${planned} sets`;
+        $("workoutPlanSummary").textContent = `${rows.length} exercise${rows.length === 1 ? "" : "s"} · ${planned} planned sets`;
+      }
+      function workoutRowComplete(row) {
+        const prescribed = Number(row.dataset.prescribed);
+        return prescribed > 0 && [...row.querySelectorAll("[data-workout-done]")].slice(0, prescribed).every((input) => input.checked);
+      }
+      function expandWorkoutRow(row, expanded) {
+        row.dataset.expanded = String(expanded);
+        row.querySelector(".workout-toggle")?.setAttribute("aria-expanded", String(expanded));
+      }
+      function updateWorkoutSummary(row) {
+        const summary = row.querySelector(".workout-summary");
+        if (!summary) return;
+        const prescribed = Number(row.dataset.prescribed);
+        const done = [...row.querySelectorAll("[data-workout-done]")].filter((input) => input.checked).length;
+        const previous = row.dataset.previous || "";
+        if (row.dataset.expanded === "true" && previous) summary.textContent = `Previous session: ${previous}`;
+        else if (done) summary.textContent = `${done} / ${row.dataset.setCount} sets done`;
+        else summary.textContent = prescribed ? `${prescribed} sets · tap to expand` : "Routine set target unavailable";
+        updateWorkoutProgress();
+      }
+      function toggleWorkoutRow(row) {
+        const expanded = row.dataset.expanded !== "true";
+        [...$("workoutRows").children].forEach((item) => { expandWorkoutRow(item, item === row && expanded); updateWorkoutSummary(item); });
+        workoutExpanded.set(`${$("sessionDate").value}|${$("day").value}`, expanded ? row.dataset.name : "");
+      }
       function workoutSetCell(name, index, previousSet, done) {
         const cell = document.createElement("td"); cell.dataset.setIndex = String(index);
-        const label = document.createElement("span"); label.className = "workout-set-label"; label.textContent = `Set ${index + 1}`; cell.append(label);
+        const label = document.createElement("span"); label.className = "workout-set-label"; label.textContent = String(index + 1); label.setAttribute("aria-label", `Set ${index + 1}`); cell.append(label);
         const bodyweight = bodyweightExercises.has(name), timeOnly = timeOnlyExercises.has(name), weightedTime = weightedTimeExercises.has(name);
         if (bodyweight || timeOnly) cell.dataset.singleValue = "true";
         const values = bodyweight || timeOnly ? [previousSet?.[1]] : (previousSet ?? [null, null]);
@@ -5411,8 +6228,12 @@
             const values = [...cell.querySelectorAll('input[type="number"]')].map((field) => num(field.value));
             const set = bodyweight || timeOnly ? [null, values[0]] : values;
             cell.querySelector("[data-workout-done]").checked = workoutSetDone(name, set);
+            updateWorkoutSummary(cell.parentElement);
           });
-          cell.append(input);
+          const wrap = document.createElement("span"); wrap.className = "workout-input-wrap";
+          if (!bodyweight && !timeOnly && j === 0) wrap.dataset.unit = "kg";
+          if (timeOnly || (weightedTime && j === 1)) wrap.dataset.unit = "sec";
+          wrap.append(input); cell.append(wrap);
           if (!bodyweight && !timeOnly && j === 0) {
             const separator = document.createElement("span"); separator.className = "workout-set-separator"; separator.textContent = " × "; cell.append(separator);
           }
@@ -5420,8 +6241,12 @@
         const doneLabel = document.createElement("label"); doneLabel.className = "workout-done";
         const checkbox = document.createElement("input"); checkbox.type = "checkbox"; checkbox.dataset.workoutDone = "";
         checkbox.checked = workoutSetDone(name, previousSet, done); checkbox.setAttribute("aria-label", `Done ${name} set ${index + 1}`);
+        checkbox.addEventListener("change", () => updateWorkoutSummary(cell.parentElement));
         const text = document.createElement("span"); text.textContent = "Done";
         doneLabel.append(checkbox, text); cell.append(doneLabel);
+        const previous = document.createElement("span"); previous.className = "workout-set-previous";
+        const change = document.createElement("span"); change.className = "workout-set-change";
+        cell.append(previous, change);
         return cell;
       }
       function addWorkoutSet(row) {
@@ -5433,6 +6258,7 @@
         row.dataset.setCount = String(index + 1);
         workoutExtras.set(key, index + 1);
         syncWorkoutHeaders();
+        updateWorkoutSummary(row);
         updateWeeklyComparison();
       }
       function syncWorkoutHeaders() {
@@ -5442,6 +6268,8 @@
         for (let index = 0; index < max; index++) {
           const header = document.createElement("th"); header.textContent = `Set ${index + 1}`; headers.append(header);
         }
+        const progress = document.createElement("th"); progress.textContent = "Sets"; headers.append(progress);
+        const actions = document.createElement("th"); actions.textContent = ""; headers.append(actions);
       }
       function makeRow(name, sets, target, maxSets) {
         const tr = document.createElement("tr");
@@ -5450,9 +6278,35 @@
         const count = target ? Math.max(target.sets, sets?.length || 0, workoutExtras.get(key) || 0) : 0;
         tr.dataset.setCount = String(count);
         tr.dataset.prescribed = target ? String(target.sets) : "0";
+        tr.dataset.singleMode = String(bodyweightExercises.has(name) || timeOnlyExercises.has(name));
         const td = document.createElement("td");
-        const title = document.createElement("span"); title.textContent = name; td.append(title);
+        const title = document.createElement("span"); title.className = "workout-desktop-name"; title.textContent = name; td.append(title);
+        const desktopTitle = document.createElement("span"); desktopTitle.className = "workout-row-title";
+        const status = document.createElement("span"); status.className = "workout-row-status"; status.setAttribute("aria-hidden", "true");
+        const titleText = document.createElement("span"); titleText.textContent = name; desktopTitle.append(status, titleText);
+        td.append(desktopTitle);
+        const targetText = document.createElement("span"); targetText.className = "workout-row-target";
+        targetText.textContent = target ? `${target.sets} × ${target.min === target.max ? target.min : `${target.min}–${target.max}`}` : "";
+        td.append(targetText);
         const previous = previousWorkoutWeight(name, $("sessionDate").value);
+        tr.dataset.previous = previous;
+        const toggle = document.createElement("button"); toggle.type = "button"; toggle.className = "workout-toggle";
+        const titleWrap = document.createElement("span"), mobileTitle = document.createElement("strong"), summary = document.createElement("span");
+        mobileTitle.textContent = name; summary.className = "workout-summary";
+        titleWrap.append(mobileTitle, summary);
+        const chevron = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        chevron.setAttribute("viewBox", "0 0 24 24"); chevron.setAttribute("fill", "none"); chevron.setAttribute("stroke", "currentColor");
+        chevron.setAttribute("stroke-width", "2"); chevron.setAttribute("stroke-linecap", "round"); chevron.setAttribute("aria-hidden", "true");
+        chevron.setAttribute("class", "workout-chevron");
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path"); path.setAttribute("d", "m6 9 6 6 6-6"); chevron.append(path);
+        toggle.append(titleWrap, chevron); toggle.setAttribute("aria-label", name); toggle.onclick = () => toggleWorkoutRow(tr); td.append(toggle);
+        const columns = document.createElement("div"); columns.className = "workout-columns";
+        ["Set", "Weight", weightedTimeExercises.has(name) || timeOnlyExercises.has(name) ? "Seconds" : "Reps", "Done"].forEach((text, index) => {
+          const column = document.createElement("span"); column.textContent = text;
+          if (index === 1) column.className = "workout-weight-column";
+          columns.append(column);
+        });
+        td.append(columns);
         if (previous) {
           const note = document.createElement("span"); note.className = "workout-previous"; note.textContent = `Previous: ${previous}`; td.append(note);
         }
@@ -5463,6 +6317,7 @@
           unavailable.colSpan = Math.max(1, maxSets);
           unavailable.textContent = "Routine set target unavailable";
           tr.append(unavailable);
+          updateWorkoutSummary(tr);
           $("workoutRows").append(tr);
           return;
         }
@@ -5476,10 +6331,13 @@
           }
           tr.append(workoutSetCell(name, i, sets?.[i], session?.done?.[i]));
         }
+        const progress = document.createElement("td"); progress.className = "workout-row-progress-cell";
+        const progressText = document.createElement("span"); progressText.className = "workout-row-progress"; progress.append(progressText); tr.append(progress);
         const add = document.createElement("td"); add.className = "workout-add-cell";
         const button = document.createElement("button"); button.type = "button"; button.className = "workout-add"; button.textContent = "+ Add set";
         button.setAttribute("aria-label", `Add set for ${name}`); button.onclick = () => addWorkoutSet(tr);
         add.append(button); tr.append(add);
+        updateWorkoutSummary(tr);
         $("workoutRows").append(tr);
       }
       function getWorkoutSets() {
@@ -5974,12 +6832,13 @@
       function renderOverviewPlateaus(results) {
         const flagged = results.filter((result) => result.status === "potential");
         const progressing = results.filter((result) => result.status === "progressing").length;
-        $("overviewPlateauCount").textContent = `${flagged.length} potential plateau${flagged.length === 1 ? "" : "s"}`;
-        $("overviewPlateauCount").setAttribute("data-empty", String(!flagged.length));
-        $("overviewPlateauStatus").textContent = !results.length
+        const count = $("overviewPlateauCount"), status = $("overviewPlateauStatus"), list = $("overviewPlateauList");
+        if (!count || !status || !list) return;
+        count.textContent = `${flagged.length} potential plateau${flagged.length === 1 ? "" : "s"}`;
+        count.setAttribute("data-empty", String(!flagged.length));
+        status.textContent = !results.length
           ? "Save workouts for exercises in the current routine to see exercise progression status."
           : `${flagged.length ? "Consider reviewing these exercises; a plateau is not a diagnosis." : "No potential plateaus detected in saved workouts."} ${progressing} progressing.${flagged.length > 10 ? " Scroll to see all flagged exercises." : ""}`;
-        const list = $("overviewPlateauList");
         list.replaceChildren();
         flagged.forEach((result) => {
           const item = document.createElement("li");
@@ -5998,6 +6857,7 @@
         const selected = select.value;
         const current = nutritionPhaseForDate(milestoneToday().toISOString().slice(0, 10));
         const phases = milestoneGroups.find((group) => group.type === "diet").items;
+        $("showNutritionIngredients").hidden = !phases.length;
         $("nutritionPhaseRequired").hidden = !!phases.length;
         $("createDietPhase").hidden = !!phases.length;
         $("nutritionPlanForm").hidden = !phases.length;
@@ -6796,7 +7656,22 @@
           header.textContent = `Set ${i + 1}`;
           headers.append(header);
         }
+        const progress = document.createElement("th"); progress.textContent = "Sets"; headers.append(progress);
+        const actions = document.createElement("th"); actions.textContent = ""; headers.append(actions);
         names.forEach((n) => makeRow(n, existingByExercise.get(n)?.sets, targets.get(n), maxSets));
+        const draft = workoutDrafts()[`${d}|${day}`];
+        if (draft) draft.forEach((entry) => {
+          const row = [...$("workoutRows").children].find((item) => item.dataset.name === entry.name);
+          if (!row) return;
+          [...row.querySelectorAll('input[type="number"]')].forEach((input, index) => { if (entry.values[index] != null) input.value = entry.values[index]; });
+          [...row.querySelectorAll("[data-workout-done]")].forEach((input, index) => { if (typeof entry.done[index] === "boolean") input.checked = entry.done[index]; });
+        });
+        $("workoutDraftStatus").textContent = draft ? "Draft saved locally" : "";
+        const rows = [...$("workoutRows").children], stateKey = `${d}|${day}`;
+        const selected = workoutExpanded.has(stateKey) ? workoutExpanded.get(stateKey) :
+          rows.find((row) => !workoutRowComplete(row))?.dataset.name;
+        rows.forEach((row) => { expandWorkoutRow(row, row.dataset.name === selected); updateWorkoutSummary(row); });
+        updateWorkoutProgress();
         const duplicates = new Set();
         const seen = new Set();
         existing.forEach((session) => {
@@ -7606,26 +8481,39 @@
           : { title: `${label} — Check Trend`, message: `Average body weight is trending ${rate < 0 ? "down" : "up"} ${amount} lb/week ${period}; that is opposite to your ${kind} goal.` };
       }
       function weeklyInsightOpportunity(ready) {
-        if (!ready.length) return { title: "Progression Opportunity", message: "No exercises currently meet the upper routine target. Keep building reps or duration before increasing load." };
-        const names = ready.slice(0, 3);
-        if (ready.length === 1) {
-          const target = weightedTimeExercises.has(ready[0]) || timeOnlyExercises.has(ready[0]) ? "duration" : "repetition";
-          return { title: "Progression Opportunity", message: `You have reached the upper ${target} target on all ${ready[0]} sets.` };
-        }
-        const more = ready.length > 3 ? ` and ${ready.length - 3} more` : "";
-        return { title: "Progression Opportunity", message: `You have reached the upper routine target for ${ready.length} exercises: ${names.join(", ")}${more}.` };
+        return { title: ready.length ? `${ready.length} exercise${ready.length === 1 ? "" : "s"} ready to progress` : "Progression Opportunity",
+          message: ready.length ? "View progression opportunities" : "No exercises currently ready to progress. View progression opportunities" };
       }
-      function renderWeeklyInsights(sessions, measurements, phase, ready, todayKey) {
+      function weeklyInsightPlateaus(results) {
+        const flagged = results.filter((result) => result.status === "potential");
+        const progressing = results.filter((result) => result.status === "progressing").length;
+        return { title: "Exercise Progression Status", message: !results.length
+          ? "Save workouts for exercises in your routine to track progression."
+          : `${flagged.length} potential plateau${flagged.length === 1 ? "" : "s"} · ${progressing} progressing` };
+      }
+      function renderWeeklyInsights(sessions, measurements, phase, ready, todayKey, records, plateaus) {
         const list = $("weeklyInsights");
         list.replaceChildren();
         const insights = [
-          ["strength", weeklyInsightStrength(sessions, measurements, todayKey), "M3 17l6-6 4 4 8-8M15 7h6v6"],
-          ["phase", weeklyInsightPhase(phase, measurements, todayKey), "M12 3v18M5 7h14M7 7l-4 7h8L7 7m10 0-4 7h8l-4-7M8 21h8"],
-          ["progression", weeklyInsightOpportunity(ready), "M6 6v12M3 9v6M18 6v12M21 9v6M6 12h12"],
+          ["phase", weeklyInsightPhase(phase, measurements, todayKey), "M12 3v18M5 7h14M7 7l-4 7h8L7 7m10 0-4 7h8l-4-7M8 21h8", "weightChart"],
+          ["progression", weeklyInsightOpportunity(ready), "M6 6v12M3 9v6M18 6v12M21 9v6M6 12h12", "progressiveOverloadPanel"],
+          ["records", { title: "Personal Records", message: `${records} record${records === 1 ? "" : "s"} this week` },
+            "M8 21h8m-4-4v4M7 3h10v5a5 5 0 0 1-10 0V3Zm0 2H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4", "personalRecordsPanel"],
+          ["plateaus", weeklyInsightPlateaus(plateaus), "M3 17l6-6 4 4 8-8M15 7h6v6", "plateauPanel"],
         ];
-        insights.forEach(([kind, insight, path]) => {
+        const flagged = plateaus.filter((result) => result.status === "potential").length;
+        const progressing = plateaus.filter((result) => result.status === "progressing").length;
+        const phaseWeights = measurements.filter((row) => Number.isFinite(row.weight) && row.date >= (phase?.start?.toISOString?.().slice(0, 10) || "") && row.date <= todayKey);
+        const phaseRate = averageWeeklyWeightChange(phaseWeights);
+        insights[0].push(phaseRate == null ? "" : formatStatsChange(phaseRate, "lb/week"));
+        insights[1].push(`${ready.length} exercise${ready.length === 1 ? "" : "s"}`, "Upper rep targets reached.");
+        insights[2].push(`${records} record${records === 1 ? "" : "s"}`, "This week");
+        insights[3].push(`${progressing} progressing`, `${flagged} potential plateau${flagged === 1 ? "" : "s"}`);
+        insights.forEach(([kind, insight, path, target, value, subtitle], index) => {
           const card = document.createElement("article");
           card.className = `weekly-insight ${kind}`;
+          card.hidden = index > 1 && $("toggleWeeklyInsights")?.getAttribute?.("aria-expanded") !== "true";
+          if (index > 1) card.dataset.extraInsight = "true";
           const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
           icon.setAttribute("viewBox", "0 0 24 24");
           icon.setAttribute("fill", "none");
@@ -7643,9 +8531,44 @@
           const message = document.createElement("p");
           message.textContent = insight.message;
           content.append(title, message);
-          card.append(icon, content);
+          if (kind === "progression") {
+            const desktopTitle = document.createElement("span"); desktopTitle.className = "insight-desktop-title";
+            desktopTitle.textContent = "Ready to Progress"; content.append(desktopTitle);
+          }
+          if (value) {
+            const stat = document.createElement("strong"); stat.className = "insight-value"; stat.textContent = value; content.append(stat);
+          }
+          if (subtitle) {
+            const caption = document.createElement("span"); caption.className = "insight-subtitle"; caption.textContent = subtitle; content.append(caption);
+          }
+          card.append(icon);
+          if (target) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.setAttribute("aria-label", `${insight.title}: ${insight.message}`);
+            button.append(content);
+            const arrow = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+            arrow.setAttribute("viewBox", "0 0 24 24"); arrow.setAttribute("fill", "none"); arrow.setAttribute("stroke", "currentColor");
+            arrow.setAttribute("stroke-width", "2"); arrow.setAttribute("stroke-linecap", "round"); arrow.setAttribute("aria-hidden", "true");
+            arrow.setAttribute("class", "insight-arrow");
+            const arrowPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            arrowPath.setAttribute("d", "m9 5 7 7-7 7"); arrow.append(arrowPath);
+            button.append(arrow);
+            button.onclick = () => {
+              if (kind === "phase") openMeasurementStats(target);
+              else {
+                jumpToWorkspace("strength", "insights");
+                $(target).scrollIntoView({ block: "start" });
+              }
+            };
+            card.append(button);
+            button.style.display = "flex";
+            button.style.alignItems = "center";
+          } else card.append(content);
           list.append(card);
         });
+        const toggle = $("toggleWeeklyInsights");
+        if (toggle) toggle.textContent = toggle.getAttribute?.("aria-expanded") === "true" ? "Show fewer insights" : "View all insights";
       }
       function currentDietPhase(todayDate) {
         const diet = milestoneGroups.find((group) => group.type === "diet");
@@ -7805,9 +8728,36 @@
       function measurementChartTicks(labels) {
         return (value) => chartTickLabel(value, labels);
       }
+      function renderOverviewSparkline(id, values, color) {
+        const svg = $(id);
+        if (!svg) return;
+        svg.replaceChildren();
+        const recorded = values.filter(Number.isFinite);
+        if (recorded.length < 2) return;
+        const minimum = Math.min(...recorded), maximum = Math.max(...recorded), spread = maximum - minimum || 1;
+        const points = values.map((value, index) => Number.isFinite(value) ? `${index * 300 / (values.length - 1)},${54 - (value - minimum) / spread * 46}` : null).filter(Boolean);
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", `M${points.join(" L")}`); path.setAttribute("fill", "none");
+        path.setAttribute("stroke", color); path.setAttribute("stroke-width", "2.5"); path.setAttribute("vector-effect", "non-scaling-stroke");
+        svg.append(path);
+      }
+      function renderOverviewWorkout(todayDate) {
+        const weekday = routineWeekdays[(todayDate.getUTCDay() + 6) % 7];
+        const todayKey = todayDate.toISOString().slice(0, 10);
+        const routine = routineForDate(todayKey);
+        const todayWorkout = routine.find((day) => routineWeekday(day.day) === weekday);
+        const next = Array.from({ length: 7 }, (_, index) => {
+          const date = new Date(todayDate); date.setUTCDate(date.getUTCDate() + index + 1);
+          const key = date.toISOString().slice(0, 10), name = routineWeekdays[(date.getUTCDay() + 6) % 7];
+          return routineForDate(key).filter((day) => routineWeekday(day.day) === name).map((day) => ({ day, name }))[0];
+        }).find(Boolean);
+        $("overviewWorkoutStatus").textContent = todayWorkout ? routineTitle(todayWorkout) || "Workout Day" : (data.routine || []).length ? "Rest Day" : "No routine";
+        $("overviewWorkoutNext").textContent = next ? `Next workout: ${routineTitle(next.day) || "Workout"} · ${next.name}` : (data.routine || []).length ? "No upcoming workouts" : "Create a routine";
+      }
       function renderOverview() {
         const todayDate = milestoneToday();
         const todayKey = todayDate.toISOString().slice(0, 10);
+        $("overviewToday").textContent = todayDate.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
         const measurements = data.body.filter((entry) => entry && parseMilestoneDate(entry.date || "") &&
           entry.date <= todayKey).sort(dateSort);
         const latestMeasurement = (key) => measurements.filter((entry) =>
@@ -7817,30 +8767,34 @@
         $("overviewWeightDate").textContent = weight ? dateLabel(weight.date) : "No measurement yet";
         const phase = currentDietPhase(todayDate);
         renderWeightGoals();
-        const stepRows = (data.nutrition?.daily || []).filter((row) => parseMilestoneDate(row.date || "") &&
-          row.date <= todayKey && nutritionValue(row.steps, true));
-        $("overviewStepsPanel").hidden = !stepRows.length;
-        if (stepRows.length) {
-          const steps = stepStats(stepRows, todayKey, 7);
-          $("overviewStepsAverage").textContent = nutritionFormat(steps.average, "steps");
-          $("overviewStepsTotal").textContent = steps.logged ? nutritionFormat(steps.total, "steps") : "—";
-          $("overviewStepsHighest").textContent = nutritionFormat(steps.highest, "steps");
-          $("overviewStepsLogged").textContent = `${steps.logged} / 7`;
-          const latest = [...stepRows].sort((a, b) => b.date.localeCompare(a.date))[0];
-          $("overviewStepsStatus").textContent = steps.logged ? "" : `No steps in the last 7 days. Latest: ${nutritionFormat(latest.steps, "steps")} on ${dateLabel(latest.date)}.`;
-        }
+        const currentSteps = (data.nutrition?.daily || []).find((row) => row.date === todayKey);
+        $("overviewStepsToday").textContent = currentSteps?.steps != null && nutritionValue(currentSteps.steps, true) ? nutritionFormat(currentSteps.steps, "steps") : "—";
+        const stepTracking = automaticStepsEnabled || data.nutrition?.stepGoal != null ||
+          (data.nutrition?.daily || []).some((row) => row.steps != null && nutritionValue(row.steps, true));
+        $("overviewStepsPanel").hidden = !stepTracking;
+        const goal = dailyStepGoal(), steps = currentSteps?.steps;
+        const stepPercent = goal && Number.isFinite(steps) ? Math.min(100, Math.round(steps / goal * 100)) : 0;
+        $("overviewStepsFill").style.width = `${stepPercent}%`;
+        $("overviewStepsTrack").setAttribute("aria-valuenow", String(stepPercent));
+        $("overviewStepsTrack").hidden = false;
+        $("overviewStepsTrack").setAttribute("aria-valuetext", goal ? `${stepPercent}% of daily goal` : "No step goal set");
+        $("overviewStepsNote").textContent = steps == null ? "No steps logged today" : goal
+          ? `${nutritionFormat(steps, "steps")} / ${nutritionFormat(goal, "steps")} steps` : `${nutritionFormat(steps, "steps")} steps logged today · Set a goal to see progress`;
         const weights = measurementsForStatsRange(measurements, todayDate, phase)
           .filter((entry) => Number.isFinite(entry.weight));
         $("overviewWeeklyWeightChange").textContent =
           formatStatsChange(averageWeeklyWeightChange(weights), "lb");
-        $("overviewWeightPeriod").textContent = `${statsPeriodLabels[statsRange]} · set in Measurements`;
+        $("overviewWeightPeriod").textContent = statsRange === "phase" ? "Current phase" : statsPeriodLabels[statsRange];
         $("overviewPhase").textContent = phase ? phase.name : "—";
-        $("overviewPhase").style.fontSize = phase ? `${Math.max(15, 23 - Math.max(0, phase.name.length - 15) * 0.5)}px` : "";
+        $("overviewPhase").style.fontSize = phase ? `${Math.max(14, (mobileLayout.matches ? 21 : 23) - Math.max(0, phase.name.length - 15) * 0.5)}px` : "";
         $("overviewPhaseDate").textContent = phase
-          ? `Started ${dateLabel(phase.start.toISOString().slice(0, 10))}`
+          ? `Day ${Math.floor((todayDate - phase.start) / 86400000) + 1}`
           : "No active diet phase";
         $("overviewPhaseProgressName").textContent = phase ? phase.name : "No active diet phase";
         $("overviewPhasePercent").textContent = "";
+        $("overviewPhaseStart").textContent = phase ? (mobileLayout.matches ? dateLabel(phase.start.toISOString().slice(0, 10)) :
+          phase.start.toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" })) : "";
+        $("overviewPhaseRemaining").textContent = "";
         $("overviewPhaseTrack").hidden = !phase?.end;
         if (phase?.end) {
           const total = (phase.end - phase.start) / 86400000;
@@ -7852,6 +8806,7 @@
           const remaining = (phase.end - todayDate) / 86400000;
           $("overviewPhaseProgressStatus").textContent =
             `${remaining} day${remaining === 1 ? "" : "s"} remaining until the end date.`;
+          $("overviewPhaseRemaining").textContent = `${remaining} day${remaining === 1 ? "" : "s"} remaining`;
         } else {
           $("overviewPhaseProgressStatus").textContent = phase
             ? "No end date set. Add one in Meal Plans > Diet Phases to see progress."
@@ -7863,8 +8818,16 @@
           Array.isArray(session.sets) && session.sets.every(Array.isArray);
         const invalidSessions = data.sessions.filter((session) => !validSession(session)).length;
         const sessions = data.sessions.filter((session) => validSession(session) && session.date <= todayKey);
-        renderOverviewPlateaus(calculateExercisePlateaus(sessions, todayKey));
+        const plateaus = calculateExercisePlateaus(sessions, todayKey);
+        renderOverviewPlateaus(plateaus);
         const progress = overallStrengthProgress(sessions, measurements);
+        const recentWeight = new Map(measurements.filter((row) => Number.isFinite(row.weight)).map((row) => [row.date, row.weight]));
+        const weightTrend = Array.from({ length: 7 }, (_, index) => {
+          const date = new Date(todayDate); date.setUTCDate(date.getUTCDate() - 6 + index);
+          return recentWeight.get(date.toISOString().slice(0, 10)) ?? null;
+        });
+        renderOverviewSparkline("overviewWeightSparkline", weightTrend, "#60a5fa");
+        renderOverviewSparkline("overviewStrengthSparkline", progress.values.slice(-14), "#22c55e");
         const first = progress.values[0];
         const last = progress.values.at(-1);
         const change = progress.values.length > 1 ? (last / first - 1) * 100 : null;
@@ -7896,35 +8859,17 @@
           if (!previous || session.date >= previous.date) latestSessions.set(session.exercise, session);
         });
         const ready = [];
-        let unavailable = 0;
         latestSessions.forEach((session, exercise) => {
           const day = (data.routine || []).find((item) => sessionMatchesDay(session, item.day, session.date) &&
             dayExercises[item.day]?.includes(exercise))?.day ||
             (dayExercises[session.day]?.includes(exercise) ? session.day
               : Object.keys(dayExercises).find((name) => dayExercises[name].includes(exercise)));
           const target = routineTarget(day, exercise);
-          if (!target) {
-            unavailable++;
-            return;
-          }
+          if (!target) return;
           const result = assessOverload(exercise, target, session.sets);
           if (result.completeSets && !result.mixed && result.allAtTop) ready.push(exercise);
         });
         ready.sort((a, b) => a.localeCompare(b));
-        $("overviewReadyCount").textContent = `${ready.length} exercise${ready.length === 1 ? "" : "s"}`;
-        $("overviewReadyCount").setAttribute("data-empty", String(!ready.length));
-        $("overviewReadyStatus").textContent = unavailable
-          ? `Routine targets unavailable for ${unavailable} exercise${unavailable === 1 ? "" : "s"}.`
-          : latestSessions.size ? (ready.length ? "" : "No exercises currently meet the target.")
-            : "Save workouts to see recommendations.";
-        $("overviewReadyList").replaceChildren();
-        ready.forEach((exercise) => {
-          const item = document.createElement("li");
-          item.textContent = exercise;
-          $("overviewReadyList").append(item);
-        });
-        renderWeeklyInsights(sessions, measurements, phase, ready, todayKey);
-
         const weekStartDate = new Date(todayDate);
         weekStartDate.setUTCDate(weekStartDate.getUTCDate() - ((weekStartDate.getUTCDay() + 6) % 7));
         const weekStartKey = weekStartDate.toISOString().slice(0, 10);
@@ -7937,8 +8882,8 @@
             if (record.date >= weekStartKey && record.date <= todayKey) count++;
           });
         });
-        $("overviewRecordCount").textContent = `${count} record${count === 1 ? "" : "s"}`;
-        $("overviewRecordCount").setAttribute("data-empty", String(!count));
+        renderWeeklyInsights(sessions, measurements, phase, ready, todayKey, count, plateaus);
+        renderOverviewWorkout(todayDate);
       }
       function renderStats() {
         const todayDate = milestoneToday();
@@ -8164,35 +9109,58 @@
       limitHistoryHeight("nutritionHistory");
       limitHistoryHeight("stepsHistory");
       limitVisibleItems($("plateauExercises"), 10);
-      limitVisibleItems($("overviewPlateauList"), 10);
       $("day").onchange = loadSession;
       $("sessionDate").onchange = () => { renderWorkoutDays(); loadSession(); };
       $("createWorkoutRoutine").onclick = () => openRoutineEditor();
       $("moveWorkout").onclick = () => openRoutineEditor($("day").value, true);
       $("workoutRows").addEventListener("input", updateWeeklyComparison);
+      $("workoutRows").addEventListener("input", saveWorkoutDraft);
+      $("workoutRows").addEventListener("change", saveWorkoutDraft);
       $("exerciseSelect").onchange = strength;
       $("metric").onchange = strength;
       $("recordExercise").onchange = renderPersonalRecords;
       $("stepsWindow").onchange = renderSteps;
       $("maintenanceWindow").onchange = renderMaintenanceCalories;
       $("maintenanceActivity").onchange = renderMaintenanceCalories;
-      $("viewPlateaus").onclick = () => {
-        document.querySelector('[data-tab="strength"]').click();
-        setWorkspaceView("strength", "insights");
-        $("plateauPanel").scrollIntoView({ block: "start" });
+      $("toggleWeeklyInsights").onclick = () => {
+        const button = $("toggleWeeklyInsights"), expanded = button.getAttribute("aria-expanded") !== "true";
+        button.setAttribute("aria-expanded", String(expanded));
+        $("weeklyInsights").querySelectorAll("[data-extra-insight]").forEach((card) => { card.hidden = !expanded; });
+        button.textContent = expanded ? "Show fewer insights" : "View all insights";
       };
-      $("viewProgressiveOverload").onclick = () => {
-        jumpToWorkspace("strength", "insights");
-        $("progressiveOverloadPanel").scrollIntoView({ block: "start" });
+      $("openOneRepMax").onclick = openOneRepMaxMenu;
+      $("workoutHeaderOneRepMax").onclick = openOneRepMaxMenu;
+      $("clearWorkout").onclick = () => {
+        if (!confirm("Clear the current workout fields? Saved entries are only removed when you save the cleared workout.")) return;
+        $("workoutRows").querySelectorAll('input[type="number"], [data-workout-done]').forEach((input) => {
+          if (input.type === "checkbox") input.checked = false; else input.value = "";
+        });
+        [...$("workoutRows").children].forEach(updateWorkoutSummary);
+        clearWorkoutDraft();
+        updateWeeklyComparison();
+        $("workoutStatus").textContent = "Session cleared. Save Workout to keep these changes.";
       };
-      $("viewPersonalRecords").onclick = () => {
-        jumpToWorkspace("strength", "insights");
-        $("personalRecordsPanel").scrollIntoView({ block: "start" });
-      };
+      $("backToWorkout").onclick = () => { setWorkspaceView("strength", "loggers"); window.scrollTo(0, 0); };
       $("viewSteps").onclick = () => {
         jumpToWorkspace("steps", "insights");
         $("stepsWindow").scrollIntoView({ block: "start" });
       };
+      $("overviewWorkout").onclick = () => switchPage("routine");
+      function openMeasurementStats(target) {
+        jumpToWorkspace("body", "insights");
+        document.querySelector('[data-measurement-tab="weightNavelMeasurements"]').click();
+        $(target).scrollIntoView({ block: "start" });
+      }
+      $("overviewWeightCard").onclick = () => openMeasurementStats("stats");
+      $("overviewWeeklyCard").onclick = () => openMeasurementStats("weightChart");
+      $("overviewStrengthCard").onclick = () => {
+        jumpToWorkspace("strength", "insights");
+        $("exerciseProgressionPanel").scrollIntoView({ block: "start" });
+      };
+      $("overviewDietLink").onclick = openDietPhases;
+      $("overviewDietPanel").addEventListener("click", (event) => {
+        if (!event.target.closest("button")) openDietPhases();
+      });
       document.querySelectorAll("[data-workspace]").forEach((button) => {
         button.addEventListener("click", () => setWorkspaceView(button.dataset.workspace, button.dataset.view));
       });
@@ -8614,6 +9582,8 @@
             data.sessions.push({ date, day: routineWeekday(day), workout, exercise: tr.dataset.name, sets, done: done.slice(0, sets.length) });
         }
         save();
+        clearWorkoutDraft();
+        workoutExpanded.delete(`${date}|${day}`);
         render();
         const newRecords = showNewPersonalRecords(previousRecords,
           calculatePersonalRecords(data.sessions, data.body).records);
@@ -8740,17 +9710,25 @@
       $("settingsForm").addEventListener("submit", (event) => {
         event.preventDefault();
         const previous = data.settings;
-        const colors = {};
+        const colors = {}, macroColors = {};
+        const hexInputs = [...$("settingsForm").querySelectorAll(".color-hex")];
+        if (hexInputs.some((input) => !normalizeHex(input.value))) {
+          $("settingsStatus").textContent = "Enter valid hex colours, such as #123456."; return;
+        }
         $("settingsChartColors").querySelectorAll("[data-chart-color]").forEach((input) => {
-          colors[input.dataset.chartColor] = input.value;
+          colors[input.dataset.chartColor] = normalizeHex(input.colorHex.value);
         });
-        data.settings = { ...previous, accent: $("settingsAccent").value, chartColors: colors, scale: Number($("settingsScale").value) };
+        $("settingsMacroColors").querySelectorAll("[data-macro-color]").forEach((input) => {
+          macroColors[input.dataset.macroColor] = normalizeHex(input.colorHex.value);
+        });
+        data.settings = { ...previous, accent: normalizeHex($("settingsAccent").colorHex.value), chartColors: colors, macroColors, scale: Number($("settingsScale").value) };
         try { save(); } catch (error) {
           data.settings = previous;
           $("settingsStatus").textContent = "Could not save settings: " + error.message;
           return;
         }
         applySettings();
+        refreshMealPlansPage();
         render();
         $("settingsStatus").textContent = "Settings saved.";
       });
@@ -8758,7 +9736,7 @@
       $("settingsReset").onclick = () => {
         if (!confirm("Reset the accent, chart colours and display scale to their defaults?")) return;
         const previous = data.settings;
-        data.settings = { accent: "#dc143c", chartColors: {}, scale: 100 };
+        data.settings = { accent: "#dc143c", chartColors: {}, macroColors: {}, scale: 100 };
         try { save(); } catch (error) {
           data.settings = previous;
           $("settingsStatus").textContent = "Could not reset settings: " + error.message;
@@ -8766,6 +9744,7 @@
         }
         applySettings();
         renderSettings();
+        refreshMealPlansPage();
         render();
         $("settingsStatus").textContent = "Defaults restored.";
       };
