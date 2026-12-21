@@ -197,10 +197,54 @@ test("the page buttons stay at the top while scrolling the tracker and embedded 
       }
       await page.locator(viewport.width === 390 ? '[data-mobile-page="home"]' : "#showTracker").click();
       assert.equal(await page.locator("#trackerPage").isVisible(), true);
-      assert.equal(await page.evaluate(() => window.scrollY), 0);
+      assert.equal(await page.evaluate(() => window.scrollY > 0), viewport.width === 390);
     } finally {
       await context.close();
     }
+  }
+});
+
+test("navigation restores scroll positions per page and tracking tab and mobile pages cannot bounce", async () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
+    const context = await browser.newContext({ viewport });
+    const page = await context.newPage();
+    try {
+      await seedRoutine(page);
+      await page.goto(origin);
+      if (viewport.width === 390) {
+        assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).overscrollBehaviorY), "none");
+        assert.equal(await page.evaluate(() => getComputedStyle(document.body).overscrollBehaviorY), "none");
+        assert.equal(await page.locator("#mobileNav").evaluate((element) => getComputedStyle(element).position), "fixed");
+        await page.locator('[data-mobile-page="routine"]').click();
+      } else await page.locator("#showRoutine").click();
+      const routine = page.frameLocator("#routinePage");
+      await routine.locator("h1").waitFor();
+      assert.equal(await routine.locator("html").evaluate((element) => getComputedStyle(element).overscrollBehaviorY), "none");
+      await page.evaluate(() => window.scrollTo(0, 700));
+      await page.waitForFunction(() => window.scrollY >= 650);
+      const routineScroll = await page.evaluate(() => window.scrollY);
+      if (viewport.width === 390) {
+        await page.locator('[data-mobile-page="tracking"]').click();
+        await page.locator("#mobileTrackingTabs").getByRole("button", { name: "Nutrition" }).click();
+      } else {
+        await page.locator("#showTracker").click();
+        await page.locator('[data-tab="nutrition"]').click();
+      }
+      assert.equal(await page.evaluate(() => window.scrollY), 0);
+      if (viewport.width === 390) await page.locator('[data-mobile-page="routine"]').click();
+      else await page.locator("#showRoutine").click();
+      await page.waitForFunction((value) => Math.abs(window.scrollY - value) <= 2, routineScroll);
+      assert.equal(await page.locator("#routinePage").isVisible(), true);
+      if (viewport.width === 390) {
+        await page.locator('[data-mobile-page="tracking"]').click();
+        assert.equal(await page.locator("#nutrition").isVisible(), true);
+        await page.locator("#mobileTrackingTabs").getByRole("button", { name: "Training" }).click();
+      } else {
+        await page.locator("#showTracker").click();
+        await page.locator('[data-tab="strength"]').click();
+      }
+      assert.equal(await page.locator("#strength").isVisible(), true);
+    } finally { await context.close(); }
   }
 });
 
@@ -1380,6 +1424,48 @@ test("diet phase goals follow phase type and retain weekly percentage units in e
   }
 });
 
+test("meal copy controls align and their status stays visible until the plan is saved", async () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
+    const context = await browser.newContext({ viewport });
+    const page = await context.newPage();
+    page.on("dialog", (dialog) => dialog.accept());
+    try {
+      await page.goto(origin);
+      await page.locator(viewport.width === 390 ? '[data-mobile-page="meals"]' : "#showMealPlans").click();
+      await page.frameLocator("#mealPlansPage").locator("#create-diet-phase").click();
+      await page.locator("#dietPhaseName").fill("Cut");
+      await page.locator("#dietPhaseKind").selectOption("cut");
+      await page.locator("#dietPhaseAddForm button").click();
+      await page.locator("#showMealPlansEditor").click();
+      const controls = page.locator(".nutrition-copy-actions");
+      const positions = await controls.evaluate((element) => [...element.querySelectorAll("select, button")].map((control) => {
+        const rect = control.getBoundingClientRect(); return { x: rect.x, y: rect.y, bottom: rect.bottom };
+      }));
+      assert.ok(Math.abs(positions[0].bottom - positions[1].bottom) <= 1);
+      if (viewport.width === 390) {
+        assert.equal(positions[0].x, positions[2].x);
+        assert.equal(positions[1].x, positions[3].x);
+        assert.ok(Math.abs(positions[2].bottom - positions[3].bottom) <= 1);
+      } else assert.ok(positions.every((position) => Math.abs(position.bottom - positions[0].bottom) <= 1));
+      await page.locator("#nutritionPlanName").fill("Copy Plan");
+      await page.locator('[data-meal-name]').fill("Breakfast");
+      await page.locator("#nutritionCopyTarget").selectOption("Tuesday");
+      await page.locator("#nutritionCopyToDay").click();
+      const status = page.locator("#nutritionCopyStatus");
+      assert.match(await status.textContent(), /Go to Tuesday and click Save Plan/);
+      const statusPosition = await status.boundingBox(), controlsPosition = await controls.boundingBox();
+      assert.ok(statusPosition.y >= controlsPosition.y + controlsPosition.height);
+      await page.locator("#nutritionPlanDay").selectOption("Tuesday");
+      assert.equal(await status.isVisible(), true);
+      assert.equal(await page.locator('[data-meal-name]').inputValue(), "Breakfast");
+      await page.locator("#nutritionPlanSave").click();
+      assert.equal(await status.isVisible(), false);
+      await page.locator("#nutritionCopyDay").click();
+      assert.match(await status.textContent(), /Go to any day.*Save Plan/);
+    } finally { await context.close(); }
+  }
+});
+
 test("ingredient catalog scales grams and milliliters, supports optional macros and survives reload", async () => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
@@ -1401,6 +1487,8 @@ test("ingredient catalog scales grams and milliliters, supports optional macros 
     await page.locator('[data-ingredient-metric="carbs"]').fill("12");
     await page.locator("#nutritionIngredientForm button[type=submit]").click();
     assert.equal(await page.locator("#nutritionIngredientList .nutrition-catalog-item").count(), 2);
+    assert.deepEqual(await page.locator("#nutritionIngredientList strong").allTextContents(), ["Milk", "Oats"]);
+    assert.deepEqual(await page.locator("#nutritionIngredientOptions option").evaluateAll((options) => options.map((option) => option.value)), ["Milk", "Oats"]);
     assert.match(await page.locator("#nutritionIngredientList .nutrition-catalog-item").filter({ hasText: "Milk" }).textContent(), /Per 250 ml/);
     assert.match(await page.locator("#nutritionIngredientList .nutrition-catalog-item").filter({ hasText: "Oats" }).textContent(), /Per 100 g/);
     assert.equal(await page.locator("#nutritionIngredientUnit").inputValue(), "g");
@@ -1424,6 +1512,7 @@ test("ingredient catalog scales grams and milliliters, supports optional macros 
     await page.locator("#showMealPlansEditor").click();
     await page.locator("#nutritionPlanName").fill("Calculated Plan");
     await page.locator('[data-meal-name]').fill("Breakfast");
+    assert.deepEqual(await page.locator('[data-meal-ingredient-catalog] option').allTextContents(), ["Choose saved ingredient", "Milk", "Oats"]);
     await page.locator('[data-meal-ingredient-catalog]').selectOption({ label: "Oats" });
     assert.equal(await page.locator('[data-meal-ingredient-unit]').inputValue(), "g");
     await page.locator('[data-meal-ingredient-amount]').fill("50");

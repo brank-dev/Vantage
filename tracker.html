@@ -63,6 +63,7 @@
       * {
         box-sizing: border-box;
       }
+      html, body { overscroll-behavior-y: none; }
       body {
         margin: 0;
         background: var(--bg);
@@ -823,6 +824,16 @@
       }
       .nutrition-check { display: flex; align-items: center; gap: 8px; }
       .nutrition-actions { margin-top: 14px; }
+      .nutrition-copy-actions { display: grid; grid-template-columns: minmax(100px, 1fr) minmax(125px, 1fr) auto auto; align-items: end; gap: 9px; max-width: 720px; }
+      .nutrition-copy-actions label { margin: 0; min-width: 0; }
+      .nutrition-copy-actions select { width: 100%; min-width: 0; }
+      .nutrition-copy-actions button, .nutrition-copy-actions select { min-height: 40px; }
+      #nutritionCopyStatus { margin: 8px 0 0; }
+      #nutritionCopyStatus:empty { display: none; }
+      @media (max-width: 600px) {
+        .nutrition-copy-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .nutrition-copy-actions button { align-self: stretch; }
+      }
       .nutrition-summary { margin: 12px 0; }
       .nutrition-history { margin-top: 14px; }
       .nutrition-history td { white-space: pre-line; }
@@ -1652,12 +1663,13 @@
             <label class="nutrition-wide">Plan Name <input id="nutritionPlanName" maxlength="100" placeholder="e.g. My Meal Plan" /></label>
             <label>Plan Schedule <select id="nutritionPlanSchedule"><option value="scheduled">Days already decided</option><option value="choose">Choose a plan each day</option></select></label>
             <p class="note">With “Choose a plan each day”, select from your saved plans in Nutrition when you log a day. Existing plans keep their scheduled days unless you change this setting.</p>
-            <div class="controls nutrition-actions">
+            <div class="nutrition-copy-actions nutrition-actions">
               <label>Plan Day <select id="nutritionPlanDay"></select></label>
               <label>Copy To <select id="nutritionCopyTarget"></select></label>
               <button type="button" id="nutritionCopyToDay">Copy To Selected Day</button>
               <button type="button" id="nutritionCopyDay">Copy This Day To All Days</button>
             </div>
+            <p class="note" id="nutritionCopyStatus" role="status" aria-live="polite"></p>
             <div id="nutritionPlanMeals" class="nutrition-meal-list"></div>
             <button type="button" id="nutritionAddMeal">Add Meal</button>
             <div class="nutrition-fields" id="nutritionPlanTargets"></div>
@@ -1813,6 +1825,7 @@
     * {
       box-sizing: border-box;
     }
+    html, body { overscroll-behavior-y: none; }
 
     body {
       margin: 0;
@@ -2480,6 +2493,7 @@
         --accent: #dc143c;
       }
       * { box-sizing: border-box; }
+      html, body { overscroll-behavior-y: none; }
       [hidden] { display: none !important; }
       body {
         margin: 0;
@@ -2778,6 +2792,19 @@
         meals: { plans: "nutritionPlansPanel", phases: "dietPhasesPanel", ingredients: "nutritionIngredientsPanel" },
       };
       let mobileTrackingTab = "strength";
+      const pageScrollPositions = new Map();
+      let activePageScrollKey = "tracker:overview";
+      function pageScrollKey(page) {
+        if (page === "tracker") return `tracker:${document.querySelector("[data-tab].active")?.dataset.tab || "overview"}`;
+        return page;
+      }
+      function rememberPageScroll() {
+        if (activePageScrollKey) pageScrollPositions.set(activePageScrollKey, window.scrollY);
+      }
+      function restorePageScroll(key) {
+        if (key !== activePageScrollKey) return;
+        window.scrollTo(0, pageScrollPositions.get(key) || 0);
+      }
       function setEditorView(editor, view) {
         const panels = editorPanels[editor];
         if (!panels || !panels[view]) return;
@@ -2855,6 +2882,8 @@
           observer.observe(doc.body);
           observer.observe(doc.documentElement);
           resizeEmbeddedPage(frame);
+          const key = frame === routinePage ? "routine" : "meals";
+          if (key === activePageScrollKey && pageScrollPositions.has(key)) requestAnimationFrame(() => restorePageScroll(key));
         });
       }
       watchEmbeddedPage(routinePage);
@@ -2978,6 +3007,8 @@
       }
 
       function switchPage(page) {
+        rememberPageScroll();
+        activePageScrollKey = pageScrollKey(page);
         if (trackerPage.dataset.page === "settings" && page !== "settings" && typeof applyScale === "function" && typeof data !== "undefined")
           applyScale(data.settings.scale);
         if (page === "routine" && !routinePage.hasAttribute("srcdoc")) {
@@ -3011,7 +3042,11 @@
         if (page === "routine" || page === "meals")
           requestAnimationFrame(() => resizeEmbeddedPage(page === "routine" ? routinePage : mealPlansPage));
         syncMobileNavigation();
-        window.scrollTo(0, 0);
+        restorePageScroll(activePageScrollKey);
+        if (page === "routine" || page === "meals") {
+          const key = activePageScrollKey;
+          requestAnimationFrame(() => restorePageScroll(key));
+        }
       }
 
       showTracker.addEventListener("click", () => mobileLayout.matches ? mobileNavigate("home") : switchPage("tracker"));
@@ -6022,6 +6057,9 @@
         $("nutritionIngredientUnit").value = nutritionIngredientUnit(ingredient);
         nutritionMetricFields($("nutritionIngredientFields"), ingredient?.totals || {}, "ingredientMetric");
       }
+      function nutritionCatalogIngredients() {
+        return [...data.nutrition.ingredients].sort((a, b) => a.name.localeCompare(b.name));
+      }
       function nutritionCatalogList() {
         const list = $("nutritionIngredientList");
         list.replaceChildren();
@@ -6029,7 +6067,7 @@
           const empty = document.createElement("p"); empty.className = "note"; empty.textContent = "No ingredients saved yet.";
           list.append(empty); return;
         }
-        [...data.nutrition.ingredients].sort((a, b) => a.name.localeCompare(b.name)).forEach((ingredient) => {
+        nutritionCatalogIngredients().forEach((ingredient) => {
           const row = document.createElement("div"); row.className = "nutrition-catalog-item";
           const detail = document.createElement("div"), name = document.createElement("strong"), totals = document.createElement("p");
           name.textContent = ingredient.name;
@@ -6059,13 +6097,13 @@
       function nutritionCatalogOptions() {
         const list = $("nutritionIngredientOptions");
         list.replaceChildren();
-        data.nutrition.ingredients.forEach((ingredient) => {
+        nutritionCatalogIngredients().forEach((ingredient) => {
           const option = document.createElement("option"); option.value = ingredient.name; list.append(option);
         });
         document.querySelectorAll("[data-meal-ingredient-catalog]").forEach((select) => {
           const chosen = select.value;
           select.replaceChildren(); nutritionOption(select, "", "Choose saved ingredient");
-          data.nutrition.ingredients.forEach((ingredient) => nutritionOption(select, ingredient.id, ingredient.name));
+          nutritionCatalogIngredients().forEach((ingredient) => nutritionOption(select, ingredient.id, ingredient.name));
           if ([...select.options].some((option) => option.value === chosen)) select.value = chosen;
         });
       }
@@ -6158,7 +6196,7 @@
           nameInput.dataset.mealIngredientName = ""; nameInput.value = row.name || "";
           const picker = document.createElement("select"); picker.className = "ingredient-picker"; picker.dataset.mealIngredientCatalog = "";
           nutritionOption(picker, "", "Choose saved ingredient");
-          data.nutrition.ingredients.forEach((ingredient) => nutritionOption(picker, ingredient.id, ingredient.name));
+          nutritionCatalogIngredients().forEach((ingredient) => nutritionOption(picker, ingredient.id, ingredient.name));
           picker.value = line.dataset.ingredientId;
           picker.onchange = () => {
             const ingredient = data.nutrition.ingredients.find((entry) => entry.id === picker.value);
@@ -6333,6 +6371,7 @@
           $("nutritionPhase").value = nutritionEditorPhase;
           return;
         }
+        if (key !== nutritionEditorPhase) $("nutritionCopyStatus").textContent = "";
         nutritionEditorPhase = key;
         const phase = milestoneGroups.find((group) => group.type === "diet").items.find(([value]) => value === key);
         if (!phase) { nutritionEditor = null; nutritionPlanFields(); return; }
@@ -8240,6 +8279,7 @@
         const phase = milestoneGroups.find((group) => group.type === "diet").items.find(([key]) => key === $("nutritionPhase").value);
         nutritionEditor = nutritionEmptyPlan(phase[0], phase[1]);
         nutritionEditorDirty = true;
+        $("nutritionCopyStatus").textContent = "";
         nutritionPlanFields();
         $("nutritionPlanName").focus();
       };
@@ -8324,7 +8364,8 @@
           return;
         }
         nutritionEditorDirty = true;
-        $("nutritionPlanStatus").textContent = `Copied ${source} to ${target}. Save the plan to keep this change.`;
+        $("nutritionPlanStatus").textContent = "";
+        $("nutritionCopyStatus").textContent = `Copied ${source} to ${target}. Go to ${target} and click Save Plan to keep these changes.`;
       };
       $("nutritionCopyDay").onclick = () => {
         if (!nutritionEditor) return;
@@ -8333,7 +8374,8 @@
         const entry = structuredClone(nutritionPlanDay(nutritionEditor, $("nutritionPlanDay").value));
         nutritionDays.forEach((day) => { nutritionEditor.days[day] = structuredClone(entry); });
         nutritionEditorDirty = true;
-        $("nutritionPlanStatus").textContent = "Copied to all days. Save the plan to keep these changes.";
+        $("nutritionPlanStatus").textContent = "";
+        $("nutritionCopyStatus").textContent = "Copied to all days. Go to any day you want to review, then click Save Plan to keep these changes.";
       };
       $("nutritionPlanForm").addEventListener("submit", (event) => {
         event.preventDefault();
@@ -8368,6 +8410,7 @@
         }
         nutritionEditor = structuredClone(plan);
         nutritionEditorDirty = false;
+        $("nutritionCopyStatus").textContent = "";
         renderNutrition();
         refreshMealPlansPage();
         $("nutritionPlanStatus").textContent = "Meal plan saved for this phase.";
@@ -8655,6 +8698,9 @@
       document.querySelectorAll("[data-tab]").forEach(
         (b) =>
           (b.onclick = () => {
+            const key = `tracker:${b.dataset.tab}`;
+            const changed = (!trackerPage.dataset.page || trackerPage.dataset.page === "tracker") && key !== activePageScrollKey;
+            if (changed) { rememberPageScroll(); activePageScrollKey = key; }
             document
               .querySelectorAll("[data-tab]")
               .forEach((x) => {
@@ -8682,6 +8728,7 @@
             if (b.dataset.tab === "overview") renderOverview();
             if (workspaceViews[b.dataset.tab]) setWorkspaceView(b.dataset.tab, workspaceViews[b.dataset.tab]);
             syncMobileNavigation();
+            if (changed) restorePageScroll(key);
             setTimeout(() => {
               fitCharts();
             }, 0);
