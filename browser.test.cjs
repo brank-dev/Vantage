@@ -204,7 +204,7 @@ test("the page buttons stay at the top while scrolling the tracker and embedded 
   }
 });
 
-test("navigation restores scroll positions per page and tracking tab and mobile pages cannot bounce", async () => {
+test("navigation restores scroll positions per page and tracking tab", async () => {
   for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
     const context = await browser.newContext({ viewport });
     const page = await context.newPage();
@@ -212,14 +212,11 @@ test("navigation restores scroll positions per page and tracking tab and mobile 
       await seedRoutine(page);
       await page.goto(origin);
       if (viewport.width === 390) {
-        assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).overscrollBehaviorY), "none");
-        assert.equal(await page.evaluate(() => getComputedStyle(document.body).overscrollBehaviorY), "none");
         assert.equal(await page.locator("#mobileNav").evaluate((element) => getComputedStyle(element).position), "fixed");
         await page.locator('[data-mobile-page="routine"]').click();
       } else await page.locator("#showRoutine").click();
       const routine = page.frameLocator("#routinePage");
       await routine.locator("h1").waitFor();
-      assert.equal(await routine.locator("html").evaluate((element) => getComputedStyle(element).overscrollBehaviorY), "none");
       await page.evaluate(() => window.scrollTo(0, 700));
       await page.waitForFunction(() => window.scrollY >= 650);
       const routineScroll = await page.evaluate(() => window.scrollY);
@@ -246,6 +243,44 @@ test("navigation restores scroll positions per page and tracking tab and mobile 
       assert.equal(await page.locator("#strength").isVisible(), true);
     } finally { await context.close(); }
   }
+});
+
+test("mobile touch scrolling chains from Routine and Diets to the parent page", async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
+  try {
+    await seedRoutine(page);
+    await page.goto(origin);
+    const session = await context.newCDPSession(page);
+    for (const [button, frame] of [['[data-mobile-page="routine"]', "#routinePage"], ['[data-mobile-page="meals"]', "#mealPlansPage"]]) {
+      await page.locator(button).click();
+      const embedded = page.frameLocator(frame);
+      await embedded.locator("body").waitFor();
+      if (frame === "#mealPlansPage") {
+        await embedded.locator("#meal-empty").evaluate(() => {
+          const day = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][new Date().getDay()];
+          window.renderMealPlans({
+            phases: [{ key: "cut", name: "Cut" }], current: "cut", plans: { cut: { id: "plan", name: "Plan", days: {
+              [day]: { items: Array.from({ length: 20 }, (_, index) => ({ id: `meal-${index}`, name: `Meal ${index}`, totals: { calories: 400 } })) },
+            } } }, metrics: ["calories"], labels: { calories: "Calories" },
+          }, true);
+        });
+      }
+      await page.waitForFunction((id) => {
+        const frame = document.querySelector(id);
+        return frame.contentDocument?.body && frame.getBoundingClientRect().height > 1500;
+      }, frame);
+      assert.equal(await embedded.locator("html").evaluate((element) => getComputedStyle(element).overscrollBehaviorY), "auto");
+      assert.equal(await page.evaluate(() => window.scrollY), 0);
+      await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 190, y: 700 }] });
+      for (const y of [620, 540, 460, 380, 300, 220]) {
+        await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: 190, y }] });
+        await page.waitForTimeout(25);
+      }
+      await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      await page.waitForFunction(() => window.scrollY > 150);
+    }
+  } finally { await context.close(); }
 });
 
 test("the navigation icon stays left of the buttons and indirect volume is light grey", async () => {

@@ -121,7 +121,7 @@ Use `npm` instead of `npm.cmd` in Command Prompt.
 ## Publishing a release
 
 1. Build the Windows and Android files with `npm.cmd run desktop` and `npm.cmd run android:apk`.
-2. On GitHub, open **Releases > Draft a new release** and create a tag matching the version, such as `v1.1.14`.
+2. On GitHub, open **Releases > Draft a new release** and create a tag matching the version, such as `v1.1.15`.
 3. Upload `Vantage Setup <version>.exe`, `Vantage <version>.exe` and `Vantage Android.apk` from `release/`. The `.exe.blockmap` is optional; it is used by the desktop packaging tooling.
 4. Publish the release. GitHub Releases provides direct download links without requiring Git LFS.
 
