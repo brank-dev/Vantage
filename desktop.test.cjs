@@ -5,7 +5,7 @@ const { _electron } = require("playwright");
 
 test("the packaged desktop splash fades and reveals the app", async () => {
   const app = await _electron.launch({
-    executablePath: path.join(__dirname, "build", "win-unpacked", "Vantage.exe"),
+    executablePath: process.env.VANTAGE_DESKTOP_EXE || path.join(__dirname, "build", "win-unpacked", "Vantage.exe"),
     args: [], timeout: 15000,
   });
   try {

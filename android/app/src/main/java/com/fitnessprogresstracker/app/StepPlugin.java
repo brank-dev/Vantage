@@ -26,8 +26,12 @@ public class StepPlugin extends Plugin {
                 days.put(entry.getKey().substring(4), (Long) entry.getValue());
         }
         boolean permission = Build.VERSION.SDK_INT < 29 || getPermissionState("activity") == PermissionState.GRANTED;
+        boolean enabled = StepService.prefs(getContext()).getBoolean("enabled", false);
+        if (enabled && permission && StepService.supported(getContext()) && !StepService.running()) {
+            StepService.start(getContext());
+        }
         call.resolve(new JSObject().put("supported", StepService.supported(getContext()))
-            .put("enabled", StepService.prefs(getContext()).getBoolean("enabled", false))
+            .put("enabled", enabled)
             .put("permission", permission).put("notifications", Build.VERSION.SDK_INT < 33 || getPermissionState("notifications") == PermissionState.GRANTED)
             .put("days", days));
     }

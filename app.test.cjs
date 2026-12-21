@@ -86,7 +86,7 @@ test("the Android and Windows native projects use the same app ID and built asse
   assert.equal(pkg.name, "fitness-progress-tracker");
   assert.equal(JSON.parse(read("package-lock.json")).packages[""].version, pkg.version);
   assert.match(read("android/app/build.gradle"), new RegExp(`versionName "${pkg.version.replaceAll(".", "\\.")}"`));
-  assert.match(read("android/app/build.gradle"), /versionCode 17/);
+  assert.match(read("android/app/build.gradle"), /versionCode 18/);
   assert.match(read("android/app/src/main/res/values/strings.xml"), /<string name="app_name">Vantage<\/string>/);
   assert.match(read("android/app/src/main/res/values/strings.xml"), /<string name="title_activity_main">Vantage<\/string>/);
   assert.match(read("android/app/build.gradle"), new RegExp(config.appId.replaceAll(".", "\\.")));
@@ -108,6 +108,16 @@ test("Android uses a dedicated high-resolution splash icon instead of a launcher
   assert.equal(metadata.height, 1536);
   const launcher = await sharp(path.join(root, "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png")).metadata();
   assert.ok(metadata.width >= launcher.width * 8);
+});
+
+test("Windows setup can replace older installations without depending on cross-volume renames", () => {
+  const pkg = JSON.parse(read("package.json"));
+  assert.equal(pkg.build.nsis.include, "desktop/installer.nsh");
+  const installer = read(pkg.build.nsis.include);
+  assert.match(installer, /!macro customRemoveFiles[\s\S]*?RMDir \/r "\$INSTDIR"/);
+  assert.match(installer, /!macro customUnInstallCheck[\s\S]*?IfErrors[\s\S]*?ReadRegStr \$VantageOldInstallDir SHELL_CONTEXT/);
+  assert.match(installer, /FileExists\} "\$VantageOldInstallDir\\\$\{APP_EXECUTABLE_FILENAME\}"[\s\S]*?RMDir \/r "\$VantageOldInstallDir"/);
+  assert.doesNotMatch(installer, /Rename|--delete-app-data|APPDATA/);
 });
 
 test("Android registers a native backup save dialog without storage permissions", () => {

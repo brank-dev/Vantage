@@ -25,8 +25,11 @@ public class StepService extends Service implements SensorEventListener {
     private static final String GOAL_CHANNEL = "vantage-step-goal";
     private SensorManager manager;
     private Sensor sensor;
+    private boolean listening;
+    private static volatile boolean running;
 
     static SharedPreferences prefs(Context context) { return context.getSharedPreferences(PREFS, 0); }
+    static boolean running() { return running; }
     static String today() {
         if (Build.VERSION.SDK_INT >= 26) return LocalDate.now().toString();
         Calendar date = Calendar.getInstance();
@@ -73,6 +76,7 @@ public class StepService extends Service implements SensorEventListener {
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         if (!prefs(this).getBoolean("enabled", false) || sensor == null) { stopSelf(); return START_NOT_STICKY; }
+        if (listening) return START_STICKY;
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationManager notifications = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
             if (notifications.getNotificationChannel(CHANNEL) == null)
@@ -90,7 +94,8 @@ public class StepService extends Service implements SensorEventListener {
         }
         if (Build.VERSION.SDK_INT >= 34) startForeground(1, notification, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH);
         else startForeground(1, notification);
-        manager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_NORMAL);
+        listening = manager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_NORMAL);
+        running = listening;
         return START_STICKY;
     }
 
@@ -102,18 +107,24 @@ public class StepService extends Service implements SensorEventListener {
         String lastDate = prefs.getString("lastDate", null);
         long baseline = prefs.getLong("baseline", -1), last = prefs.getLong("lastRaw", -1);
         long stored = prefs.getLong("day-" + date, 0);
-        if (baseline < 0 || raw < last || !date.equals(lastDate)) {
-            baseline = raw;
+        long nextBaseline = StepCounter.baseline(date, lastDate, baseline, last, raw);
+        if (nextBaseline != baseline || !date.equals(lastDate)) {
+            baseline = nextBaseline;
             prefs.edit().putLong("base-" + date, stored).apply();
         }
         long base = prefs.getLong("base-" + date, 0);
-        long count = base + Math.max(0, raw - baseline);
+        long count = StepCounter.count(base, raw, baseline);
         prefs.edit().putLong("day-" + date, count).putLong("baseline", baseline)
             .putLong("lastRaw", raw).putString("lastDate", date).apply();
         notifyIfReached(this, date, count, false);
     }
 
     @Override public void onAccuracyChanged(Sensor sensor, int accuracy) {}
-    @Override public void onDestroy() { if (manager != null) manager.unregisterListener(this); super.onDestroy(); }
+    @Override public void onDestroy() {
+        if (manager != null) manager.unregisterListener(this);
+        listening = false;
+        running = false;
+        super.onDestroy();
+    }
     @Override public IBinder onBind(Intent intent) { return null; }
 }

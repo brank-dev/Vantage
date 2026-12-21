@@ -43,6 +43,8 @@ const context = vm.createContext({
     milestoneGroups: JSON.parse(fs.readFileSync(path.join(__dirname, "vantage-backup.json"), "utf8")).milestoneGroups,
     routine: JSON.parse(fs.readFileSync(path.join(__dirname, "vantage-backup.json"), "utf8")).routine },
   milestoneToday: () => new Date("2026-12-19T00:00:00Z"),
+  today: () => "2026-12-19",
+  save: () => {},
   bodyweightExercises: new Set(["Reverse Crunches"]),
   timeOnlyExercises: new Set(["Planks"]),
   weightedTimeExercises: new Set(["Farmer's Carries"]),
@@ -176,6 +178,56 @@ test("step stats support current phase and all time without inventing missing da
   }
 });
 
+test("automatic steps replace daily totals without accumulating syncs or overriding manual records", () => {
+  const previous = context.data.nutrition.daily;
+  context.data.nutrition.daily = [{ date: today, mode: "manual", steps: 47, stepsSource: "automatic" },
+    { date: date(18), mode: "manual", steps: 100, stepsSource: "manual" }];
+  try {
+    assert.equal(context.mergeAutomaticSteps({ [today]: 62, [date(18)]: 150 }), true);
+    assert.equal(context.data.nutrition.daily.find((row) => row.date === today).steps, 62);
+    assert.equal(context.data.nutrition.daily.find((row) => row.date === date(18)).steps, 100);
+    assert.equal(context.mergeAutomaticSteps({ [today]: 62 }), false);
+  } finally { context.data.nutrition.daily = previous; }
+});
+
+test("automatic sync refreshes a focused unchanged steps field without overwriting an unsaved edit", async () => {
+  const previous = context.data.nutrition.daily;
+  const field = element("nutritionDaySteps");
+  const oldValue = field.value;
+  const oldFocus = context.document.activeElement;
+  const oldDate = element("stepsDayDate").value;
+  const oldCapacitor = context.window.Capacitor;
+  const oldRenderers = [context.nutritionHistory, context.renderSteps, context.renderStepsHistory, context.renderOverview, context.checkCurrentStepGoal];
+  context.nutritionHistory = context.renderSteps = context.renderStepsHistory = context.renderOverview = () => {};
+  context.checkCurrentStepGoal = async () => {};
+  context.window.Capacitor = { isNativePlatform: () => true, Plugins: { VantageSteps: { status: async () => ({
+    enabled: true, supported: true, permission: true, days: { [today]: 62 },
+  }) } } };
+  context.document.activeElement = field;
+  element("stepsDayDate").value = today;
+  field.value = "47";
+  context.data.nutrition.daily = [{ date: today, mode: "manual", steps: 47, stepsSource: "automatic" }];
+  try {
+    await context.syncAutomaticSteps();
+    assert.equal(String(field.value), "62");
+    context.data.nutrition.daily = [{ date: today, mode: "manual", steps: 62, stepsSource: "automatic" }];
+    field.value = "80";
+    context.window.Capacitor.Plugins.VantageSteps.status = async () => ({
+      enabled: true, supported: true, permission: true, days: { [today]: 75 },
+    });
+    await context.syncAutomaticSteps();
+    assert.equal(field.value, "80");
+    assert.equal(context.data.nutrition.daily[0].steps, 75);
+  } finally {
+    context.data.nutrition.daily = previous;
+    field.value = oldValue;
+    context.document.activeElement = oldFocus;
+    element("stepsDayDate").value = oldDate;
+    context.window.Capacitor = oldCapacitor;
+    [context.nutritionHistory, context.renderSteps, context.renderStepsHistory, context.renderOverview, context.checkCurrentStepGoal] = oldRenderers;
+  }
+});
+
 test("diet phase weight goals calculate total progress and signed weekly pace", () => {
   const phase = { key: "cut", start: "2026-12-01" };
   const rows = [{ date: "2026-12-01", weight: 180 }, { date: "2026-12-08", weight: 179 }, { date: "2026-12-15", weight: 178 }];
@@ -228,6 +280,50 @@ test("meal ingredient rows preserve legacy portions and flexible plans default t
   assert.deepEqual(Array.from(rows, (row) => [row.name, row.amount, row.unit]),
     [["Oats", 60, "g"], ["Milk", 400, "ml"], ["Cinnamon", 0.5, "tsp"], ["Custom ingredient", null, "g"]]);
   assert.equal(context.nutritionIngredientText(rows), "Oats – 60g\nMilk – 400ml\nCinnamon – ½ tsp\nCustom ingredient");
+});
+
+test("ingredient catalog scales grams from 100 g or custom reference weights and leaves unknown macros blank", () => {
+  const catalog = [
+    { id: "oats", name: "Oats", amount: 100, totals: { calories: 380, protein: 13, carbs: 68, sodium: 5 } },
+    { id: "milk", name: "Milk", amount: 250, totals: { calories: 120, protein: 8, carbs: 12 } },
+  ];
+  const rows = [{ name: "Oats", amount: 50, unit: "g" }, { name: "Milk", ingredientId: "milk", amount: 125, unit: "g" }];
+  const totals = context.nutritionIngredientTotals(rows, catalog, ["calories", "protein", "carbs", "sodium"]);
+  assert.equal(totals.calories, 250);
+  assert.equal(totals.protein, 10.5);
+  assert.equal(totals.carbs, 40);
+  assert.equal(totals.sodium, undefined);
+  assert.equal(context.nutritionIngredientTotals([{ name: "Oats", amount: 100, unit: "ml" }], catalog).protein, undefined);
+  assert.equal(context.nutritionIngredientTotals([{ name: "Unknown", amount: 100, unit: "g" }], catalog).protein, undefined);
+  assert.equal(context.nutritionIngredientTotals([{ ingredientId: "missing", name: "Oats", amount: 100, unit: "g" }], catalog).protein, undefined);
+  const meal = { id: "meal", name: "Breakfast", ingredientRows: rows, totals: { fat: 3 } };
+  const resolved = context.nutritionResolveEntry({ items: [meal] }, catalog);
+  assert.equal(resolved.items[0].totals.protein, 10.5);
+  assert.equal(resolved.items[0].totals.fat, 3);
+  assert.equal(resolved.totals.protein, 10.5);
+  assert.equal(meal.totals.protein, undefined);
+});
+
+test("nutrition macros and catalog are validated and backed up without losing optional values", () => {
+  const nutrition = context.nutritionMigrate({ plans: [], phasePlans: {}, daily: [] });
+  assert.deepEqual(Array.from(nutrition.macros), ["protein", "carbs", "fat", "fibre"]);
+  nutrition.customMacros = [{ key: "custom-added-sugar", label: "Added Sugar", unit: "g" }];
+  nutrition.macros.push("sodium", "custom-added-sugar");
+  nutrition.ingredients = [{ id: "salted", name: "Salted food", amount: 25, totals: { sodium: 200, "custom-added-sugar": 2 } }];
+  assert.equal(context.nutritionDataValid(nutrition), true);
+  assert.equal(context.nutritionDataValid({ ...nutrition, ingredients: [nutrition.ingredients[0], { ...nutrition.ingredients[0], id: "duplicate" }] }), false);
+  assert.equal(context.nutritionDataValid({ ...nutrition, macros: ["unknown"] }), false);
+  assert.equal(context.nutritionDataValid({ ...nutrition, customMacros: [{ key: "invalid", label: "Bad", unit: "g" }] }), false);
+  const previous = context.data.nutrition;
+  try {
+    context.data.nutrition = nutrition;
+    assert.deepEqual(Array.from(context.nutritionConfigure(nutrition)), ["calories", "protein", "carbs", "fat", "fibre", "sodium", "custom-added-sugar"]);
+    assert.equal(context.nutritionFormat(200, "sodium"), "200 mg");
+    assert.equal(context.nutritionIngredientTotals([{ name: "Salted food", amount: 50, unit: "g" }], nutrition.ingredients)["custom-added-sugar"], 4);
+  } finally {
+    context.data.nutrition = previous;
+    context.nutritionConfigure(previous);
+  }
   assert.equal(context.nutritionIngredientText([{ name: "Rice", amount: 100, unit: "g" }]), "Rice – 100g");
   assert.equal(context.nutritionPlanValid({ id: "flexible", name: "Flexible", scheduleMode: "choose", days: {} }), true);
   assert.equal(context.nutritionPlanValid({ id: "old", name: "Old", days: {} }), true);
@@ -948,7 +1044,7 @@ test("navigation rows opt into responsive menus and retain accessible toggle con
   assert.match(html, /data-menu-collapsed="true"\]:not\(\[data-menu-open="true"\]\)/);
   assert.match(html, /\.responsive-menu\[data-responsive-menu\] \{ display: flex; align-items: center; position: relative; \}/);
   assert.doesNotMatch(html, /\.responsive-menu:not\(\.tracker-tabs\):not\(\.page-switcher\)/);
-  assert.match(html, /\.page-switcher\[data-responsive-menu\] \{ position: sticky; top: 0; z-index: 100; \}/);
+  assert.match(html, /\.page-switcher\[data-responsive-menu\] \{ display: grid; grid-template-columns: minmax\(0, 1fr\) auto minmax\(0, 1fr\); position: sticky; top: 0; z-index: 100; \}/);
   assert.match(html, /function resizeEmbeddedPage\(frame\)/);
   assert.match(html, /height: auto;\s*min-height: calc\(100vh - 65px\)/);
 });

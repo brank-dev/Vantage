@@ -13,7 +13,11 @@
     <script src="./vendor/chart.umd.js"></script>
     <script src="./app.js" defer></script>
     <script>
-      if (location.hash === "#desktop-splash") {
+      const nativeApp = Boolean(window.vantageDesktop || window.Capacitor?.isNativePlatform?.()) ||
+        location.protocol === "file:" || (location.protocol === "https:" && location.hostname === "localhost");
+      const mobileApp = matchMedia("(max-width: 760px)").matches &&
+        (matchMedia("(display-mode: standalone)").matches || navigator.standalone);
+      if (location.hash === "#desktop-splash" || nativeApp || mobileApp) {
         document.documentElement.classList.add("desktop-splash");
         const splashStarted = performance.now();
         const startSplash = () => {
@@ -22,8 +26,10 @@
             if (splash.hidden) return;
             splash.hidden = true;
             document.documentElement.classList.remove("desktop-splash");
-            try { history.replaceState(null, "", location.href.split("#")[0]); }
-            catch (error) { console.warn("Could not clear the desktop splash URL.", error); }
+            if (location.hash === "#desktop-splash") {
+              try { history.replaceState(null, "", location.href.split("#")[0]); }
+              catch (error) { console.warn("Could not clear the desktop splash URL.", error); }
+            }
           };
           setTimeout(() => {
             if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -341,6 +347,11 @@
       }
       .nav-brand { order: -1; width: 32px; height: 32px; flex: 0 0 32px; object-fit: contain; }
       .page-switcher { padding-top: max(12px, env(safe-area-inset-top)); }
+      .page-switcher > .nav-refresh { grid-column: 1; grid-row: 1; justify-self: start; width: 36px; height: 36px; padding: 6px; }
+      .nav-refresh svg, .mobile-refresh svg { display: block; width: 24px; height: 24px; }
+      .page-switcher > .responsive-menu-items { grid-column: 2; grid-row: 1; justify-content: center; }
+      .page-switcher > .responsive-menu-toggle { grid-column: 2; grid-row: 1; justify-self: center; }
+      .page-switcher > .nav-end { grid-column: 3; grid-row: 1; justify-self: end; display: flex; align-items: center; gap: 9px; }
       .mobile-header, .mobile-nav, .mobile-tracking-tabs { display: none; }
       #trackerPage[data-page="settings"] .tracker-header,
       #trackerPage[data-page="settings"] .tracker-tabs,
@@ -827,7 +838,15 @@
       .ingredient-row label { margin: 0; }
       .ingredient-row input, .ingredient-row select { width: 100%; min-width: 0; }
       .ingredient-row button { padding: 8px; }
-      @media (max-width: 500px) { .ingredient-row { grid-template-columns: minmax(100px, 1fr) 75px 85px auto; gap: 5px; } }
+      .ingredient-row .ingredient-picker { margin-top: 4px; }
+      .nutrition-catalog-list { display: grid; gap: 8px; margin-top: 14px; }
+      .nutrition-catalog-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; }
+      .nutrition-catalog-item div { min-width: 0; overflow-wrap: anywhere; }
+      .nutrition-catalog-item p { margin: 3px 0 0; }
+      .nutrition-macros { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 10px 0; }
+      .nutrition-macros label { display: flex; align-items: center; gap: 8px; }
+      .nutrition-macros input { margin: 0; }
+      @media (max-width: 500px) { .ingredient-row { grid-template-columns: minmax(0, 1fr) 75px; gap: 5px; } }
       .nutrition-exclusions { display: grid; gap: 7px; margin: 12px 0; }
       .nutrition-exclusions label { display: flex; align-items: center; gap: 8px; }
       .nutrition-exclusions input { margin: 0; }
@@ -931,10 +950,12 @@
         }
         .mobile-brand { grid-column: 2; display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 700; }
         .mobile-brand img { width: 30px; height: 30px; }
-        .mobile-settings { grid-column: 3; justify-self: end; width: 42px; height: 42px; padding: 9px; }
+        .mobile-settings, .mobile-refresh { width: 42px; height: 42px; padding: 9px; }
+        .mobile-settings { grid-column: 3; justify-self: end; }
+        .mobile-refresh { grid-column: 1; justify-self: start; }
         .mobile-settings svg { width: 24px; height: 24px; }
         .mobile-settings[aria-pressed="true"] { background: var(--red-dark); border-color: var(--accent); }
-        #mobileInstallApp { grid-column: 1; justify-self: start; padding: 6px; font-size: 11px; }
+        #mobileInstallApp { grid-column: 1; justify-self: start; margin-left: 48px; padding: 6px; font-size: 11px; }
         #mobileInstallApp[hidden] { display: none; }
         .mobile-nav {
           display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); position: fixed; bottom: 0; left: 0; right: 0;
@@ -981,7 +1002,8 @@
     </style>
     <style id="responsiveMenuStyles">
       .responsive-menu[data-responsive-menu] { display: flex; align-items: center; position: relative; }
-      .page-switcher[data-responsive-menu] { position: sticky; top: 0; z-index: 100; }
+      .page-switcher[data-responsive-menu] { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); position: sticky; top: 0; z-index: 100; }
+      .page-switcher[data-menu-collapsed="true"][data-menu-open="true"] > .responsive-menu-items { transform: translateX(-50%); }
       .responsive-menu-items { display: flex; align-items: center; gap: inherit; flex-wrap: nowrap; }
       .responsive-menu-toggle { display: none; align-items: center; gap: 8px; max-width: 100%; min-width: 0; white-space: normal; text-align: left; }
       .responsive-menu-toggle .menu-icon { display: grid; flex: 0 0 auto; gap: 3px; }
@@ -1014,14 +1036,18 @@
       <img src="./icons/icon.svg" alt="" />
     </div>
     <nav class="page-switcher" aria-label="Fitness pages" data-responsive-menu data-menu-title="Fitness Pages" data-menu-label="Pages">
-      <img class="nav-brand" src="./icons/icon.svg" alt="" aria-hidden="true" />
+      <button type="button" class="nav-refresh" id="refreshApp" aria-label="Refresh app" title="Refresh app" data-menu-fixed><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
+      <img class="nav-brand" src="./icons/icon.svg" alt="" aria-hidden="true" data-menu-item />
       <button type="button" id="showTracker" aria-pressed="true">Vantage</button>
       <button type="button" id="showRoutine" aria-pressed="false">Routine</button>
       <button type="button" id="showMealPlans" aria-pressed="false">Diets</button>
-      <button type="button" id="showSettings" aria-pressed="false">Settings</button>
-      <button type="button" id="installApp" hidden>Install App</button>
+      <div class="nav-end" data-menu-fixed>
+        <button type="button" id="showSettings" aria-pressed="false">Settings</button>
+        <button type="button" id="installApp" hidden>Install App</button>
+      </div>
     </nav>
     <header class="mobile-header" aria-label="Vantage">
+      <button type="button" class="mobile-refresh" id="mobileRefresh" aria-label="Refresh app" title="Refresh app"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
       <button type="button" id="mobileInstallApp" hidden>Install App</button>
       <div class="mobile-brand"><img src="./icons/icon.svg" alt="" /><span>Vantage</span></div>
       <button type="button" class="mobile-settings" id="mobileSettings" aria-label="Settings" aria-pressed="false" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 0 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 0 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 0 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 0 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1h.1a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></button>
@@ -1493,13 +1519,7 @@
             </div>
             <p class="note" id="nutritionDayPlanStatus"></p>
             <div id="nutritionDayExclusions" class="nutrition-exclusions" aria-label="Exclude swapped meals"></div>
-            <div class="nutrition-fields" id="nutritionDayFields">
-              <label>Calories (kcal)<input data-nutrition-day="calories" type="number" min="0" step="0.01" /></label>
-              <label>Protein (g)<input data-nutrition-day="protein" type="number" min="0" step="0.01" /></label>
-              <label>Carbs (g)<input data-nutrition-day="carbs" type="number" min="0" step="0.01" /></label>
-              <label>Fat (g)<input data-nutrition-day="fat" type="number" min="0" step="0.01" /></label>
-              <label>Fibre (g)<input data-nutrition-day="fibre" type="number" min="0" step="0.01" /></label>
-            </div>
+            <div class="nutrition-fields" id="nutritionDayFields"></div>
             <label>Note / Special Occasion <textarea id="nutritionDayNote" class="nutrition-notes" rows="2" maxlength="500"></textarea></label>
             <div class="controls nutrition-actions">
               <button type="submit" class="primary">Save Day</button>
@@ -1513,7 +1533,7 @@
           <h2>Nutrition History</h2>
           <div class="scroll history-scroll nutrition-history" tabindex="0" role="region" aria-label="Daily nutrition history">
             <table>
-              <thead><tr><th>Date</th><th>Calories</th><th>Protein</th><th>Carbs</th><th>Fat</th><th>Fibre</th><th>Source / Note</th></tr></thead>
+              <thead><tr id="nutritionHistoryHead"><th>Date</th><th>Calories</th><th>Protein</th><th>Carbs</th><th>Fat</th><th>Fibre</th><th>Source / Note</th></tr></thead>
               <tbody id="nutritionHistory"></tbody>
             </table>
           </div>
@@ -1542,7 +1562,7 @@
         </nav>
         <div class="panel" data-workspace-group="steps" data-group="loggers">
           <h2>Daily Steps</h2>
-          <p class="note">Enter steps for a date or enable automatic tracking in Android Settings. Manual entries take priority over automatic counts.</p>
+          <p class="note">Enter steps for a date or enable automatic tracking in Android Settings. If you manually enter and save steps for a date, Vantage will not update that date automatically; manual entries take priority.</p>
           <form id="stepsDayForm" class="form">
             <label>Date <input id="stepsDayDate" type="date" required /></label>
             <label>Steps <input id="nutritionDaySteps" type="number" min="0" step="1" /></label>
@@ -1601,8 +1621,10 @@
           <nav class="tabs editor-tabs" role="tablist" aria-label="Diets editor">
             <button type="button" role="tab" id="showMealPlansEditor" data-editor="meals" data-editor-view="plans" aria-controls="nutritionPlansPanel" aria-selected="true" tabindex="0" class="active">Edit Meal Plans</button>
             <button type="button" role="tab" id="manageDietPhases" data-editor="meals" data-editor-view="phases" aria-controls="dietPhasesPanel" aria-selected="false" tabindex="-1">Edit Diet Phases</button>
+            <button type="button" role="tab" id="showNutritionIngredients" data-editor="meals" data-editor-view="ingredients" aria-controls="nutritionIngredientsPanel" aria-selected="false" tabindex="-1">Ingredients</button>
           </nav>
         </div>
+        <datalist id="nutritionIngredientOptions"></datalist>
         <div class="panel" id="nutritionPlansPanel" data-editor-panel="meals" role="tabpanel" aria-labelledby="showMealPlansEditor">
           <h2>Meal Plans By Diet Phase</h2>
           <p class="note">Each previous, current, or upcoming diet phase has its own plan. Select a phase to add or overwrite its plan. Saved daily logs keep their original totals.</p>
@@ -1617,6 +1639,7 @@
           <form id="nutritionPlanForm" class="nutrition-editor">
             <div class="controls">
               <button type="button" id="nutritionNewPlan">Start Blank Plan</button>
+              <button type="button" id="nutritionManageIngredients">Manage Ingredients</button>
             </div>
             <label class="nutrition-wide">Plan Name <input id="nutritionPlanName" maxlength="100" placeholder="e.g. My Meal Plan" /></label>
             <label>Plan Schedule <select id="nutritionPlanSchedule"><option value="scheduled">Days already decided</option><option value="choose">Choose a plan each day</option></select></label>
@@ -1631,7 +1654,7 @@
             <button type="button" id="nutritionAddMeal">Add Meal</button>
             <div class="nutrition-fields"><label>Step Goal (Optional)<input id="nutritionPlanSteps" type="number" min="0" step="1" /></label></div>
             <div class="nutrition-fields" id="nutritionPlanTargets"></div>
-            <p class="note" id="nutritionPlanHelp">Enter each meal’s ingredients and nutrition. Daily totals are calculated from the meals; blank values remain unknown.</p>
+            <p class="note" id="nutritionPlanHelp">Choose saved ingredients and enter their grams to calculate meal nutrition. You can also enter custom ingredients and manual totals. Unknown values remain blank.</p>
             <p id="nutritionPlanTotals" aria-live="polite"></p>
             <div class="controls nutrition-actions">
               <button type="submit" id="nutritionPlanSave" class="primary">Save Plan</button>
@@ -1658,6 +1681,19 @@
           </form>
           <div id="dietPhaseList"></div>
         </div>
+        <div class="panel" id="nutritionIngredientsPanel" data-editor-panel="meals" role="tabpanel" aria-labelledby="showNutritionIngredients" hidden>
+          <h2>Ingredient Catalog</h2>
+          <p class="note">Save nutrition per 100 g, or enter a different reference weight. Vantage scales those values to the grams used in each meal. Choose which macros to track in Settings.</p>
+          <div class="controls"><button type="button" id="nutritionMacroSettingsLink">Choose Nutrition Macros</button></div>
+          <form id="nutritionIngredientForm" class="nutrition-editor">
+            <label>Ingredient Name <input id="nutritionIngredientName" maxlength="100" required /></label>
+            <label>Nutrition is for (grams) <input id="nutritionIngredientAmount" type="number" min="0.01" step="0.01" value="100" required /></label>
+            <div id="nutritionIngredientFields" class="nutrition-fields"></div>
+            <div class="controls nutrition-actions"><button type="submit" class="primary">Save Ingredient</button><button type="button" id="nutritionIngredientCancel">Clear / Cancel Edit</button></div>
+            <p class="note" id="nutritionIngredientStatus" role="status"></p>
+          </form>
+          <div id="nutritionIngredientList" class="nutrition-catalog-list"></div>
+        </div>
       </section>
       <section id="settings" class="hidden">
         <div class="panel">
@@ -1674,6 +1710,14 @@
           <p class="note" id="autoStepsStatus" role="status">Automatic steps are available in the Android app. Windows and web browsers do not provide a standard step sensor; enter steps manually.</p>
           <div class="controls"><button type="button" id="stepGoalNotifications" hidden>Enable Step Goal Notifications</button></div>
           <p class="note" id="stepGoalNotificationStatus" role="status"></p>
+          <h2>Nutrition Macros</h2>
+          <p class="note">Protein, fat, carbs and fibre are tracked by default. Calories are always available for energy and maintenance tracking. Turning off a macro hides it without deleting saved values.</p>
+          <form id="nutritionMacrosForm">
+            <div id="nutritionMacroOptions" class="nutrition-macros"></div>
+            <div class="controls"><label>Custom Macro <input id="nutritionCustomMacroName" maxlength="40" placeholder="e.g. Added sugar" /></label><label>Unit <select id="nutritionCustomMacroUnit"><option value="g">g</option><option value="mg">mg</option></select></label><button type="button" id="nutritionCustomMacroAdd">Add Custom Macro</button></div>
+            <div class="controls nutrition-actions"><button type="submit" class="primary">Save Nutrition Macros</button></div>
+            <p class="note" id="nutritionMacroStatus" role="status"></p>
+          </form>
           <p class="note">Appearance settings are saved on this device and included in your Vantage backup.</p>
           <form id="settingsForm" class="customization-form">
             <label class="scale-setting">Display Scale <input id="settingsScale" type="range" min="70" max="100" step="5" value="100" /><output id="settingsScaleValue" for="settingsScale">100%</output></label>
@@ -2497,6 +2541,7 @@
         display: flex;
         flex-wrap: wrap;
         gap: 6px 14px;
+        margin-top: 14px;
         color: var(--muted);
         font-size: 14px;
       }
@@ -2562,6 +2607,7 @@
           <h2>Create a diet phase</h2>
           <p id="meal-empty" class="meal-empty">Create a diet phase before making a meal plan so you can assign the plan to it.</p>
           <button type="button" id="create-diet-phase">Create Diet Phase</button>
+          <button type="button" id="manage-ingredients">Manage Ingredients</button>
         </section>
         <div id="flexible-plan" hidden><p class="phase-note">Choose from your saved meal plans when you log a day.</p><button type="button" id="choose-daily-plan">Choose Today’s Plan</button></div>
         <div id="phase-meals" class="meals" hidden></div>
@@ -2600,7 +2646,7 @@
         const number = Number(value.toFixed(2)).toLocaleString("en-GB", {
           minimumFractionDigits: metric === "steps" ? 0 : 2, maximumFractionDigits: 2,
         });
-        return metric === "steps" ? number : `${number}${metric === "calories" ? " kcal" : "g"}`;
+        return metric === "steps" ? number : `${number} ${mealState?.units?.[metric] || (metric === "calories" ? "kcal" : "g")}`;
       }
       function renderPhasePlan() {
         const phases = document.getElementById("phase-buttons");
@@ -2706,6 +2752,7 @@
       };
       document.getElementById("edit-meal-plans").onclick = () => window.parent.openNutritionPhase?.(selectedPhase);
       document.getElementById("create-diet-phase").onclick = () => window.parent.openDietPhases?.();
+      document.getElementById("manage-ingredients").onclick = () => window.parent.openNutritionIngredients?.();
       document.getElementById("choose-daily-plan").onclick = () => window.parent.jumpToWorkspace?.("nutrition", "loggers");
       selectDay(selectedWeekday);
       window.parent.setupResponsiveMenus?.(document);
@@ -2722,7 +2769,7 @@
       const mobileLayout = matchMedia("(max-width: 760px)");
       const editorPanels = {
         routine: { edit: "routineSettingsPanel", week: "routineWeekPanel" },
-        meals: { plans: "nutritionPlansPanel", phases: "dietPhasesPanel" },
+        meals: { plans: "nutritionPlansPanel", phases: "dietPhasesPanel", ingredients: "nutritionIngredientsPanel" },
       };
       let mobileTrackingTab = "strength";
       function setEditorView(editor, view) {
@@ -2735,6 +2782,9 @@
           button.setAttribute("aria-selected", String(selected));
           button.tabIndex = selected ? 0 : -1;
         });
+        if (editor === "meals" && view === "ingredients" && typeof nutritionCatalogFields === "function") {
+          nutritionCatalogFields(); nutritionCatalogList(); nutritionCatalogOptions();
+        }
       }
       document.querySelectorAll("[data-editor]").forEach((button) => {
         button.addEventListener("click", () => setEditorView(button.dataset.editor, button.dataset.editorView));
@@ -2834,7 +2884,7 @@
           const items = root.createElement("div");
           items.className = "responsive-menu-items";
           items.id = `responsive-menu-${++responsiveMenuSequence}`;
-          [...element.children].filter((child) => child.matches("button")).forEach((button) => items.append(button));
+          [...element.children].filter((child) => child.matches("button:not([data-menu-fixed]), [data-menu-item]")).forEach((button) => items.append(button));
           const toggle = root.createElement("button");
           toggle.type = "button";
           toggle.className = "responsive-menu-toggle";
@@ -2852,7 +2902,7 @@
           element.prepend(toggle);
           element.append(items);
           const updateLabel = () => {
-            const selected = [...items.querySelectorAll("button")].find((button) =>
+            const selected = [...element.querySelectorAll("button")].find((button) =>
               button.getAttribute("aria-pressed") === "true" || button.getAttribute("aria-selected") === "true" ||
               button.classList.contains("active"));
             toggle.setAttribute("aria-label", `${element.dataset.menuTitle || "Navigation"} Menu${selected ? `, Current: ${selected.textContent.trim()}` : ""}`);
@@ -2877,15 +2927,17 @@
               return Math.max(button.getBoundingClientRect().width, button.scrollWidth +
                 parseFloat(style.borderLeftWidth || 0) + parseFloat(style.borderRightWidth || 0));
             });
-            const needed = element.dataset.menuLayout === "equal"
+            const decorationWidth = [...items.children].filter((child) => child.matches("[data-menu-item]"))
+              .reduce((total, child) => total + child.getBoundingClientRect().width + gap, 0);
+            const needed = (element.dataset.menuLayout === "equal"
               ? (Math.max(0, ...widths) * widths.length) + gap * Math.max(0, widths.length - 1)
-              : widths.reduce((sum, width) => sum + width, 0) + gap * Math.max(0, widths.length - 1);
+              : widths.reduce((sum, width) => sum + width, 0) + gap * Math.max(0, widths.length - 1)) + decorationWidth;
             items.style.cssText = previous;
             buttons.forEach((button, index) => { button.style.flex = flex[index]; button.style.whiteSpace = whiteSpace[index]; });
             const style = view.getComputedStyle(element);
-            const brand = element.querySelector(".nav-brand");
-            const brandWidth = brand ? brand.getBoundingClientRect().width + gap : 0;
-            const available = element.clientWidth - parseFloat(style.paddingLeft || 0) - parseFloat(style.paddingRight || 0) - brandWidth;
+            const fixedWidth = [...element.children].filter((child) => child.matches(".nav-brand, [data-menu-fixed]"))
+              .reduce((total, child) => total + child.getBoundingClientRect().width + gap, 0);
+            const available = element.clientWidth - parseFloat(style.paddingLeft || 0) - parseFloat(style.paddingRight || 0) - fixedWidth;
             const collapsed = element.hasAttribute("data-menu-always") ||
               (element.hasAttribute("data-menu-mobile") && view.matchMedia("(max-width: 760px)").matches) || needed > available + 1;
             if (element.dataset.menuCollapsed !== String(collapsed)) close();
@@ -2896,7 +2948,7 @@
             const open = element.dataset.menuOpen !== "true";
             element.dataset.menuOpen = String(open);
             toggle.setAttribute("aria-expanded", String(open));
-            if (open && element.classList.contains("page-switcher")) items.style.left = `${toggle.offsetLeft}px`;
+            if (open && element.classList.contains("page-switcher")) items.style.left = "50%";
           });
           element.addEventListener("click", (event) => {
             if (event.target.closest("button") && event.target.closest("button") !== toggle &&
@@ -2960,6 +3012,7 @@
       showRoutine.addEventListener("click", () => switchPage("routine"));
       showMealPlans.addEventListener("click", () => switchPage("meals"));
       showSettings.addEventListener("click", () => switchPage("settings"));
+      document.querySelectorAll("#refreshApp, #mobileRefresh").forEach((button) => button.addEventListener("click", () => location.reload()));
       document.querySelectorAll("[data-mobile-page]").forEach((button) => button.addEventListener("click", () => mobileNavigate(button.dataset.mobilePage)));
       document.querySelectorAll("[data-mobile-track]").forEach((button) => button.addEventListener("click", () => {
         mobileTrackingTab = button.dataset.mobileTrack;
@@ -3478,6 +3531,7 @@
       function renderSettings() {
         renderAutomaticBackup();
         renderStepGoalNotifications();
+        nutritionMacroOptions();
         const list = $("settingsChartColors");
         list.replaceChildren();
         chartGroups.forEach(([title, keys]) => {
@@ -4025,8 +4079,20 @@
         setWorkspaceView(workspace, view);
       }
       const nutritionDays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-      const nutritionMetrics = ["calories", "protein", "carbs", "fat", "fibre"];
-      const nutritionMetricLabels = { calories: "Calories", protein: "Protein", carbs: "Carbs", fat: "Fat", fibre: "Fibre" };
+      const nutritionDefaultMacros = ["protein", "carbs", "fat", "fibre"];
+      const nutritionMacroDefinitions = [
+        { key: "protein", label: "Protein", unit: "g" }, { key: "carbs", label: "Carbs", unit: "g" },
+        { key: "fat", label: "Fat", unit: "g" }, { key: "fibre", label: "Fibre", unit: "g" },
+        { key: "sugar", label: "Sugar", unit: "g" }, { key: "saturatedFat", label: "Saturated Fat", unit: "g" },
+        { key: "transFat", label: "Trans Fat", unit: "g" }, { key: "monounsaturatedFat", label: "Monounsaturated Fat", unit: "g" },
+        { key: "polyunsaturatedFat", label: "Polyunsaturated Fat", unit: "g" }, { key: "starch", label: "Starch", unit: "g" },
+        { key: "sodium", label: "Sodium", unit: "mg" }, { key: "salt", label: "Salt", unit: "g" },
+        { key: "cholesterol", label: "Cholesterol", unit: "mg" }, { key: "potassium", label: "Potassium", unit: "mg" },
+        { key: "alcohol", label: "Alcohol", unit: "g" },
+      ];
+      let nutritionMetrics = ["calories", ...nutritionDefaultMacros];
+      let nutritionMetricLabels = Object.fromEntries([{ key: "calories", label: "Calories" }, ...nutritionMacroDefinitions].map(({ key, label }) => [key, label]));
+      let nutritionMetricUnits = Object.fromEntries([{ key: "calories", unit: "kcal" }, ...nutritionMacroDefinitions].map(({ key, unit }) => [key, unit]));
       const builtInNutritionId = "builtin";
       let nutritionEditor = null;
       let nutritionEditorDirty = false;
@@ -4035,40 +4101,75 @@
       let nutritionUseSavedMeals = false;
       let nutritionEditorPhase = "";
       let nutritionExcluded = [];
+      let nutritionIngredientEditing = null;
+      function nutritionMacroKey(label) {
+        return `custom-${label.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
+      }
+      function nutritionDefinitions(value = data.nutrition) {
+        return [{ key: "calories", label: "Calories", unit: "kcal" }, ...nutritionMacroDefinitions, ...(value?.customMacros || [])];
+      }
+      function nutritionConfigure(value = data.nutrition) {
+        const definitions = nutritionDefinitions(value);
+        const selected = Array.isArray(value?.macros) ? value.macros : nutritionDefaultMacros;
+        nutritionMetrics = ["calories", ...definitions.slice(1).filter(({ key }) => selected.includes(key)).map(({ key }) => key)];
+        nutritionMetricLabels = Object.fromEntries(definitions.map(({ key, label }) => [key, label]));
+        nutritionMetricUnits = Object.fromEntries(definitions.map(({ key, unit }) => [key, unit]));
+        return nutritionMetrics;
+      }
+      function nutritionCustomMacrosValid(value) {
+        return value == null || (Array.isArray(value) && value.every((item) => item && typeof item.key === "string" &&
+          /^custom-[a-z0-9-]+$/.test(item.key) && typeof item.label === "string" && !!item.label.trim() &&
+          item.label.length <= 40 && ["g", "mg"].includes(item.unit)) &&
+          new Set(value.map((item) => item.key)).size === value.length &&
+          new Set(value.map((item) => item.label.trim().toLowerCase())).size === value.length &&
+          value.every((item) => !nutritionMacroDefinitions.some((definition) => definition.label.toLowerCase() === item.label.trim().toLowerCase())));
+      }
       function nutritionNumber(value) {
         return value == null || value === "" ? null : Number(value);
       }
       function nutritionValue(value, integer = false) {
         return value == null || (Number.isFinite(value) && value >= 0 && (!integer || Number.isInteger(value)));
       }
-      function nutritionTotalsValid(totals) {
+      function nutritionTotalsValid(totals, custom = data.nutrition?.customMacros || []) {
         return totals && typeof totals === "object" && !Array.isArray(totals) &&
-          Object.entries(totals).every(([key, value]) => nutritionMetrics.includes(key) && nutritionValue(value));
+          Object.entries(totals).every(([key, value]) => (key === "calories" || nutritionMacroDefinitions.some((metric) => metric.key === key) ||
+            custom.some((metric) => metric.key === key)) && nutritionValue(value));
       }
-      function nutritionMealValid(meal) {
+      function nutritionIngredientsValid(value, custom = data.nutrition?.customMacros || []) {
+        return value == null || (Array.isArray(value) && value.every((item) => item && typeof item.id === "string" && !!item.id &&
+          typeof item.name === "string" && !!item.name.trim() && item.name.length <= 100 &&
+          Number.isFinite(item.amount) && item.amount > 0 && nutritionTotalsValid(item.totals ?? {}, custom)) &&
+          new Set(value.map((item) => item.id)).size === value.length &&
+          new Set(value.map((item) => item.name.trim().toLowerCase())).size === value.length);
+      }
+      function nutritionMealValid(meal, custom = data.nutrition?.customMacros || []) {
         return meal && typeof meal.id === "string" && meal.id && typeof meal.name === "string" &&
           (meal.ingredients == null || typeof meal.ingredients === "string") &&
           (meal.ingredientRows == null || (Array.isArray(meal.ingredientRows) && meal.ingredientRows.every((row) =>
             row && typeof row.name === "string" && (row.amount == null || (Number.isFinite(row.amount) && row.amount >= 0)) &&
-            (row.unit == null || typeof row.unit === "string") && (row.legacy == null || typeof row.legacy === "string")))) &&
+            (row.unit == null || typeof row.unit === "string") && (row.legacy == null || typeof row.legacy === "string") &&
+            (row.ingredientId == null || typeof row.ingredientId === "string")))) &&
           (meal.time == null || typeof meal.time === "string") &&
-          nutritionTotalsValid(meal.totals ?? {});
+          nutritionTotalsValid(meal.totals ?? {}, custom);
       }
-      function nutritionPlanValid(plan) {
+      function nutritionPlanValid(plan, custom = data.nutrition?.customMacros || []) {
         return plan && typeof plan.id === "string" && plan.id &&
           typeof plan.name === "string" && plan.name.trim() && plan.days &&
           (plan.scheduleMode == null || ["scheduled", "choose"].includes(plan.scheduleMode)) &&
           typeof plan.days === "object" && !Array.isArray(plan.days) &&
           Object.entries(plan.days).every(([day, entry]) => nutritionDays.includes(day) && entry &&
-            typeof entry === "object" && !Array.isArray(entry) && nutritionTotalsValid(entry.totals ?? {}) &&
-            nutritionTotalsValid(entry.targets ?? {}) &&
+            typeof entry === "object" && !Array.isArray(entry) && nutritionTotalsValid(entry.totals ?? {}, custom) &&
+            nutritionTotalsValid(entry.targets ?? {}, custom) &&
             nutritionValue(entry.steps, true) && (entry.meals == null || typeof entry.meals === "string") &&
-            (entry.items == null || (Array.isArray(entry.items) && entry.items.every(nutritionMealValid) &&
+            (entry.items == null || (Array.isArray(entry.items) && entry.items.every((meal) => nutritionMealValid(meal, custom)) &&
               new Set(entry.items.map((meal) => meal.id)).size === entry.items.length)));
       }
       function nutritionDataValid(value, groups = milestoneGroups) {
         if (!value || typeof value !== "object" || Array.isArray(value) ||
-            !Array.isArray(value.plans) || !value.plans.every(nutritionPlanValid) ||
+            !nutritionCustomMacrosValid(value.customMacros) || !nutritionIngredientsValid(value.ingredients, value.customMacros || []) ||
+            (value.macros != null && (!Array.isArray(value.macros) || value.macros.some((key) =>
+              !nutritionDefinitions(value).slice(1).some((metric) => metric.key === key)) || new Set(value.macros).size !== value.macros.length)) ||
+            !Array.isArray(value.plans) || !value.plans.every((plan) => nutritionPlanValid(plan, value.customMacros || [])) ||
             new Set(value.plans.map((plan) => plan.id)).size !== value.plans.length ||
             !value.phasePlans || typeof value.phasePlans !== "object" || Array.isArray(value.phasePlans) ||
             !Array.isArray(value.daily)) return false;
@@ -4077,13 +4178,13 @@
         return Object.entries(value.phasePlans).every(([key, id]) => phaseKeys.has(key) && planIds.has(id)) &&
           value.daily.every((row) => row && parseMilestoneDate(row.date || "") &&
             ["plan", "manual"].includes(row.mode) && nutritionValue(row.steps, true) &&
-            nutritionTotalsValid(row.totals ?? {}) && (row.note == null || typeof row.note === "string") &&
+            nutritionTotalsValid(row.totals ?? {}, value.customMacros || []) && (row.note == null || typeof row.note === "string") &&
             (row.planId == null || typeof row.planId === "string") &&
             (row.planName == null || typeof row.planName === "string") &&
             (row.planDay == null || nutritionDays.includes(row.planDay)) &&
             (row.stepsSource == null || ["automatic", "manual"].includes(row.stepsSource)) &&
             (row.stepsNote == null || typeof row.stepsNote === "string") &&
-            (row.meals == null || (Array.isArray(row.meals) && row.meals.every(nutritionMealValid))) &&
+            (row.meals == null || (Array.isArray(row.meals) && row.meals.every((meal) => nutritionMealValid(meal, value.customMacros || [])))) &&
             (row.excluded == null || (Array.isArray(row.excluded) && row.excluded.every((meal) =>
               meal && typeof meal.id === "string" && typeof meal.name === "string")))) &&
           new Set(value.daily.map((row) => row.date)).size === value.daily.length;
@@ -4099,6 +4200,9 @@
         result.plans ||= [];
         result.phasePlans ||= {};
         result.daily ||= [];
+        result.ingredients ||= [];
+        result.customMacros ||= [];
+        if (!Array.isArray(result.macros)) result.macros = [...nutritionDefaultMacros];
         Object.keys(result.phasePlans).forEach((key) => {
           if (result.phasePlans[key] === builtInNutritionId) {
             const plan = result.plans.find((item) => item.id === `phase-${key}`);
@@ -4107,6 +4211,36 @@
           }
         });
         return result;
+      }
+      function nutritionIngredientLookup(row, catalog = data.nutrition.ingredients) {
+        if (!row || !Array.isArray(catalog)) return null;
+        if (row.ingredientId) return catalog.find((item) => item.id === row.ingredientId) || null;
+        const name = row.name?.trim().toLowerCase();
+        return name ? catalog.find((item) => item.name.trim().toLowerCase() === name) || null : null;
+      }
+      function nutritionIngredientTotals(rows, catalog = data.nutrition.ingredients, metrics = nutritionMetrics) {
+        if (!Array.isArray(rows) || !rows.length) return {};
+        const ingredients = rows.map((row) => nutritionIngredientLookup(row, catalog));
+        if (ingredients.some((item, index) => !item || (rows[index].unit && rows[index].unit !== "g") ||
+            !Number.isFinite(rows[index].amount) || rows[index].amount < 0)) return {};
+        const totals = {};
+        metrics.forEach((key) => {
+          if (ingredients.every((item) => Number.isFinite(item.totals?.[key]))) {
+            totals[key] = Number(ingredients.reduce((sum, item, index) =>
+              sum + item.totals[key] * rows[index].amount / item.amount, 0).toFixed(2));
+          }
+        });
+        return totals;
+      }
+      function nutritionResolveMeal(meal, catalog = data.nutrition.ingredients) {
+        if (!meal?.ingredientRows?.length) return meal;
+        const totals = nutritionIngredientTotals(meal.ingredientRows, catalog, Object.keys(nutritionMetricLabels));
+        return { ...meal, totals: { ...meal.totals, ...totals } };
+      }
+      function nutritionResolveEntry(entry, catalog = data.nutrition.ingredients) {
+        if (!Array.isArray(entry?.items)) return entry;
+        const items = entry.items.map((meal) => nutritionResolveMeal(meal, catalog));
+        return { ...entry, items, totals: nutritionMealTotals({ items }) };
       }
       function nutritionDayForDate(date) {
         const parsed = parseMilestoneDate(date || "");
@@ -4175,14 +4309,22 @@
         phases.forEach(({ key }) => {
           const plan = nutritionPlanById(data.nutrition.phasePlans[key]);
           if (!plan) return;
-          plans[key] = { ...plan, days: Object.fromEntries(Object.entries(plan.days).map(([day, entry]) => [
-            day, { ...entry, totals: nutritionDayTotals(entry) },
-          ])) };
+          plans[key] = { ...plan, days: Object.fromEntries(Object.entries(plan.days).map(([day, entry]) => {
+            const resolved = nutritionResolveEntry(entry);
+            return [day, { ...resolved, totals: nutritionDayTotals(resolved) }];
+          })) };
         });
         const current = nutritionPhaseForDate(milestoneToday().toISOString().slice(0, 10));
         mealPlansPage.contentWindow.renderMealPlans({ phases, plans, current: current?.key, metrics: nutritionMetrics,
-          labels: nutritionMetricLabels }, reset);
+          labels: nutritionMetricLabels, units: nutritionMetricUnits }, reset);
       }
+      function openNutritionIngredients() {
+        switchPage("meal-editor");
+        setEditorView("meals", "ingredients");
+        nutritionCatalogFields();
+        nutritionCatalogList();
+      }
+      window.openNutritionIngredients = openNutritionIngredients;
       function openNutritionPhase(key) {
         switchPage("meal-editor");
         setEditorView("meals", "plans");
@@ -4209,7 +4351,7 @@
         const included = entry.items.filter((item) => !ids.has(item.id));
         const totals = {};
         if (!included.length) return totals;
-        nutritionMetrics.forEach((metric) => {
+        Object.keys(nutritionMetricLabels).forEach((metric) => {
           const values = included.map((item) => item.totals?.[metric]);
           if (values.some((value) => value != null) && values.every((value) => value != null))
             totals[metric] = Number(values.reduce((sum, value) => sum + value, 0).toFixed(2));
@@ -4222,12 +4364,12 @@
         return entry?.totals ? { ...entry.totals } : {};
       }
       function nutritionHasTotals(totals) {
-        return nutritionMetrics.some((key) => totals?.[key] != null);
+        return Object.entries(totals || {}).some(([key, value]) => value != null && Object.hasOwn(nutritionMetricLabels, key));
       }
       function nutritionFormat(value, metric) {
         if (value == null) return "—";
         const formatted = Number(value.toFixed(2)).toLocaleString("en-GB", { maximumFractionDigits: 2 });
-        return metric === "steps" ? formatted : `${formatted}${metric === "calories" ? " kcal" : " g"}`;
+        return metric === "steps" ? formatted : `${formatted} ${nutritionMetricUnits[metric] || "g"}`;
       }
       function nutritionDailyTotals(row) {
         return row?.totals || {};
@@ -4238,7 +4380,7 @@
         if (steps != null) row.stepsSource = "manual";
         if (note.trim()) row.note = note.trim();
         if (mode === "plan") {
-          const entry = nutritionPlanDay(plan, day);
+          const entry = nutritionResolveEntry(nutritionPlanDay(plan, day));
           const items = nutritionPlanItems(entry);
           const excludedMeals = excluded.map((item) => {
             const id = typeof item === "string" ? item : item.id;
@@ -4382,6 +4524,7 @@
         return steps >= 1000 ? `${Number((steps / 1000).toFixed(1))}k` : String(steps);
       }
       data.nutrition = nutritionMigrate(data.nutrition);
+      nutritionConfigure();
       function utcDate(year, month, day) {
         const date = new Date(0);
         date.setUTCHours(0, 0, 0, 0);
@@ -5765,6 +5908,93 @@
           else if (phases.length) select.value = phases[0][0];
         }
       }
+      function nutritionMetricFields(container, values = {}, attribute = "") {
+        container.replaceChildren();
+        nutritionMetrics.forEach((key) => {
+          const label = document.createElement("label");
+          label.textContent = `${nutritionMetricLabels[key]} (${nutritionMetricUnits[key]})`;
+          const input = document.createElement("input");
+          input.type = "number"; input.min = "0"; input.step = "0.01";
+          if (attribute) input.dataset[attribute] = key;
+          input.value = values[key] ?? "";
+          label.append(input); container.append(label);
+        });
+      }
+      function nutritionDailyFields() {
+        const container = $("nutritionDayFields");
+        const values = Object.fromEntries([...container.querySelectorAll("[data-nutrition-day]")].map((input) => [input.dataset.nutritionDay, input.value]));
+        nutritionMetricFields(container, values, "nutritionDay");
+        const head = $("nutritionHistoryHead");
+        if (head) {
+          head.replaceChildren();
+          ["Date", ...nutritionMetrics.map((key) => nutritionMetricLabels[key]), "Source / Note"].forEach((value) => {
+            const th = document.createElement("th"); th.textContent = value; head.append(th);
+          });
+        }
+      }
+      function nutritionCatalogFields() {
+        const ingredient = data.nutrition.ingredients.find((item) => item.id === nutritionIngredientEditing);
+        $("nutritionIngredientName").value = ingredient?.name || "";
+        $("nutritionIngredientAmount").value = ingredient?.amount ?? 100;
+        nutritionMetricFields($("nutritionIngredientFields"), ingredient?.totals || {}, "ingredientMetric");
+      }
+      function nutritionCatalogList() {
+        const list = $("nutritionIngredientList");
+        list.replaceChildren();
+        if (!data.nutrition.ingredients.length) {
+          const empty = document.createElement("p"); empty.className = "note"; empty.textContent = "No ingredients saved yet.";
+          list.append(empty); return;
+        }
+        [...data.nutrition.ingredients].sort((a, b) => a.name.localeCompare(b.name)).forEach((ingredient) => {
+          const row = document.createElement("div"); row.className = "nutrition-catalog-item";
+          const detail = document.createElement("div"), name = document.createElement("strong"), totals = document.createElement("p");
+          name.textContent = ingredient.name;
+          const values = nutritionMetrics.filter((key) => ingredient.totals?.[key] != null)
+            .map((key) => `${nutritionMetricLabels[key]} ${nutritionFormat(ingredient.totals[key], key)}`).join(" · ");
+          totals.textContent = `Per ${ingredient.amount} g · ${values || "No nutrition entered"}`;
+          detail.append(name, totals);
+          const actions = document.createElement("div"); actions.className = "controls";
+          const edit = document.createElement("button"); edit.type = "button"; edit.textContent = "Edit";
+          edit.onclick = () => { nutritionIngredientEditing = ingredient.id; nutritionCatalogFields(); $("nutritionIngredientName").focus(); };
+          const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "Delete";
+          remove.onclick = () => {
+            const linked = data.nutrition.plans.some((plan) => Object.values(plan.days).some((entry) =>
+              nutritionPlanItems(entry).some((meal) => nutritionIngredientRows(meal).some((row) => nutritionIngredientLookup(row)?.id === ingredient.id))));
+            if (linked) { $("nutritionIngredientStatus").textContent = "Remove this ingredient from saved meal plans before deleting it."; return; }
+            if (!confirm(`Delete ${ingredient.name} from your ingredient catalog?`)) return;
+            const previous = data.nutrition.ingredients;
+            data.nutrition.ingredients = previous.filter((item) => item.id !== ingredient.id);
+            try { save(); } catch (error) { data.nutrition.ingredients = previous; $("nutritionIngredientStatus").textContent = error.message; return; }
+            if (nutritionIngredientEditing === ingredient.id) { nutritionIngredientEditing = null; nutritionCatalogFields(); }
+            nutritionCatalogList(); nutritionCatalogOptions();
+            $("nutritionIngredientStatus").textContent = "Ingredient deleted.";
+          };
+          actions.append(edit, remove); row.append(detail, actions); list.append(row);
+        });
+      }
+      function nutritionCatalogOptions() {
+        const list = $("nutritionIngredientOptions");
+        list.replaceChildren();
+        data.nutrition.ingredients.forEach((ingredient) => {
+          const option = document.createElement("option"); option.value = ingredient.name; list.append(option);
+        });
+        document.querySelectorAll("[data-meal-ingredient-catalog]").forEach((select) => {
+          const chosen = select.value;
+          select.replaceChildren(); nutritionOption(select, "", "Choose saved ingredient");
+          data.nutrition.ingredients.forEach((ingredient) => nutritionOption(select, ingredient.id, ingredient.name));
+          if ([...select.options].some((option) => option.value === chosen)) select.value = chosen;
+        });
+      }
+      function nutritionMacroOptions() {
+        const options = $("nutritionMacroOptions");
+        options.replaceChildren();
+        nutritionDefinitions().slice(1).forEach((metric) => {
+          const label = document.createElement("label"), input = document.createElement("input");
+          input.type = "checkbox"; input.dataset.nutritionMacro = metric.key;
+          input.checked = (data.nutrition.macros || nutritionDefaultMacros).includes(metric.key);
+          label.append(input, document.createTextNode(`${metric.label} (${metric.unit})`)); options.append(label);
+        });
+      }
       function nutritionPlanFields() {
         $("nutritionPlanName").value = nutritionEditor?.name || "";
         $("nutritionPlanName").disabled = !nutritionEditor;
@@ -5776,7 +6006,7 @@
         $("nutritionCopyDay").disabled = !nutritionEditor;
         $("nutritionAddMeal").disabled = !nutritionEditor;
         nutritionCopyTargetOptions();
-        const entry = nutritionPlanDay(nutritionEditor, $("nutritionPlanDay").value);
+        const entry = nutritionResolveEntry(nutritionPlanDay(nutritionEditor, $("nutritionPlanDay").value));
         $("nutritionPlanSteps").disabled = !nutritionEditor;
         $("nutritionPlanSteps").value = entry?.steps ?? "";
         $("nutritionDeletePlan").disabled = !nutritionEditor || !data.nutrition.phasePlans[$("nutritionPhase").value];
@@ -5784,7 +6014,7 @@
         targets.replaceChildren();
         nutritionMetrics.forEach((key) => {
           const label = document.createElement("label");
-          label.textContent = `${nutritionMetricLabels[key]} Target (${key === "calories" ? "kcal" : "g"})`;
+          label.textContent = `${nutritionMetricLabels[key]} Target (${nutritionMetricUnits[key]})`;
           const input = document.createElement("input");
           input.type = "number"; input.min = "0"; input.step = "0.01";
           input.dataset.mealTarget = key;
@@ -5839,9 +6069,28 @@
           const line = document.createElement("div"); line.className = "ingredient-row";
           line.dataset.original = JSON.stringify([row.name || "", row.amount ?? null, row.unit || "g"]);
           line.dataset.legacy = row.legacy || "";
+          line.dataset.ingredientId = row.ingredientId || nutritionIngredientLookup(row)?.id || "";
           const nameLabel = document.createElement("label"); nameLabel.textContent = "Ingredient";
           const nameInput = document.createElement("input"); nameInput.type = "text"; nameInput.placeholder = "e.g. Chicken breast";
-          nameInput.dataset.mealIngredientName = ""; nameInput.value = row.name || ""; nameLabel.append(nameInput);
+          nameInput.setAttribute("list", "nutritionIngredientOptions");
+          nameInput.dataset.mealIngredientName = ""; nameInput.value = row.name || "";
+          const picker = document.createElement("select"); picker.className = "ingredient-picker"; picker.dataset.mealIngredientCatalog = "";
+          nutritionOption(picker, "", "Choose saved ingredient");
+          data.nutrition.ingredients.forEach((ingredient) => nutritionOption(picker, ingredient.id, ingredient.name));
+          picker.value = line.dataset.ingredientId;
+          picker.onchange = () => {
+            const ingredient = data.nutrition.ingredients.find((entry) => entry.id === picker.value);
+            line.dataset.ingredientId = ingredient?.id || "";
+            if (ingredient) nameInput.value = ingredient.name;
+            nutritionEditorDirty = true; nutritionPlanTotals();
+          };
+          nameInput.oninput = () => {
+            const ingredient = nutritionIngredientLookup({ name: nameInput.value });
+            line.dataset.ingredientId = ingredient?.id || "";
+            if ([...picker.options].some((option) => option.value === line.dataset.ingredientId)) picker.value = line.dataset.ingredientId;
+            else picker.value = "";
+          };
+          nameLabel.append(nameInput, picker);
           const amountLabel = document.createElement("label"); amountLabel.textContent = row.unit && row.unit !== "g" ? "Amount" : "Grams";
           const amount = document.createElement("input"); amount.type = "number"; amount.min = "0"; amount.step = "0.01";
           amount.dataset.mealIngredientAmount = ""; amount.value = row.amount ?? ""; amountLabel.append(amount);
@@ -5850,7 +6099,7 @@
           ["g", "ml", "slices", "whole", "whole eggs", "tsp", "cube"].forEach((value) => nutritionOption(unit, value, value));
           if (row.unit && ![...unit.options].some((option) => option.value === row.unit)) nutritionOption(unit, row.unit, row.unit);
           unit.value = row.unit || "g";
-          unit.onchange = () => { amountLabel.firstChild.textContent = unit.value === "g" ? "Grams" : "Amount"; };
+          unit.onchange = () => { amountLabel.firstChild.textContent = unit.value === "g" ? "Grams" : "Amount"; nutritionPlanTotals(); };
           unitLabel.append(unit);
           const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "Remove"; remove.setAttribute("aria-label", "Remove ingredient");
           remove.onclick = () => { line.remove(); nutritionEditorDirty = true; nutritionPlanTotals(); };
@@ -5865,7 +6114,7 @@
         fields.className = "nutrition-fields";
         nutritionMetrics.forEach((key) => {
           const label = document.createElement("label");
-          label.textContent = `${nutritionMetricLabels[key]} (${key === "calories" ? "kcal" : "g"})`;
+          label.textContent = `${nutritionMetricLabels[key]} (${nutritionMetricUnits[key]})`;
           const input = document.createElement("input");
           input.type = "number";
           input.min = "0";
@@ -5892,6 +6141,25 @@
       function nutritionPlanTotals() {
         const items = [...$("nutritionPlanMeals").children].map((card) => {
           const totals = {};
+          const rows = [...card.querySelectorAll(".ingredient-row")].map((row) => ({
+            name: row.querySelector("[data-meal-ingredient-name]").value.trim(),
+            ingredientId: row.dataset.ingredientId || "",
+            amount: nutritionNumber(row.querySelector("[data-meal-ingredient-amount]").value),
+            unit: row.querySelector("[data-meal-ingredient-unit]").value,
+          })).filter((row) => row.name || row.amount != null);
+          const calculated = nutritionIngredientTotals(rows);
+          card.querySelectorAll("[data-meal-metric]").forEach((input) => {
+            const key = input.dataset.mealMetric;
+            if (calculated[key] != null) {
+              input.value = calculated[key];
+              input.dataset.calculated = String(calculated[key]);
+              input.readOnly = true;
+            } else {
+              if (input.dataset.calculated != null && input.value === input.dataset.calculated) input.value = "";
+              delete input.dataset.calculated;
+              input.readOnly = false;
+            }
+          });
           card.querySelectorAll("[data-meal-metric]").forEach((input) => {
             const value = nutritionNumber(input.value);
             if (value != null) totals[input.dataset.mealMetric] = value;
@@ -5905,22 +6173,27 @@
       function nutritionCapturePlanDay() {
         if (!nutritionEditor) return;
         const day = $("nutritionPlanDay").value;
+        const previousEntry = nutritionPlanDay(nutritionEditor, day);
         const items = [...$("nutritionPlanMeals").children].map((card, index) => {
+          const previous = nutritionPlanItems(previousEntry).find((item) => item.id === card.dataset.mealId);
           const meal = { id: card.dataset.mealId, name: card.querySelector("[data-meal-name]").value.trim(),
             ingredientRows: [...card.querySelectorAll(".ingredient-row")].map((row) => {
               const name = row.querySelector("[data-meal-ingredient-name]").value.trim();
               const amount = nutritionNumber(row.querySelector("[data-meal-ingredient-amount]").value);
               const unit = row.querySelector("[data-meal-ingredient-unit]").value;
               const legacy = row.dataset.legacy && row.dataset.original === JSON.stringify([name, amount, unit]) ? row.dataset.legacy : null;
-              return { name, amount, unit, ...(legacy ? { legacy } : {}) };
-            }).filter((row) => row.name || row.amount != null), totals: {} };
+              const ingredientId = row.dataset.ingredientId || nutritionIngredientLookup({ name })?.id;
+              return { name, amount, unit, ...(ingredientId ? { ingredientId } : {}), ...(legacy ? { legacy } : {}) };
+            }).filter((row) => row.name || row.amount != null), totals: { ...previous?.totals } };
           meal.ingredients = nutritionIngredientText(meal.ingredientRows);
           const time = card.querySelector("[data-meal-time]").value.trim();
           if (time) meal.time = time;
           card.querySelectorAll("[data-meal-metric]").forEach((input) => {
             const value = nutritionNumber(input.value);
             if (value != null) meal.totals[input.dataset.mealMetric] = value;
+            else delete meal.totals[input.dataset.mealMetric];
           });
+          Object.assign(meal.totals, nutritionIngredientTotals(meal.ingredientRows, data.nutrition.ingredients, Object.keys(nutritionMetricLabels)));
           if (!meal.name && (meal.ingredients || nutritionHasTotals(meal.totals))) meal.name = `Meal ${index + 1}`;
           return meal;
         }).filter((meal) => meal.name || meal.ingredients || nutritionHasTotals(meal.totals));
@@ -5929,10 +6202,11 @@
           return false;
         }
         const entry = { items };
-        const targets = {};
+        const targets = { ...previousEntry?.targets };
         $("nutritionPlanTargets").querySelectorAll("[data-meal-target]").forEach((input) => {
           const value = nutritionNumber(input.value);
           if (value != null) targets[input.dataset.mealTarget] = value;
+          else delete targets[input.dataset.mealTarget];
         });
         if (Object.keys(targets).length) entry.targets = targets;
         const steps = nutritionNumber($("nutritionPlanSteps").value);
@@ -5998,7 +6272,7 @@
           (saved.planDay || nutritionDayForDate(date)) === day;
         if (!plan && sameSavedPlan && saved?.meals) plan = { id: saved.planId, name: saved.planName, days: {} };
         const entry = nutritionUseSavedMeals && sameSavedPlan && saved?.meals
-          ? { items: saved.meals } : nutritionPlanDay(plan, day);
+          ? { items: saved.meals } : nutritionResolveEntry(nutritionPlanDay(plan, day));
         if (saved?.mode === "plan" && !nutritionPlanRefreshed &&
             sameSavedPlan) {
           document.querySelectorAll("[data-nutrition-day]").forEach((input) => {
@@ -6067,6 +6341,13 @@
       function nutritionHistory() {
         const rows = [...data.nutrition.daily].filter(nutritionRecord).sort((a, b) => b.date.localeCompare(a.date));
         const list = $("nutritionHistory");
+        const head = $("nutritionHistoryHead");
+        if (head) {
+          head.replaceChildren();
+          ["Date", ...nutritionMetrics.map((key) => nutritionMetricLabels[key]), "Source / Note"].forEach((value) => {
+            const th = document.createElement("th"); th.textContent = value; head.append(th);
+          });
+        }
         list.replaceChildren();
         rows.forEach((row) => {
           const tr = document.createElement("tr");
@@ -6211,6 +6492,8 @@
         });
       }
       function renderNutrition() {
+        nutritionDailyFields();
+        nutritionCatalogOptions();
         nutritionPhaseOptions();
         nutritionDayOptions();
         nutritionAssignmentOptions();
@@ -6324,12 +6607,12 @@
         $("autoStepsStatus").textContent = !status.supported ? "This device has no step-counter sensor. You can still enter steps manually." :
           !status.enabled ? "Track steps from your phone while Vantage runs in the background. Counts start when you enable this feature." :
             !status.permission ? "Step tracking needs Physical activity permission. Re-enable it in Settings." :
-              "Automatic steps are on. Manually saved steps take priority; Android may pause tracking if the app is force-stopped or battery restrictions apply.";
+              "Automatic steps are on. Vantage reads your phone's sensor, not Samsung Health. Manually saved steps take priority; Android may pause tracking if the app is force-stopped or battery restrictions apply.";
         const previous = data.nutrition.daily.find((row) => row.date === $("stepsDayDate").value);
         if (mergeAutomaticSteps(status.days)) {
           save();
           const current = data.nutrition.daily.find((row) => row.date === $("stepsDayDate").value);
-          if (current?.stepsSource === "automatic" && document.activeElement !== $("nutritionDaySteps") &&
+          if (current?.stepsSource === "automatic" &&
               (!$("nutritionDaySteps").value || $("nutritionDaySteps").value === String(previous?.steps ?? "")))
             $("nutritionDaySteps").value = current.steps;
           nutritionHistory(); renderSteps(); renderStepsHistory(); renderOverview();
@@ -7779,6 +8062,69 @@
       $("nutritionPhase").onchange = () => nutritionSelectPhase($("nutritionPhase").value);
       $("closeMealEditor").onclick = () => switchPage("meals");
       $("createDietPhase").onclick = openDietPhases;
+      $("nutritionManageIngredients").onclick = openNutritionIngredients;
+      $("nutritionMacroSettingsLink").onclick = () => switchPage("settings");
+      $("nutritionIngredientCancel").onclick = () => {
+        nutritionIngredientEditing = null; nutritionCatalogFields(); $("nutritionIngredientStatus").textContent = "";
+      };
+      $("nutritionIngredientForm").onsubmit = (event) => {
+        event.preventDefault();
+        const name = $("nutritionIngredientName").value.trim(), amount = nutritionNumber($("nutritionIngredientAmount").value);
+        if (!name || !Number.isFinite(amount) || amount <= 0) {
+          $("nutritionIngredientStatus").textContent = "Enter an ingredient name and a reference weight greater than zero."; return;
+        }
+        if (data.nutrition.ingredients.some((item) => item.id !== nutritionIngredientEditing && item.name.trim().toLowerCase() === name.toLowerCase())) {
+          $("nutritionIngredientStatus").textContent = "An ingredient with that name already exists."; return;
+        }
+        const previous = data.nutrition.ingredients;
+        const existing = previous.find((item) => item.id === nutritionIngredientEditing);
+        const totals = { ...existing?.totals };
+        $("nutritionIngredientFields").querySelectorAll("[data-ingredient-metric]").forEach((input) => {
+          const key = input.dataset.ingredientMetric, value = nutritionNumber(input.value);
+          if (value == null) delete totals[key]; else totals[key] = value;
+        });
+        const ingredient = { id: existing?.id || globalThis.crypto?.randomUUID?.() || `ingredient-${Date.now()}`, name, amount, totals };
+        if (!nutritionIngredientsValid([ingredient])) {
+          $("nutritionIngredientStatus").textContent = "Enter valid non-negative nutrition values."; return;
+        }
+        data.nutrition.ingredients = [...previous.filter((item) => item.id !== ingredient.id), ingredient];
+        try { save(); } catch (error) { data.nutrition.ingredients = previous; $("nutritionIngredientStatus").textContent = error.message; return; }
+        nutritionIngredientEditing = null; nutritionCatalogFields(); nutritionCatalogList(); nutritionCatalogOptions();
+        if (nutritionEditor) nutritionPlanTotals();
+        refreshMealPlansPage();
+        if (nutritionDayLoaded) nutritionDailyPreview();
+        $("nutritionIngredientStatus").textContent = "Ingredient saved.";
+      };
+      $("nutritionCustomMacroAdd").onclick = () => {
+        const label = $("nutritionCustomMacroName").value.trim(), key = nutritionMacroKey(label);
+        if (!label || key === "custom-" || nutritionDefinitions().some((metric) =>
+          metric.key === key || metric.label.toLowerCase() === label.toLowerCase())) {
+          $("nutritionMacroStatus").textContent = "Enter a unique macro name using letters or numbers."; return;
+        }
+        const customMacros = [...data.nutrition.customMacros, { key, label, unit: $("nutritionCustomMacroUnit").value }];
+        const previous = data.nutrition;
+        const selected = [...$("nutritionMacroOptions").querySelectorAll("[data-nutrition-macro]:checked")].map((input) => input.dataset.nutritionMacro);
+        data.nutrition = { ...previous, customMacros, macros: [...new Set([...selected, key])] };
+        try { save(); } catch (error) { data.nutrition = previous; $("nutritionMacroStatus").textContent = error.message; return; }
+        nutritionConfigure(); nutritionMacroOptions(); nutritionDailyFields(); nutritionCatalogFields(); nutritionCatalogList();
+        if (nutritionEditor) { if (nutritionCapturePlanDay() === false) return; nutritionPlanFields(); }
+        if (nutritionDayLoaded) nutritionDailyPreview();
+        nutritionHistory(); refreshMealPlansPage();
+        $("nutritionCustomMacroName").value = ""; $("nutritionMacroStatus").textContent = "Custom macro added.";
+      };
+      $("nutritionMacrosForm").onsubmit = (event) => {
+        event.preventDefault();
+        if (nutritionEditorDirty && nutritionCapturePlanDay() === false) return;
+        const macros = [...$("nutritionMacroOptions").querySelectorAll("[data-nutrition-macro]:checked")].map((input) => input.dataset.nutritionMacro);
+        const previous = data.nutrition;
+        data.nutrition = { ...previous, macros };
+        try { save(); } catch (error) { data.nutrition = previous; $("nutritionMacroStatus").textContent = error.message; return; }
+        nutritionConfigure(); nutritionDailyFields(); nutritionCatalogFields(); nutritionCatalogList();
+        if (nutritionEditor) nutritionPlanFields();
+        if (nutritionDayLoaded) nutritionDailyPreview();
+        nutritionHistory(); refreshMealPlansPage();
+        $("nutritionMacroStatus").textContent = "Nutrition macros saved.";
+      };
       $("nutritionNewPlan").onclick = () => {
         if (!nutritionEditor || (nutritionEditorDirty && !confirm("Discard unsaved meal plan edits?"))) return;
         if (!confirm("Start a blank plan for this phase? The saved plan is kept until you save.")) return;
@@ -7948,16 +8294,17 @@
           $("nutritionDayStatus").textContent = "Choose a valid date through today.";
           return;
         }
-        const totals = {};
+        const mode = $("nutritionDayMode").value;
+        const existing = data.nutrition.daily.find((row) => row.date === date);
+        const totals = mode === "manual" && existing?.mode === "manual" ? { ...existing.totals } : {};
         document.querySelectorAll("[data-nutrition-day]").forEach((input) => {
           const value = nutritionNumber(input.value);
           if (value != null) totals[input.dataset.nutritionDay] = value;
+          else delete totals[input.dataset.nutritionDay];
         });
-        const mode = $("nutritionDayMode").value;
         const selected = $("nutritionDayPlan").value;
         const day = $("nutritionDayPlanDay").value || nutritionDayForDate(date);
         let plan = selected ? nutritionPlanById(selected) : nutritionAutomaticPlan(date);
-        const existing = data.nutrition.daily.find((row) => row.date === date);
         if (mode === "plan" && nutritionUseSavedMeals && existing?.meals && (selected === existing.planId ||
             (!selected && nutritionAssignedPlan(date)?.id === existing.planId)) && existing.planDay === day)
           plan = { id: existing.planId, name: existing.planName, days: { [day]: { items: existing.meals } } };
@@ -8536,6 +8883,9 @@
           data.settings.chartColors ||= {};
           milestoneGroupsForData(groups);
           data.nutrition = nutritionMigrate(data.nutrition);
+          nutritionConfigure();
+          nutritionIngredientEditing = null;
+          nutritionCatalogFields(); nutritionCatalogList(); nutritionCatalogOptions();
           nutritionEditor = null;
           nutritionEditorDirty = false;
           nutritionEditorPhase = "";

@@ -62,6 +62,110 @@ test("the desktop splash shows for 1.5 seconds then fades without affecting norm
   }
 });
 
+test("a standalone mobile launch shows the splash and refresh stays opposite settings", async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, userAgent: mobileUserAgent });
+  const page = await context.newPage();
+  try {
+    await page.addInitScript(() => {
+      const original = window.matchMedia.bind(window);
+      window.matchMedia = (query) => query === "(display-mode: standalone)" ? { matches: true } : original(query);
+    });
+    await page.goto(origin);
+    const splash = page.locator("#desktopSplash");
+    await splash.waitFor({ state: "visible" });
+    await page.waitForTimeout(1100);
+    assert.equal(await splash.evaluate((element) => getComputedStyle(element).opacity), "1");
+    await splash.waitFor({ state: "hidden", timeout: 2500 });
+    const refresh = page.locator("#mobileRefresh"), settings = page.locator("#mobileSettings");
+    assert.equal(await refresh.isVisible(), true);
+    assert.ok((await refresh.boundingBox()).x < (await page.locator(".mobile-brand").boundingBox()).x);
+    assert.ok((await settings.boundingBox()).x > (await page.locator(".mobile-brand").boundingBox()).x);
+    await page.evaluate(() => { window.refreshMarker = true; });
+    await Promise.all([page.waitForEvent("load"), refresh.click()]);
+    assert.equal(await page.evaluate(() => window.refreshMarker), undefined);
+    assert.equal(await page.locator("#trackerPage").isVisible(), true);
+  } finally { await context.close(); }
+});
+
+test("a native mobile launch shows the splash without a desktop URL hash", async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, userAgent: mobileUserAgent });
+  const page = await context.newPage();
+  try {
+    await page.addInitScript(() => { window.Capacitor = { isNativePlatform: () => true }; });
+    await page.goto(origin);
+    const splash = page.locator("#desktopSplash");
+    await splash.waitFor({ state: "visible" });
+    await page.waitForTimeout(1100);
+    assert.equal(await splash.evaluate((element) => getComputedStyle(element).opacity), "1");
+    await splash.waitFor({ state: "hidden", timeout: 2500 });
+    assert.equal(await page.evaluate(() => location.hash), "");
+  } finally { await context.close(); }
+});
+
+test("desktop refresh remains visible and reloads the current app", async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  try {
+    await page.goto(origin);
+    const refresh = page.locator("#refreshApp"), settings = page.locator("#showSettings");
+    assert.equal(await refresh.isVisible(), true);
+    assert.ok((await refresh.boundingBox()).x < (await settings.boundingBox()).x);
+    await page.evaluate(() => { window.refreshMarker = true; });
+    await Promise.all([page.waitForEvent("load"), refresh.click()]);
+    assert.equal(await page.evaluate(() => window.refreshMarker), undefined);
+    assert.equal(await page.locator("#trackerPage").isVisible(), true);
+  } finally { await context.close(); }
+});
+
+test("desktop navigation centers the logo and page buttons between refresh and settings", async () => {
+  for (const width of [900, 1280]) {
+    const context = await browser.newContext({ viewport: { width, height: 900 } });
+    const page = await context.newPage();
+    try {
+      await page.goto(origin);
+      const logo = await page.locator(".nav-brand").boundingBox();
+      const tracker = await page.locator("#showTracker").boundingBox();
+      const routine = await page.locator("#showRoutine").boundingBox();
+      const diets = await page.locator("#showMealPlans").boundingBox();
+      const refresh = await page.locator("#refreshApp").boundingBox();
+      const settings = await page.locator("#showSettings").boundingBox();
+      assert.ok(Math.abs((logo.x + diets.x + diets.width) / 2 - width / 2) <= 2);
+      assert.ok(logo.x + logo.width < tracker.x && tracker.x + tracker.width < routine.x && routine.x + routine.width < diets.x);
+      assert.ok(refresh.x < logo.x && settings.x > diets.x + diets.width);
+      const icon = await page.locator("#refreshApp svg").evaluate((element) => ({
+        color: element.getAttribute("stroke"), path: element.querySelector("path").getAttribute("d"),
+      }));
+      assert.deepEqual(icon, { color: "currentColor", path: "M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" });
+    } finally { await context.close(); }
+  }
+});
+
+test("meal totals are spaced below meal text and manual steps explain automatic priority", async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  try {
+    await page.goto(origin);
+    await page.locator('[data-mobile-page="tracking"]').click();
+    await page.locator('[data-mobile-track="steps"]').click();
+    assert.match(await page.locator("#steps .note").first().textContent(), /manually enter and save steps.*will not update that date automatically/);
+    await page.locator('[data-mobile-page="meals"]').click();
+    const frame = page.frameLocator("#mealPlansPage");
+    await frame.locator("#meal-empty").waitFor();
+    await frame.locator("#meal-empty").evaluate(() => {
+      const day = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][new Date().getDay()];
+      window.renderMealPlans({
+        phases: [{ key: "cut", name: "Cut" }], current: "cut", plans: { cut: { id: "plan", name: "Plan", days: {
+          [day]: { items: [{ id: "meal", name: "Breakfast", totals: { calories: 400 } }] },
+        } } }, metrics: ["calories"], labels: { calories: "Calories" },
+      }, true);
+    });
+    const card = frame.locator("#phase-meals .panel");
+    await card.waitFor();
+    const heading = await card.locator("h3").boundingBox(), totals = await card.locator(".nutrition").boundingBox();
+    assert.ok(totals.y - (heading.y + heading.height) >= 13);
+  } finally { await context.close(); }
+});
+
 test("the page buttons stay at the top while scrolling the tracker and embedded pages", async () => {
   for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
     const context = await browser.newContext({ viewport });
@@ -889,7 +993,7 @@ test("routine and diet editors place back above their keyboard-accessible tabs",
 
     await page.locator('[data-mobile-page="meals"]').click();
     await page.frameLocator("#mealPlansPage").locator("#create-diet-phase").click();
-    assert.deepEqual(await page.locator("#mealEditor [role=tab]").allTextContents(), ["Edit Meal Plans", "Edit Diet Phases"]);
+    assert.deepEqual(await page.locator("#mealEditor [role=tab]").allTextContents(), ["Edit Meal Plans", "Edit Diet Phases", "Ingredients"]);
     assert.equal(await page.locator("#nutritionPlansPanel").isVisible(), false);
     assert.equal(await page.locator("#dietPhasesPanel").isVisible(), true);
     const mealBack = await page.locator("#closeMealEditor").boundingBox();
@@ -1274,6 +1378,77 @@ test("diet phase goals follow phase type and retain weekly percentage units in e
   } finally {
     await context.close();
   }
+});
+
+test("ingredient catalog scales grams, supports optional macros and survives reload", async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  page.on("dialog", (dialog) => dialog.accept());
+  try {
+    await page.goto(origin);
+    await page.locator('[data-mobile-page="meals"]').click();
+    const frame = page.frameLocator("#mealPlansPage");
+    await frame.locator("#manage-ingredients").click();
+    await page.locator("#nutritionIngredientName").fill("Oats");
+    await page.locator('[data-ingredient-metric="protein"]').fill("13");
+    await page.locator('[data-ingredient-metric="carbs"]').fill("68");
+    await page.locator("#nutritionIngredientForm button[type=submit]").click();
+    await page.locator("#nutritionIngredientName").fill("Milk");
+    await page.locator("#nutritionIngredientAmount").fill("250");
+    await page.locator('[data-ingredient-metric="protein"]').fill("8");
+    await page.locator('[data-ingredient-metric="carbs"]').fill("12");
+    await page.locator("#nutritionIngredientForm button[type=submit]").click();
+    assert.equal(await page.locator("#nutritionIngredientList .nutrition-catalog-item").count(), 2);
+    await page.locator("#nutritionMacroSettingsLink").click();
+    await page.locator('[data-nutrition-macro="sodium"]').check();
+    await page.locator("#nutritionCustomMacroName").fill("Added Sugar");
+    await page.locator("#nutritionCustomMacroAdd").click();
+    assert.equal(await page.locator('[data-nutrition-macro="sodium"]').isChecked(), true);
+    await page.locator("#nutritionMacrosForm button[type=submit]").click();
+    await page.locator('[data-mobile-page="meals"]').click();
+    await frame.locator("#manage-ingredients").click();
+    await page.locator("#nutritionIngredientList .nutrition-catalog-item").filter({ hasText: "Oats" }).getByRole("button", { name: "Edit" }).click();
+    await page.locator('[data-ingredient-metric="sodium"]').fill("5");
+    await page.locator('[data-ingredient-metric="custom-added-sugar"]').fill("2");
+    await page.locator("#nutritionIngredientForm button[type=submit]").click();
+    await page.locator("#manageDietPhases").click();
+    await page.locator("#dietPhaseName").fill("Cut");
+    await page.locator("#dietPhaseKind").selectOption("cut");
+    await page.locator("#dietPhaseAddForm button[type=submit]").click();
+    await page.locator("#showMealPlansEditor").click();
+    await page.locator("#nutritionPlanName").fill("Calculated Plan");
+    await page.locator('[data-meal-name]').fill("Breakfast");
+    await page.locator('[data-meal-ingredient-catalog]').selectOption({ label: "Oats" });
+    await page.locator('[data-meal-ingredient-amount]').fill("50");
+    await page.locator("#nutritionPlanMeals").getByRole("button", { name: "Add Ingredient" }).click();
+    await page.locator('[data-meal-ingredient-catalog]').nth(1).selectOption({ label: "Milk" });
+    await page.locator('[data-meal-ingredient-amount]').nth(1).fill("125");
+    assert.equal(await page.locator('[data-meal-metric="protein"]').inputValue(), "10.5");
+    assert.equal(await page.locator('[data-meal-metric="carbs"]').inputValue(), "40");
+    assert.equal(await page.locator('[data-meal-metric="sodium"]').inputValue(), "");
+    assert.equal(await page.locator('[data-meal-metric="sodium"]').isEditable(), true);
+    await page.locator('[data-meal-metric="sodium"]').fill("2.5");
+    await page.locator("#nutritionPlanSave").click();
+    let data = await page.evaluate(() => JSON.parse(localStorage.getItem("fitness-tracker-v1")).nutrition);
+    assert.equal(data.plans[0].days.Monday.items[0].totals.protein, 10.5);
+    assert.equal(data.plans[0].days.Monday.items[0].totals.sodium, 2.5);
+    assert.equal(data.ingredients.length, 2);
+    assert.equal(await page.evaluate(() => JSON.parse(backupContent()).nutrition.ingredients.length), 2);
+    await page.reload();
+    await page.locator('[data-mobile-page="meals"]').click();
+    await frame.locator("#edit-meal-plans").click();
+    await page.locator("#showNutritionIngredients").click();
+    assert.equal(await page.locator("#nutritionIngredientList .nutrition-catalog-item").count(), 2);
+    data = await page.evaluate(() => JSON.parse(localStorage.getItem("fitness-tracker-v1")).nutrition);
+    assert.ok(data.macros.includes("custom-added-sugar"));
+    await page.locator("#mobileSettings").click();
+    await page.locator('[data-nutrition-macro="sodium"]').uncheck();
+    await page.locator("#nutritionMacrosForm button[type=submit]").click();
+    data = await page.evaluate(() => JSON.parse(localStorage.getItem("fitness-tracker-v1")).nutrition);
+    assert.equal(data.macros.includes("sodium"), false);
+    assert.equal(data.ingredients.find((item) => item.name === "Oats").totals.sodium, 5);
+    assert.equal(data.plans[0].days.Monday.items[0].totals.sodium, 2.5);
+  } finally { await context.close(); }
 });
 
 test("meal plans can stay scheduled or let the user choose a saved plan on the day", async () => {

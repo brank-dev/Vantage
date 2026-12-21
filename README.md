@@ -43,7 +43,7 @@ To build an installer and a portable `.exe` under `release/`:
 npm.cmd run desktop
 ```
 
-The first build needs internet access to download Electron packaging tools. The portable app does not need an installer. A trusted certificate is required for signed distribution. The Windows app shows the Vantage splash screen for 1.5 seconds before fading it out.
+The first build needs internet access to download Electron packaging tools. The portable app does not need an installer. Run a newer setup over an existing installation to update it; your data is kept. A trusted certificate is required for signed distribution. The Windows and mobile apps show the Vantage splash screen for 1.5 seconds before fading it out.
 
 ### Android
 
@@ -85,18 +85,19 @@ Android opens the system save dialog; mobile browsers may offer a save/share dia
 
 **Automatic backups:** In **Settings**, choose **Choose Backup File** to replace the same file after each change while Vantage is open. Windows uses a native file picker; Android uses a persistent document permission; supported browsers use the file picker and may ask you to reconnect permission after reopening. Keep the file in a folder you back up separately if you also want cloud or external storage. If the file is moved or permission is revoked, choose it again. Browsers without file access still support manual export.
 
-**Automatic steps:** On Android, enable **Automatic Steps** in Settings and allow Physical activity and notifications. Vantage uses the phone's step-counter sensor and a foreground notification; counts start when enabled and are merged into Steps when you reopen the app. Manually entered steps take priority. Android battery restrictions or force-stopping the app can interrupt tracking; Windows and web browsers do not provide a standard step sensor and still support manual entry.
+**Automatic steps:** On Android, enable **Automatic Steps** in Settings and allow Physical activity and notifications. Vantage uses the phone's step-counter sensor and a foreground notification; counts start when enabled and are merged into Steps when you reopen the app. Vantage does not read or sync Samsung Health; counts can differ, and steps from before enabling tracking are not backfilled. If you manually enter and save steps for a date, Vantage will not update that date automatically; manual entries take priority. Android battery restrictions or force-stopping the app can interrupt tracking; Windows and web browsers do not provide a standard step sensor and still support manual entry.
 
 **Step-goal notifications:** Enable **Step Goal Notifications** in Settings if prompted. Vantage notifies you once per day when you reach the step goal in your assigned meal plan. On Android, automatic tracking can notify you while the app is closed; Windows and supported browsers can notify you while Vantage is open.
 
 ## Tips for using Vantage
 
-- **Navigation:** On mobile, use the bottom navigation for **Home**, **Tracking**, **Routine**, **Diets** and **Journey**. The Settings cog is in the centered header. The navigation buttons use rounded squares; only text boxes allow text selection.
+- **Navigation:** On mobile, use the bottom navigation for **Home**, **Tracking**, **Routine**, **Diets** and **Journey**. The Settings cog is at the top right, opposite Refresh at the top left. Desktop also has Refresh at the top left. Refresh reloads the app; save any edits first. The navigation buttons use rounded squares; only text boxes allow text selection.
 - **Tracking:** Use the **Training**, **Measurements**, **Nutrition** and **Steps** tabs. Each has **Logger**, **Graphs & Stats** and **History** sections. Nutrition and steps have separate loggers and histories; entries for the same day are preserved independently.
 - **Graphs:** Charts show up to six weeks at once. Scroll horizontally to view earlier or later weeks; weight and navel projections extend only two weeks beyond today and continue the trend from the last seven days.
 - **Workout log:** Exercises appear as cards, with sets stacked vertically, **Done** checkboxes and an **Add set** button. History and weekly comparisons also stack vertically on mobile; missing sets are left blank in history.
 - **Routines:** In **Routine > Edit Routine**, choose a split and assign workouts to weekdays. **Full Body** supports 1–7 days; **Upper / Lower** and **Push / Pull / Legs** offer A/B workouts. Add predefined exercises or customize their prescription and form notes. Use the **Restructure Week** tab to move workouts for just one week without changing your usual routine or saved logs; you can also open it from **Workout Log**. If you have no routine, choose **Create Routine**.
 - **Meal plans:** In **Diets > Edit Plans & Diets**, use **Edit Diet Phases** to create a diet phase before assigning a plan in **Edit Meal Plans**. The Diets tab shows today's meal plan and its name when available; select another weekday to view that day's plan. Edit meal names, times, ingredients, nutrition, targets and step goals. Use **Add Ingredient** for more rows; each ingredient has a separate name and amount. Plans default to scheduled weekdays; choose **Choose a plan each day** to select from saved plans when logging nutrition.
+- **Ingredient catalog and macros:** Open **Diets > Edit Plans & Diets > Ingredients** to save ingredients with nutrition per 100 g or another reference weight. Select a saved ingredient in a meal and enter grams; Vantage calculates each known macro automatically. Custom ingredients and manual totals are still supported, and unknown values stay blank. In **Settings > Nutrition Macros**, choose which macros to track; protein, carbs, fat and fibre are on by default, with optional extras and custom macros in g or mg. Calories are always available for energy and maintenance tracking. Turning a macro off hides it without deleting saved values. Ingredient edits update linked meal plans, but saved daily logs keep their original totals.
 - **Goals and progress:** Cut and bulk phases can store a goal weight, total change and weekly loss or gain in pounds or as a percentage of your latest logged body weight. Enter the amount; the phase determines whether it is a gain or loss. Goal weight takes priority over total change. Maintenance phases track weight trends without weight goals. See **Overview** for progress. **Steps > Graphs & Stats** shows daily steps, 7-day averages, totals, highest days and step-goal progress for 7 days, 30 days, the current phase or all time.
 - **Journey:** Use **Journey** to add, rename or delete training phases and achievements.
 
@@ -120,7 +121,7 @@ Use `npm` instead of `npm.cmd` in Command Prompt.
 ## Publishing a release
 
 1. Build the Windows and Android files with `npm.cmd run desktop` and `npm.cmd run android:apk`.
-2. On GitHub, open **Releases > Draft a new release** and create a tag matching the version, such as `v1.1.11`.
+2. On GitHub, open **Releases > Draft a new release** and create a tag matching the version, such as `v1.1.12`.
 3. Upload `Vantage Setup <version>.exe`, `Vantage <version>.exe` and `Vantage Android.apk` from `release/`. The `.exe.blockmap` is optional; it is used by the desktop packaging tooling.
 4. Publish the release. GitHub Releases provides direct download links without requiring Git LFS.
 
