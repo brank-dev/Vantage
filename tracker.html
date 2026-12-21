@@ -1046,10 +1046,11 @@
         .mobile-tracking-tabs[hidden] { display: none; }
         .mobile-tracking-tabs button { min-width: 0; padding: 8px 2px; font-size: 11px; }
         .mobile-tracking-tabs button[aria-pressed="true"] { background: var(--red-dark); border-color: var(--accent); }
-        #mobileTrackingTabs { display: block; padding: 8px 12px 0; }
+        #mobileTrackingTabs { display: block; padding: 8px 12px 4px; }
         #mobileTrackingTabs[hidden] { display: none; }
-        .tracking-title { display: block; font-size: 20px; margin: 0 0 8px; }
-        .tracking-selector { display: block; position: relative; top: -4px; width: 100%; min-height: 42px; }
+        #mobileTrackingTabs::after { content: ""; position: absolute; left: 0; right: 0; bottom: -8px; height: 8px; background: var(--bg); pointer-events: none; z-index: -1; }
+        .tracking-title { display: block; font-size: 20px; margin: 0 0 4px; }
+        .tracking-selector { display: block; width: 100%; min-height: 42px; }
         .tracking-header { display: grid; gap: 0; padding: 8px 0; }
         .tracking-header[hidden] { display: none; }
         .tracking-mobile-controls { display: block; position: sticky; top: var(--mobile-header-height, 56px); z-index: 105; padding: 8px 12px 0; background: var(--bg); }
@@ -1147,14 +1148,14 @@
         #measurementTabs .responsive-menu-items > button { background: var(--bg); }
         .workout-controls button, .workout-actions button:not(.primary) { border-color: var(--line); }
         .today-steps button { padding: 14px; }
-        #strength > .workspace-nav, #nutrition > .workspace-nav, #steps > .workspace-nav { position: sticky; top: calc(var(--mobile-tracker-header-offset, 56px) + var(--mobile-tracker-tracking-offset, 80px)); z-index: 90; }
-        #body > #measurementTabs { position: sticky; top: calc(var(--mobile-tracker-header-offset, 56px) + var(--mobile-tracker-tracking-offset, 80px)); z-index: 95;
+        #strength > .workspace-nav, #nutrition > .workspace-nav, #steps > .workspace-nav { position: sticky; top: calc(var(--mobile-tracker-header-offset, 56px) + var(--mobile-tracker-tracking-offset, 88px)); z-index: 101; }
+        #body > #measurementTabs { position: sticky; top: calc(var(--mobile-tracker-header-offset, 56px) + var(--mobile-tracker-tracking-offset, 88px)); z-index: 102;
           background: var(--bg); margin: 0; padding: 0; }
-        #body > .workspace-nav { position: sticky; top: calc(var(--mobile-tracker-header-offset, 56px) + var(--mobile-tracker-tracking-offset, 80px) + var(--mobile-measurement-height, 54px)); z-index: 90; }
+        #body > .workspace-nav { position: sticky; top: calc(var(--mobile-tracker-header-offset, 56px) + var(--mobile-tracker-tracking-offset, 88px) + var(--mobile-measurement-height, 54px)); z-index: 101; }
         #measurementTabs .responsive-menu-toggle { display: none !important; }
         #measurementTabs .responsive-menu-items { display: flex !important; position: static !important; width: 100% !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; }
         #measurementTabs .responsive-menu-items > button { flex: 1; min-width: 0; text-align: center; font-weight: 400; }
-        #oneRepMaxPanel, #progressiveOverloadPanel, #personalRecordsPanel, #plateauPanel { scroll-margin-top: calc(var(--mobile-tracker-header-offset, 56px) + var(--mobile-tracker-tracking-offset, 80px) + 60px); }
+        #oneRepMaxPanel, #progressiveOverloadPanel, #personalRecordsPanel, #plateauPanel { scroll-margin-top: calc(var(--mobile-tracker-header-offset, 56px) + var(--mobile-tracker-tracking-offset, 88px) + 60px); }
         .desktop-label { display: none; }
         .mobile-label { display: inline; }
         #routinePage, #mealPlansPage { min-height: calc(100vh - 142px); }
@@ -3410,12 +3411,15 @@
         const measurements = document.getElementById("measurementTabs");
         const navigation = document.getElementById("mobileNav");
         const scale = Number.parseFloat(getComputedStyle(trackerPage).zoom) || 1;
-        document.documentElement.style.setProperty("--mobile-header-height", `${header.offsetHeight}px`);
-        document.documentElement.style.setProperty("--mobile-tracking-height", `${tracking.hidden ? 0 : tracking.offsetHeight}px`);
-        document.documentElement.style.setProperty("--mobile-measurement-height", `${measurements.getClientRects().length ? measurements.offsetHeight : 0}px`);
-        document.documentElement.style.setProperty("--mobile-tracker-header-offset", `${header.offsetHeight / scale}px`);
-        document.documentElement.style.setProperty("--mobile-tracker-tracking-offset", `${tracking.hidden ? 0 : tracking.offsetHeight / scale}px`);
-        document.documentElement.style.setProperty("--mobile-nav-offset", `${navigation.offsetHeight / scale}px`);
+        const headerHeight = header.getBoundingClientRect().height;
+        const trackingHeight = tracking.hidden ? 0 : tracking.getBoundingClientRect().height;
+        const measurementHeight = measurements.getClientRects().length ? measurements.getBoundingClientRect().height : 0;
+        document.documentElement.style.setProperty("--mobile-header-height", `${headerHeight}px`);
+        document.documentElement.style.setProperty("--mobile-tracking-height", `${trackingHeight}px`);
+        document.documentElement.style.setProperty("--mobile-measurement-height", `${measurementHeight / scale}px`);
+        document.documentElement.style.setProperty("--mobile-tracker-header-offset", `${headerHeight / scale}px`);
+        document.documentElement.style.setProperty("--mobile-tracker-tracking-offset", `${trackingHeight / scale}px`);
+        document.documentElement.style.setProperty("--mobile-nav-offset", `${navigation.getBoundingClientRect().height / scale}px`);
       }
       function syncMobileNavigation() {
         const active = document.querySelector("[data-tab].active")?.dataset.tab || "overview";

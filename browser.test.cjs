@@ -397,6 +397,12 @@ test("mobile tracking exposes four dropdown options and three sub-tabs without a
     assert.ok(Math.abs(strengthTabs.y - (tracking.y + tracking.height)) <= 1);
     const dropdown = await page.locator("#mobileTrackingSelect").boundingBox();
     assert.ok(strengthTabs.y - (dropdown.y + dropdown.height) >= 4);
+    assert.equal(await page.evaluate(() => {
+      const dropdown = document.getElementById("mobileTrackingSelect").getBoundingClientRect();
+      const tabs = document.querySelector('#strength [data-workspace-nav]').getBoundingClientRect();
+      const element = document.elementFromPoint(dropdown.x + dropdown.width / 2, (dropdown.bottom + tabs.top) / 2);
+      return element?.closest("#mobileTrackingTabs")?.id || "";
+    }), "mobileTrackingTabs");
     await page.locator("#mobileTrackingSelect").selectOption("body");
     const measurementTabs = await page.locator("#measurementTabs").boundingBox();
     const measurementSubtabs = await page.locator('#body [data-workspace-nav]').boundingBox();
@@ -432,6 +438,12 @@ test("sticky tracking rows clear each other at reduced display scale", async () 
       const sub = document.querySelector('#strength [data-workspace-nav]').getBoundingClientRect();
       return Math.abs(sub.y - tabs.bottom) <= 1;
     });
+    assert.equal(await page.evaluate(() => {
+      const dropdown = document.getElementById("mobileTrackingSelect").getBoundingClientRect();
+      const tabs = document.querySelector('#strength [data-workspace-nav]').getBoundingClientRect();
+      const element = document.elementFromPoint(dropdown.x + dropdown.width / 2, (dropdown.bottom + tabs.top) / 2);
+      return element?.closest("#mobileTrackingTabs")?.id || "";
+    }), "mobileTrackingTabs");
     const actionBottom = await page.locator(".workout-actions").evaluate((element) => element.getBoundingClientRect().bottom);
     const navTop = await page.locator("#mobileNav").evaluate((element) => element.getBoundingClientRect().top);
     assert.ok(Math.abs(actionBottom - navTop) <= 1);
@@ -2214,7 +2226,8 @@ test("meal cards stay closed except for a timed meal close to now", async () => 
     assert.deepEqual(await frame.locator("#meal-plan-content").evaluate(() => [mealTimeWindow("9:00–9:30 AM"), mealTimeWindow("2:00–3:00 PM"), mealTimeWindow("invalid")]), [[540, 570], [840, 900], null]);
     assert.equal(await cards.nth(1).locator(".meal-chevron").evaluate((element) => element.getBoundingClientRect().width), 24);
     assert.deepEqual(await frame.locator("#meal-plan-content").evaluate(() => {
-      const format = (offset) => { const date = new Date(); date.setMinutes(date.getMinutes() + offset); return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`; };
+      const direction = new Date().getHours() === 0 ? 1 : -1;
+      const format = (offset) => { const date = new Date(); date.setMinutes(date.getMinutes() + offset * direction); return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`; };
       return [nearbyMeal([{ time: format(60) }]), nearbyMeal([{ time: format(61) }])];
     }), [0, -1]);
     await frame.locator("#meal-plan-content").evaluate(() => {
