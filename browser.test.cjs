@@ -886,7 +886,7 @@ test("users can add and edit milestones, customize meal times and targets, and s
     await page.locator('[data-meal-ingredient-amount]').fill("100");
     await page.locator('[data-meal-metric="calories"]').fill("500");
     await page.locator('[data-meal-target="calories"]').fill("2000");
-    await page.locator("#nutritionPlanSteps").fill("7500");
+    assert.equal(await page.locator("#nutritionPlanSteps").count(), 0);
     await page.locator("#nutritionPlanSave").click();
     const plan = await page.evaluate(() => JSON.parse(localStorage.getItem("fitness-tracker-v1")).nutrition.plans[0]);
     assert.equal(plan.name, "My Plan");
@@ -895,7 +895,7 @@ test("users can add and edit milestones, customize meal times and targets, and s
     assert.equal(plan.days.Monday.items[0].ingredientRows[0].name, "Custom ingredients");
     assert.equal(plan.days.Monday.items[0].ingredientRows[0].amount, 100);
     assert.equal(plan.days.Monday.targets.calories, 2000);
-    assert.equal(plan.days.Monday.steps, 7500);
+    assert.equal(plan.days.Monday.steps, undefined);
     await page.locator("#showSettings").click();
     await page.locator("#settingsAccent").fill("#123456");
     await page.locator('[data-chart-color="upper"]').fill("#654321");
@@ -993,7 +993,7 @@ test("routine and diet editors place back above their keyboard-accessible tabs",
 
     await page.locator('[data-mobile-page="meals"]').click();
     await page.frameLocator("#mealPlansPage").locator("#create-diet-phase").click();
-    assert.deepEqual(await page.locator("#mealEditor [role=tab]").allTextContents(), ["Edit Meal Plans", "Edit Diet Phases", "Ingredients"]);
+    assert.deepEqual(await page.locator("#mealEditor [role=tab]").allTextContents(), ["Edit Meal Plans", "Edit Diet Phases", "Edit Ingredients"]);
     assert.equal(await page.locator("#nutritionPlansPanel").isVisible(), false);
     assert.equal(await page.locator("#dietPhasesPanel").isVisible(), true);
     const mealBack = await page.locator("#closeMealEditor").boundingBox();
@@ -1088,8 +1088,7 @@ test("daily step goal notifications fire once and only when the goal is reached"
         { title: "Diet", type: "diet", items: [["goalPhase", "Goal Phase", "maintenance"]] },
       ]);
       data.milestones = { goalPhase: date };
-      data.nutrition.plans = [{ id: "goal", name: "Goal", days: { [weekday]: { steps: 8000 } } }];
-      data.nutrition.phasePlans = { goalPhase: "goal" };
+      data.nutrition.stepGoal = 8000;
     });
     await page.locator('[data-tab="steps"]').click();
     await page.locator("#nutritionDaySteps").fill("7999");
@@ -1249,7 +1248,6 @@ test("the meal editor lives in Meal Plans and step stats use logged days and goa
     await page.locator("#showMealPlansEditor").click();
     await page.locator("#nutritionPlanName").fill("Steps Plan");
     await page.locator('[data-meal-name]').fill("Breakfast");
-    await page.locator("#nutritionPlanSteps").fill("7000");
     await page.locator("#nutritionCopyDay").click();
     await page.locator("#nutritionPlanSave").click();
     await page.locator("#closeMealEditor").click();
@@ -1265,6 +1263,8 @@ test("the meal editor lives in Meal Plans and step stats use logged days and goa
     assert.equal(await page.locator('[data-workspace="nutrition"][data-view="plans"]').count(), 0);
     await page.locator("#nutritionDayMode").selectOption("manual");
     await page.locator('[data-tab="steps"]').click();
+    await page.locator("#stepsGoal").fill("7000");
+    await page.locator("#stepsGoalForm button").click();
     await page.locator("#nutritionDaySteps").fill("8000");
     await page.locator("#stepsDayForm button[type=submit]").click();
     await page.locator("#showTracker").click();
@@ -1380,7 +1380,7 @@ test("diet phase goals follow phase type and retain weekly percentage units in e
   }
 });
 
-test("ingredient catalog scales grams, supports optional macros and survives reload", async () => {
+test("ingredient catalog scales grams and milliliters, supports optional macros and survives reload", async () => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
   page.on("dialog", (dialog) => dialog.accept());
@@ -1390,15 +1390,20 @@ test("ingredient catalog scales grams, supports optional macros and survives rel
     const frame = page.frameLocator("#mealPlansPage");
     await frame.locator("#manage-ingredients").click();
     await page.locator("#nutritionIngredientName").fill("Oats");
+    assert.equal(await page.locator("#nutritionIngredientUnit").inputValue(), "g");
     await page.locator('[data-ingredient-metric="protein"]').fill("13");
     await page.locator('[data-ingredient-metric="carbs"]').fill("68");
     await page.locator("#nutritionIngredientForm button[type=submit]").click();
     await page.locator("#nutritionIngredientName").fill("Milk");
     await page.locator("#nutritionIngredientAmount").fill("250");
+    await page.locator("#nutritionIngredientUnit").selectOption("ml");
     await page.locator('[data-ingredient-metric="protein"]').fill("8");
     await page.locator('[data-ingredient-metric="carbs"]').fill("12");
     await page.locator("#nutritionIngredientForm button[type=submit]").click();
     assert.equal(await page.locator("#nutritionIngredientList .nutrition-catalog-item").count(), 2);
+    assert.match(await page.locator("#nutritionIngredientList .nutrition-catalog-item").filter({ hasText: "Milk" }).textContent(), /Per 250 ml/);
+    assert.match(await page.locator("#nutritionIngredientList .nutrition-catalog-item").filter({ hasText: "Oats" }).textContent(), /Per 100 g/);
+    assert.equal(await page.locator("#nutritionIngredientUnit").inputValue(), "g");
     await page.locator("#nutritionMacroSettingsLink").click();
     await page.locator('[data-nutrition-macro="sodium"]').check();
     await page.locator("#nutritionCustomMacroName").fill("Added Sugar");
@@ -1408,6 +1413,7 @@ test("ingredient catalog scales grams, supports optional macros and survives rel
     await page.locator('[data-mobile-page="meals"]').click();
     await frame.locator("#manage-ingredients").click();
     await page.locator("#nutritionIngredientList .nutrition-catalog-item").filter({ hasText: "Oats" }).getByRole("button", { name: "Edit" }).click();
+    assert.equal(await page.locator("#nutritionIngredientUnit").inputValue(), "g");
     await page.locator('[data-ingredient-metric="sodium"]').fill("5");
     await page.locator('[data-ingredient-metric="custom-added-sugar"]').fill("2");
     await page.locator("#nutritionIngredientForm button[type=submit]").click();
@@ -1419,9 +1425,13 @@ test("ingredient catalog scales grams, supports optional macros and survives rel
     await page.locator("#nutritionPlanName").fill("Calculated Plan");
     await page.locator('[data-meal-name]').fill("Breakfast");
     await page.locator('[data-meal-ingredient-catalog]').selectOption({ label: "Oats" });
+    assert.equal(await page.locator('[data-meal-ingredient-unit]').inputValue(), "g");
     await page.locator('[data-meal-ingredient-amount]').fill("50");
     await page.locator("#nutritionPlanMeals").getByRole("button", { name: "Add Ingredient" }).click();
     await page.locator('[data-meal-ingredient-catalog]').nth(1).selectOption({ label: "Milk" });
+    assert.equal(await page.locator('[data-meal-ingredient-unit]').nth(1).inputValue(), "ml");
+    assert.deepEqual(await page.locator('[data-meal-ingredient-unit]').nth(1).locator("option").evaluateAll((options) => options.map((option) => option.value)), ["ml"]);
+    assert.equal(await page.locator('[data-meal-ingredient-amount]').nth(1).locator("..").textContent(), "Milliliters");
     await page.locator('[data-meal-ingredient-amount]').nth(1).fill("125");
     assert.equal(await page.locator('[data-meal-metric="protein"]').inputValue(), "10.5");
     assert.equal(await page.locator('[data-meal-metric="carbs"]').inputValue(), "40");
@@ -1432,6 +1442,8 @@ test("ingredient catalog scales grams, supports optional macros and survives rel
     let data = await page.evaluate(() => JSON.parse(localStorage.getItem("fitness-tracker-v1")).nutrition);
     assert.equal(data.plans[0].days.Monday.items[0].totals.protein, 10.5);
     assert.equal(data.plans[0].days.Monday.items[0].totals.sodium, 2.5);
+    assert.equal(data.plans[0].days.Monday.items[0].ingredientRows[1].unit, "ml");
+    assert.equal(data.ingredients.find((item) => item.name === "Milk").unit, "ml");
     assert.equal(data.ingredients.length, 2);
     assert.equal(await page.evaluate(() => JSON.parse(backupContent()).nutrition.ingredients.length), 2);
     await page.reload();
@@ -1439,6 +1451,17 @@ test("ingredient catalog scales grams, supports optional macros and survives rel
     await frame.locator("#edit-meal-plans").click();
     await page.locator("#showNutritionIngredients").click();
     assert.equal(await page.locator("#nutritionIngredientList .nutrition-catalog-item").count(), 2);
+    await page.locator("#nutritionIngredientList .nutrition-catalog-item").filter({ hasText: "Milk" }).getByRole("button", { name: "Edit" }).click();
+    assert.equal(await page.locator("#nutritionIngredientUnit").inputValue(), "ml");
+    assert.equal(await page.locator("#nutritionIngredientAmount").inputValue(), "250");
+    await page.locator("#nutritionIngredientCancel").click();
+    await page.locator("#showMealPlansEditor").click();
+    assert.equal(await page.locator('[data-meal-ingredient-unit]').nth(1).inputValue(), "ml");
+    assert.equal(await page.locator('[data-meal-metric="protein"]').inputValue(), "10.5");
+    await page.locator('[data-meal-ingredient-name]').nth(1).fill("");
+    await page.locator('[data-meal-ingredient-name]').nth(1).fill("Milk");
+    assert.equal(await page.locator('[data-meal-ingredient-unit]').nth(1).inputValue(), "ml");
+    assert.equal(await page.locator('[data-meal-metric="protein"]').inputValue(), "10.5");
     data = await page.evaluate(() => JSON.parse(localStorage.getItem("fitness-tracker-v1")).nutrition);
     assert.ok(data.macros.includes("custom-added-sugar"));
     await page.locator("#mobileSettings").click();
@@ -1448,6 +1471,119 @@ test("ingredient catalog scales grams, supports optional macros and survives rel
     assert.equal(data.macros.includes("sodium"), false);
     assert.equal(data.ingredients.find((item) => item.name === "Oats").totals.sodium, 5);
     assert.equal(data.plans[0].days.Monday.items[0].totals.sodium, 2.5);
+  } finally { await context.close(); }
+});
+
+test("saved whole and cube ingredients allow half portions and only their own units", async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  page.on("dialog", (dialog) => dialog.accept());
+  try {
+    await page.goto(origin);
+    await page.locator("#showMealPlans").click();
+    await page.frameLocator("#mealPlansPage").locator("#manage-ingredients").click();
+    for (const [name, unit, protein] of [["Egg", "whole", "6"], ["Stock", "cube", "2"]]) {
+      await page.locator("#nutritionIngredientName").fill(name);
+      await page.locator("#nutritionIngredientUnit").selectOption(unit);
+      await page.locator("#nutritionIngredientAmount").fill("1");
+      await page.locator('[data-ingredient-metric="protein"]').fill(protein);
+      await page.locator("#nutritionIngredientForm button[type=submit]").click();
+    }
+    await page.locator("#manageDietPhases").click();
+    await page.locator("#dietPhaseName").fill("Cut");
+    await page.locator("#dietPhaseKind").selectOption("cut");
+    await page.locator("#dietPhaseAddForm button[type=submit]").click();
+    await page.locator("#showMealPlansEditor").click();
+    await page.locator("#nutritionPlanName").fill("Portions");
+    await page.locator('[data-meal-name]').fill("Breakfast");
+    await page.locator('[data-meal-ingredient-catalog]').selectOption({ label: "Egg" });
+    assert.deepEqual(await page.locator('[data-meal-ingredient-unit]').locator("option").evaluateAll((options) => options.map((option) => option.value)), ["whole"]);
+    await page.locator('[data-meal-ingredient-amount]').fill("½");
+    assert.equal(await page.locator('[data-meal-metric="protein"]').inputValue(), "3");
+    await page.getByRole("button", { name: "Add Ingredient" }).click();
+    await page.locator('[data-meal-ingredient-catalog]').nth(1).selectOption({ label: "Stock" });
+    assert.deepEqual(await page.locator('[data-meal-ingredient-unit]').nth(1).locator("option").evaluateAll((options) => options.map((option) => option.value)), ["cube"]);
+    await page.locator('[data-meal-ingredient-amount]').nth(1).fill("1/2");
+    assert.equal(await page.locator('[data-meal-metric="protein"]').inputValue(), "4");
+    await page.locator("#nutritionPlanSave").click();
+    const plan = await page.evaluate(() => JSON.parse(localStorage.getItem("fitness-tracker-v1")).nutrition.plans[0]);
+    assert.deepEqual(plan.days.Monday.items[0].ingredientRows.map((row) => [row.amount, row.unit]), [[0.5, "whole"], [0.5, "cube"]]);
+    assert.match(plan.days.Monday.items[0].ingredients, /Egg – ½ whole/);
+    await page.reload();
+    await page.locator("#showMealPlans").click();
+    await page.frameLocator("#mealPlansPage").locator("#edit-meal-plans").click();
+    assert.equal(await page.locator('[data-meal-ingredient-amount]').first().inputValue(), "0.5");
+    assert.equal(await page.locator('[data-meal-ingredient-amount]').nth(1).inputValue(), "0.5");
+    assert.equal(await page.locator('[data-meal-metric="protein"]').inputValue(), "4");
+  } finally { await context.close(); }
+});
+
+test("nutrition label bounds remain editable and visible across the catalog, meals and daily logs", async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  page.on("dialog", (dialog) => dialog.accept());
+  try {
+    await page.goto(origin);
+    await page.locator('[data-mobile-page="meals"]').click();
+    const frame = page.frameLocator("#mealPlansPage");
+    await frame.getByRole("button", { name: "Edit Ingredients" }).waitFor({ state: "visible" });
+    assert.equal(await frame.getByRole("button", { name: "Edit Ingredients" }).isVisible(), true);
+    await frame.getByRole("button", { name: "Edit Ingredients" }).click();
+    await page.getByRole("tab", { name: "Edit Ingredients" }).waitFor({ state: "visible" });
+    assert.equal(await page.getByRole("tab", { name: "Edit Ingredients" }).isVisible(), true);
+    await page.locator("#nutritionIngredientName").fill("Yogurt");
+    await page.locator('[data-ingredient-metric="fat"]').fill("<0.5");
+    await page.locator('[data-ingredient-metric="protein"]').fill("8");
+    await page.locator("#nutritionIngredientForm button[type=submit]").click();
+    assert.match(await page.locator("#nutritionIngredientList").textContent(), /Fat <0\.5 g/);
+    await page.locator("#nutritionIngredientList").getByRole("button", { name: "Edit" }).click();
+    assert.equal(await page.locator('[data-ingredient-metric="fat"]').inputValue(), "<0.5");
+    await page.locator('[data-ingredient-metric="fat"]').fill("<bad");
+    await page.locator("#nutritionIngredientForm button[type=submit]").click();
+    assert.match(await page.locator("#nutritionIngredientStatus").textContent(), /non-negative nutrition values/);
+    assert.equal(await page.evaluate(() => data.nutrition.ingredients[0].totals.fat), "<0.5");
+    await page.locator('[data-ingredient-metric="fat"]').fill("<0.5");
+    await page.locator("#nutritionIngredientForm button[type=submit]").click();
+    await page.locator("#manageDietPhases").click();
+    await page.locator("#dietPhaseName").fill("Cut");
+    await page.locator("#dietPhaseKind").selectOption("cut");
+    await page.locator("#dietPhaseAddForm button[type=submit]").click();
+    await page.locator("#showMealPlansEditor").click();
+    assert.equal(await page.getByRole("button", { name: "Edit Ingredients" }).isVisible(), true);
+    await page.locator("#nutritionPlanName").fill("Bound Plan");
+    await page.locator('[data-meal-name]').fill("Breakfast");
+    await page.locator('[data-meal-ingredient-catalog]').selectOption({ label: "Yogurt" });
+    await page.locator('[data-meal-ingredient-amount]').fill("50");
+    assert.equal(await page.locator('[data-meal-metric="fat"]').inputValue(), "<0.25");
+    assert.equal(await page.locator('[data-meal-metric="protein"]').inputValue(), "4");
+    await page.locator('[data-meal-metric="carbs"]').fill("<0.5");
+    assert.match(await page.locator("#nutritionPlanTotals").textContent(), /Fat <0\.25 g/);
+    await page.locator("#nutritionPlanSave").click();
+    let nutrition = await page.evaluate(() => JSON.parse(localStorage.getItem("fitness-tracker-v1")).nutrition);
+    assert.equal(nutrition.plans[0].days.Monday.items[0].totals.fat, "<0.25");
+    assert.equal(nutrition.plans[0].days.Monday.items[0].totals.carbs, "<0.5");
+    await page.reload();
+    await page.locator('[data-mobile-page="meals"]').click();
+    await frame.locator("#edit-meal-plans").click();
+    assert.equal(await page.locator('[data-meal-metric="fat"]').inputValue(), "<0.25");
+    assert.equal(await page.locator('[data-meal-metric="carbs"]').inputValue(), "<0.5");
+    await page.locator("#closeMealEditor").click();
+    await frame.locator("#meal-plan-days .responsive-menu-toggle").click();
+    await frame.locator('[data-day="1"]').click();
+    assert.match(await frame.locator("#phase-meals").textContent(), /Fat: <0\.25 g/);
+    assert.match(await frame.locator("#phase-summary").textContent(), /<0\.25 g/);
+    await page.locator('[data-mobile-page="tracking"]').click();
+    await page.locator("#mobileTrackingTabs").getByRole("button", { name: "Nutrition" }).click();
+    await page.locator("#nutritionDayMode").selectOption("manual");
+    await page.locator('[data-nutrition-day="fat"]').fill("<0.5");
+    await page.locator('[data-nutrition-day="calories"]').fill("<100");
+    await page.locator("#nutritionDayForm button[type=submit]").click();
+    nutrition = await page.evaluate(() => JSON.parse(localStorage.getItem("fitness-tracker-v1")).nutrition);
+    assert.equal(nutrition.daily[0].totals.fat, "<0.5");
+    assert.equal(nutrition.daily[0].totals.calories, "<100");
+    assert.doesNotMatch(await page.locator("#nutritionSummary").textContent(), /<100/);
+    await page.locator('[data-workspace="nutrition"][data-view="history"]').click();
+    assert.match(await page.locator("#nutritionHistory").textContent(), /<0\.5 g/);
   } finally { await context.close(); }
 });
 

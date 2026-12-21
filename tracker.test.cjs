@@ -282,6 +282,50 @@ test("meal ingredient rows preserve legacy portions and flexible plans default t
   assert.equal(context.nutritionIngredientText(rows), "Oats – 60g\nMilk – 400ml\nCinnamon – ½ tsp\nCustom ingredient");
 });
 
+test("meal portions accept fractions and only matching units are available for saved ingredients", () => {
+  for (const [value, expected] of [["½", 0.5], ["1/2", 0.5], ["1 ½", 1.5], ["1 1/2", 1.5], ["¼", 0.25], ["¾", 0.75], ["0.5", 0.5], ["2", 2]]) {
+    assert.equal(context.nutritionPortionAmount(value), expected);
+  }
+  assert.equal(Number.isNaN(context.nutritionPortionAmount("1/0")), true);
+  assert.equal(Number.isNaN(context.nutritionPortionAmount("half")), true);
+  assert.equal(context.nutritionIngredientText([{ name: "Egg", amount: 0.5, unit: "whole" }, { name: "Stock", amount: 1.5, unit: "cube" }]),
+    "Egg – ½ whole\nStock – 1½ cube");
+  const legacy = context.nutritionIngredientRows({ ingredients: "Egg – 1 1/2 whole\nStock – ½ cube" });
+  assert.equal(legacy[0].amount, 1.5);
+  assert.equal(legacy[1].amount, 0.5);
+  const catalog = [
+    { id: "egg", name: "Egg", amount: 1, unit: "whole", totals: { protein: 6 } },
+    { id: "stock", name: "Stock", amount: 1, unit: "cube", totals: { protein: 2 } },
+  ];
+  assert.equal(context.nutritionIngredientsValid(catalog), true);
+  assert.deepEqual(Array.from(context.nutritionIngredientUnitOptions(catalog[0]), ([unit]) => unit), ["whole"]);
+  assert.deepEqual(Array.from(context.nutritionIngredientUnitOptions(catalog[1]), ([unit]) => unit), ["cube"]);
+  assert.ok(context.nutritionIngredientUnitOptions(null).length > 2);
+  assert.equal(context.nutritionIngredientTotals([{ name: "Egg", amount: 0.5, unit: "whole" }, { name: "Stock", amount: 0.5, unit: "cube" }], catalog).protein, 4);
+  assert.equal(context.nutritionIngredientTotals([{ name: "Egg", amount: 0.5, unit: "cube" }], catalog).protein, undefined);
+});
+
+test("step goals migrate out of meal plans and remain independent of them", () => {
+  const nutrition = context.nutritionMigrate({ plans: [{ id: "plan", name: "Plan", days: { Monday: { steps: 7500 } } }],
+    phasePlans: {}, daily: [] });
+  assert.equal(nutrition.stepGoal, 7500);
+  assert.equal(nutrition.plans[0].days.Monday.steps, undefined);
+  assert.equal(context.nutritionDataValid(nutrition), true);
+  assert.equal(context.nutritionDataValid({ ...nutrition, stepGoal: 0 }), false);
+  assert.equal(context.nutritionDataValid({ ...nutrition, stepGoal: 1.5 }), false);
+  assert.equal(context.nutritionMigrate({ ...nutrition, stepGoal: null }).stepGoal, null);
+  assert.equal(context.nutritionCopyPlanDay({ days: { Monday: { steps: 7500 }, Tuesday: {} } }, "Monday", "Tuesday"), false);
+  const previous = context.data.nutrition;
+  try {
+    context.data.nutrition = nutrition;
+    const stats = context.stepStats([{ date: today, steps: 8000 }], today, 7);
+    assert.equal(stats.goals, 1);
+    assert.equal(stats.reached, 1);
+    assert.equal(stats.points.at(-1).goal, 7500);
+    assert.equal(context.maintenanceStepTarget(), "7.5k");
+  } finally { context.data.nutrition = previous; }
+});
+
 test("ingredient catalog scales grams from 100 g or custom reference weights and leaves unknown macros blank", () => {
   const catalog = [
     { id: "oats", name: "Oats", amount: 100, totals: { calories: 380, protein: 13, carbs: 68, sodium: 5 } },
@@ -296,12 +340,81 @@ test("ingredient catalog scales grams from 100 g or custom reference weights and
   assert.equal(context.nutritionIngredientTotals([{ name: "Oats", amount: 100, unit: "ml" }], catalog).protein, undefined);
   assert.equal(context.nutritionIngredientTotals([{ name: "Unknown", amount: 100, unit: "g" }], catalog).protein, undefined);
   assert.equal(context.nutritionIngredientTotals([{ ingredientId: "missing", name: "Oats", amount: 100, unit: "g" }], catalog).protein, undefined);
+  assert.equal(context.nutritionIngredientTotals([{ name: "Oats", amount: 100 }], catalog).protein, 13);
   const meal = { id: "meal", name: "Breakfast", ingredientRows: rows, totals: { fat: 3 } };
   const resolved = context.nutritionResolveEntry({ items: [meal] }, catalog);
   assert.equal(resolved.items[0].totals.protein, 10.5);
   assert.equal(resolved.items[0].totals.fat, 3);
   assert.equal(resolved.totals.protein, 10.5);
   assert.equal(meal.totals.protein, undefined);
+});
+
+test("ingredient catalog scales milliliters and grams independently using each reference unit", () => {
+  const catalog = [
+    { id: "oats", name: "Oats", amount: 100, unit: "g", totals: { calories: 380, protein: 13 } },
+    { id: "milk", name: "Milk", amount: 250, unit: "ml", totals: { calories: 120, protein: 8, carbs: 12 } },
+  ];
+  const rows = [{ name: "Oats", amount: 50, unit: "g" }, { ingredientId: "milk", name: "Milk", amount: 125, unit: "ml" }];
+  const totals = context.nutritionIngredientTotals(rows, catalog, ["calories", "protein", "carbs"]);
+  assert.equal(totals.calories, 250);
+  assert.equal(totals.protein, 10.5);
+  assert.equal(totals.carbs, undefined);
+  assert.equal(context.nutritionIngredientTotals([{ name: "Milk", amount: 500, unit: "ml" }], catalog).protein, 16);
+  assert.equal(context.nutritionIngredientTotals([{ name: "Milk", amount: 125, unit: "g" }], catalog).protein, undefined);
+  assert.equal(context.nutritionIngredientTotals([{ name: "Milk", amount: 125 }], catalog).protein, undefined);
+  assert.equal(context.nutritionIngredientTotals([{ name: "Milk", amount: 125, unit: "tsp" }], catalog).protein, undefined);
+  assert.equal(context.nutritionIngredientTotals([{ name: "Milk", amount: 0, unit: "ml" }], catalog).protein, 0);
+  assert.equal(context.nutritionIngredientTotals([{ name: "Milk", amount: -1, unit: "ml" }], catalog).protein, undefined);
+  assert.equal(context.nutritionIngredientUnit(catalog[0]), "g");
+  assert.equal(context.nutritionIngredientUnit(catalog[1]), "ml");
+  assert.equal(context.nutritionIngredientsValid(catalog), true);
+  assert.equal(context.nutritionIngredientsValid([{ ...catalog[1], unit: "tsp" }]), true);
+  assert.equal(context.nutritionIngredientsValid([{ ...catalog[1], unit: "invalid" }]), false);
+  const resolved = context.nutritionResolveEntry({ items: [{ id: "meal", name: "Breakfast", ingredientRows: rows, totals: {} }] }, catalog);
+  assert.equal(resolved.items[0].totals.protein, 10.5);
+  assert.equal(resolved.totals.calories, 250);
+});
+
+test("nutrition label bounds are validated, scaled and summed without losing uncertainty", () => {
+  for (const [input, expected] of [["<0.5", "<0.5"], [" < 0.50 ", "<0.5"], [".5", 0.5], ["0", 0], ["", null],
+    ["<0", NaN], ["-0.5", NaN], [">0.5", NaN], ["<abc", NaN], ["0.5g", NaN]]) {
+    const value = context.nutritionMetricValue(input);
+    if (Number.isNaN(expected)) assert.equal(Number.isNaN(value), true);
+    else assert.equal(value, expected);
+  }
+  const catalog = [
+    { id: "oats", name: "Oats", amount: 100, totals: { fat: "<0.5", protein: 1 } },
+    { id: "milk", name: "Milk", amount: 250, unit: "ml", totals: { fat: 0.5, protein: "<0.2" } },
+  ];
+  const rows = [{ name: "Oats", amount: 50 }, { name: "Milk", amount: 125, unit: "ml" }];
+  const totals = context.nutritionIngredientTotals(rows, catalog, ["fat", "protein", "carbs"]);
+  assert.equal(totals.fat, "<0.5");
+  assert.equal(totals.protein, "<0.6");
+  assert.equal(totals.carbs, undefined);
+  assert.equal(context.nutritionIngredientTotals([{ name: "Oats", amount: 0 }], catalog).fat, 0);
+  assert.equal(context.nutritionIngredientTotals([{ name: "Oats", amount: 1 }], catalog).fat, "<0.005");
+  assert.equal(context.nutritionIngredientTotals([{ name: "Oats", amount: 100 }], catalog).fat, "<0.5");
+  assert.equal(context.nutritionMetricSum(["<0.2", "<0.3"]), "<0.5");
+  assert.equal(context.nutritionMetricSum(["<0.2", 0.1]), "<0.3");
+  assert.equal(context.nutritionMetricSum([0.2, 0.3]), 0.5);
+  assert.equal(context.nutritionMetricSum(["<0.5", null]), undefined);
+  assert.equal(context.nutritionFormat("<0.5", "fat"), "<0.5 g");
+  assert.equal(context.nutritionFormat("<0.005", "fat"), "<0.005 g");
+  assert.equal(context.nutritionIngredientsValid(catalog), true);
+  assert.equal(context.nutritionIngredientsValid([{ ...catalog[0], totals: { fat: "<0" } }]), false);
+  assert.equal(context.nutritionIngredientsValid([{ ...catalog[0], totals: { fat: ">0.5" } }]), false);
+  assert.equal(context.nutritionIngredientsValid([{ ...catalog[0], totals: { fat: -0.5 } }]), false);
+  const resolved = context.nutritionResolveEntry({ items: [
+    { id: "first", name: "First", ingredientRows: rows },
+    { id: "second", name: "Second", totals: { fat: "<0.25", protein: 2 } },
+  ] }, catalog);
+  assert.equal(resolved.items[0].totals.fat, "<0.5");
+  assert.equal(resolved.totals.fat, "<0.75");
+  assert.equal(resolved.totals.protein, "<2.6");
+  const nutrition = { plans: [{ id: "plan", name: "Plan", days: { Monday: { items: resolved.items } } }],
+    phasePlans: {}, daily: [{ date: today, mode: "manual", totals: { fat: "<0.5" } }] };
+  assert.equal(context.nutritionDataValid(nutrition), true);
+  assert.equal(context.nutritionSummary([{ date: today, totals: { calories: "<100" } }, { date: today, totals: { calories: 200 } }], today).calories, 200);
 });
 
 test("nutrition macros and catalog are validated and backed up without losing optional values", () => {
@@ -312,6 +425,8 @@ test("nutrition macros and catalog are validated and backed up without losing op
   nutrition.ingredients = [{ id: "salted", name: "Salted food", amount: 25, totals: { sodium: 200, "custom-added-sugar": 2 } }];
   assert.equal(context.nutritionDataValid(nutrition), true);
   assert.equal(context.nutritionDataValid({ ...nutrition, ingredients: [nutrition.ingredients[0], { ...nutrition.ingredients[0], id: "duplicate" }] }), false);
+  assert.equal(context.nutritionDataValid({ ...nutrition, ingredients: [{ ...nutrition.ingredients[0], unit: "ml" }] }), true);
+  assert.equal(context.nutritionDataValid({ ...nutrition, ingredients: [{ ...nutrition.ingredients[0], unit: "invalid" }] }), false);
   assert.equal(context.nutritionDataValid({ ...nutrition, macros: ["unknown"] }), false);
   assert.equal(context.nutritionDataValid({ ...nutrition, customMacros: [{ key: "invalid", label: "Bad", unit: "g" }] }), false);
   const previous = context.data.nutrition;
@@ -721,8 +836,8 @@ test("maintenance history needs enough data and does not invent estimates for mi
   assert.equal(history.points.at(-1).date, "2026-12-28");
   assert.equal(context.maintenanceHistory([], weights, "2026-12-28", "phase", "all", phase).points.length, 0);
   assert.equal(context.maintenanceWindow(logs.slice(0, 6), weights, "2026-12-28", "phase", "all", phase).estimate, null);
-  assert.equal(context.maintenanceStepTarget({ id: "builtin", days: { Monday: { steps: 7000 } } }, "Monday"), "7k");
-  assert.equal(context.maintenanceStepTarget({ id: "custom", days: { Monday: { steps: 8500 } } }, "Monday"), "8.5k");
+  assert.equal(context.maintenanceStepTarget(7000), "7k");
+  assert.equal(context.maintenanceStepTarget(8500), "8.5k");
 });
 
 test("maintenance 7-day option and current phase use distinct boundaries and minimums", () => {

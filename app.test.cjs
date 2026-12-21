@@ -86,7 +86,7 @@ test("the Android and Windows native projects use the same app ID and built asse
   assert.equal(pkg.name, "fitness-progress-tracker");
   assert.equal(JSON.parse(read("package-lock.json")).packages[""].version, pkg.version);
   assert.match(read("android/app/build.gradle"), new RegExp(`versionName "${pkg.version.replaceAll(".", "\\.")}"`));
-  assert.match(read("android/app/build.gradle"), /versionCode 18/);
+  assert.match(read("android/app/build.gradle"), /versionCode 19/);
   assert.match(read("android/app/src/main/res/values/strings.xml"), /<string name="app_name">Vantage<\/string>/);
   assert.match(read("android/app/src/main/res/values/strings.xml"), /<string name="title_activity_main">Vantage<\/string>/);
   assert.match(read("android/app/build.gradle"), new RegExp(config.appId.replaceAll(".", "\\.")));

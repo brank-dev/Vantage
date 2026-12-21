@@ -1570,10 +1570,15 @@
             <button type="submit" class="primary">Save Steps</button>
           </form>
           <p class="note" id="stepsDayStatus" role="status"></p>
+          <form id="stepsGoalForm" class="form">
+            <label>Daily Step Goal (Optional) <input id="stepsGoal" type="number" min="1" step="1" /></label>
+            <button type="submit">Save Step Goal</button>
+          </form>
+          <p class="note" id="stepsGoalStatus" role="status"></p>
         </div>
         <div class="panel" data-workspace-group="steps" data-group="insights">
           <h2>Steps</h2>
-          <p class="note">See your recorded daily steps, their 7-day average and progress toward the goals in your meal plans. Missing days are not counted as zero.</p>
+          <p class="note">See your recorded daily steps, their 7-day average and progress toward your daily step goal. Missing days are not counted as zero.</p>
           <div class="controls"><label>Lookback <select id="stepsWindow"><option value="7">7 Days</option><option value="30">30 Days</option><option value="phase">Current Phase</option><option value="all">All Time</option></select></label></div>
           <div class="steps-stats">
             <div><span>Average per logged day</span><strong id="stepsAverage">—</strong></div>
@@ -1621,10 +1626,13 @@
           <nav class="tabs editor-tabs" role="tablist" aria-label="Diets editor">
             <button type="button" role="tab" id="showMealPlansEditor" data-editor="meals" data-editor-view="plans" aria-controls="nutritionPlansPanel" aria-selected="true" tabindex="0" class="active">Edit Meal Plans</button>
             <button type="button" role="tab" id="manageDietPhases" data-editor="meals" data-editor-view="phases" aria-controls="dietPhasesPanel" aria-selected="false" tabindex="-1">Edit Diet Phases</button>
-            <button type="button" role="tab" id="showNutritionIngredients" data-editor="meals" data-editor-view="ingredients" aria-controls="nutritionIngredientsPanel" aria-selected="false" tabindex="-1">Ingredients</button>
+            <button type="button" role="tab" id="showNutritionIngredients" data-editor="meals" data-editor-view="ingredients" aria-controls="nutritionIngredientsPanel" aria-selected="false" tabindex="-1">Edit Ingredients</button>
           </nav>
         </div>
         <datalist id="nutritionIngredientOptions"></datalist>
+        <datalist id="nutritionPortionOptions">
+          <option value="½"></option><option value="1"></option><option value="1½"></option><option value="2"></option>
+        </datalist>
         <div class="panel" id="nutritionPlansPanel" data-editor-panel="meals" role="tabpanel" aria-labelledby="showMealPlansEditor">
           <h2>Meal Plans By Diet Phase</h2>
           <p class="note">Each previous, current, or upcoming diet phase has its own plan. Select a phase to add or overwrite its plan. Saved daily logs keep their original totals.</p>
@@ -1639,7 +1647,7 @@
           <form id="nutritionPlanForm" class="nutrition-editor">
             <div class="controls">
               <button type="button" id="nutritionNewPlan">Start Blank Plan</button>
-              <button type="button" id="nutritionManageIngredients">Manage Ingredients</button>
+              <button type="button" id="nutritionManageIngredients">Edit Ingredients</button>
             </div>
             <label class="nutrition-wide">Plan Name <input id="nutritionPlanName" maxlength="100" placeholder="e.g. My Meal Plan" /></label>
             <label>Plan Schedule <select id="nutritionPlanSchedule"><option value="scheduled">Days already decided</option><option value="choose">Choose a plan each day</option></select></label>
@@ -1652,9 +1660,8 @@
             </div>
             <div id="nutritionPlanMeals" class="nutrition-meal-list"></div>
             <button type="button" id="nutritionAddMeal">Add Meal</button>
-            <div class="nutrition-fields"><label>Step Goal (Optional)<input id="nutritionPlanSteps" type="number" min="0" step="1" /></label></div>
             <div class="nutrition-fields" id="nutritionPlanTargets"></div>
-            <p class="note" id="nutritionPlanHelp">Choose saved ingredients and enter their grams to calculate meal nutrition. You can also enter custom ingredients and manual totals. Unknown values remain blank.</p>
+            <p class="note" id="nutritionPlanHelp">Choose saved ingredients and enter their amount in grams or milliliters to calculate meal nutrition. The portion must use the ingredient’s saved unit; grams and milliliters are not converted. You can also enter custom ingredients and manual totals, including values such as &lt;0.5. Unknown values remain blank.</p>
             <p id="nutritionPlanTotals" aria-live="polite"></p>
             <div class="controls nutrition-actions">
               <button type="submit" id="nutritionPlanSave" class="primary">Save Plan</button>
@@ -1683,11 +1690,14 @@
         </div>
         <div class="panel" id="nutritionIngredientsPanel" data-editor-panel="meals" role="tabpanel" aria-labelledby="showNutritionIngredients" hidden>
           <h2>Ingredient Catalog</h2>
-          <p class="note">Save nutrition per 100 g, or enter a different reference weight. Vantage scales those values to the grams used in each meal. Choose which macros to track in Settings.</p>
+          <p class="note">Save nutrition per 100 g or 100 ml, or enter a different reference amount. Vantage scales those values to the matching grams or milliliters used in each meal. Enter label values such as &lt;0.5; totals keep the less-than sign when a value is uncertain. Choose which macros to track in Settings.</p>
           <div class="controls"><button type="button" id="nutritionMacroSettingsLink">Choose Nutrition Macros</button></div>
           <form id="nutritionIngredientForm" class="nutrition-editor">
             <label>Ingredient Name <input id="nutritionIngredientName" maxlength="100" required /></label>
-            <label>Nutrition is for (grams) <input id="nutritionIngredientAmount" type="number" min="0.01" step="0.01" value="100" required /></label>
+            <div class="controls">
+              <label>Nutrition is for <input id="nutritionIngredientAmount" type="number" min="0.01" step="0.01" value="100" required /></label>
+              <label>Unit <select id="nutritionIngredientUnit"></select></label>
+            </div>
             <div id="nutritionIngredientFields" class="nutrition-fields"></div>
             <div class="controls nutrition-actions"><button type="submit" class="primary">Save Ingredient</button><button type="button" id="nutritionIngredientCancel">Clear / Cancel Edit</button></div>
             <p class="note" id="nutritionIngredientStatus" role="status"></p>
@@ -2607,7 +2617,7 @@
           <h2>Create a diet phase</h2>
           <p id="meal-empty" class="meal-empty">Create a diet phase before making a meal plan so you can assign the plan to it.</p>
           <button type="button" id="create-diet-phase">Create Diet Phase</button>
-          <button type="button" id="manage-ingredients">Manage Ingredients</button>
+          <button type="button" id="manage-ingredients">Edit Ingredients</button>
         </section>
         <div id="flexible-plan" hidden><p class="phase-note">Choose from your saved meal plans when you log a day.</p><button type="button" id="choose-daily-plan">Choose Today’s Plan</button></div>
         <div id="phase-meals" class="meals" hidden></div>
@@ -2643,10 +2653,12 @@
       });
       function format(value, metric) {
         if (value == null) return "—";
-        const number = Number(value.toFixed(2)).toLocaleString("en-GB", {
-          minimumFractionDigits: metric === "steps" ? 0 : 2, maximumFractionDigits: 2,
+        const bound = typeof value === "string" && value.trim().startsWith("<");
+        const number = Number((bound ? value.trim().slice(1) : value)).toLocaleString("en-GB", {
+          minimumFractionDigits: bound || metric === "steps" ? 0 : 2, maximumFractionDigits: bound ? 12 : 2,
         });
-        return metric === "steps" ? number : `${number} ${mealState?.units?.[metric] || (metric === "calories" ? "kcal" : "g")}`;
+        const formatted = `${bound ? "<" : ""}${number}`;
+        return metric === "steps" ? formatted : `${formatted} ${mealState?.units?.[metric] || (metric === "calories" ? "kcal" : "g")}`;
       }
       function renderPhasePlan() {
         const phases = document.getElementById("phase-buttons");
@@ -2736,12 +2748,6 @@
             row.append(label, value); list.append(row);
           });
           totals.append(list); summary.append(totals);
-          if (entry.steps != null) {
-            const goal = document.createElement("section"); goal.className = "panel";
-            const title = document.createElement("h3"); title.textContent = "Daily Step Goal"; goal.append(title);
-            const value = document.createElement("p"); value.textContent = `${format(entry.steps, "steps")} steps`; goal.append(value);
-            summary.append(goal);
-          }
         }
       }
       window.renderMealPlans = (state, reset) => {
@@ -4079,6 +4085,11 @@
         setWorkspaceView(workspace, view);
       }
       const nutritionDays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+      const nutritionIngredientUnits = [
+        ["g", "Grams (g)"], ["ml", "Milliliters (ml)"], ["whole", "Whole"], ["cube", "Cube"],
+        ["slices", "Slices"], ["whole eggs", "Whole eggs"], ["tsp", "Teaspoons (tsp)"],
+      ];
+      const nutritionPortionUnits = ["whole", "cube", "slices", "whole eggs", "tsp"];
       const nutritionDefaultMacros = ["protein", "carbs", "fat", "fibre"];
       const nutritionMacroDefinitions = [
         { key: "protein", label: "Protein", unit: "g" }, { key: "carbs", label: "Carbs", unit: "g" },
@@ -4127,18 +4138,70 @@
       function nutritionNumber(value) {
         return value == null || value === "" ? null : Number(value);
       }
+      function nutritionPortionAmount(value) {
+        if (value == null || (typeof value === "string" && !value.trim())) return null;
+        if (typeof value === "number") return value;
+        if (typeof value !== "string") return NaN;
+        const text = value.trim();
+        if (/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(text)) return Number(text);
+        const parts = /^(?:(\d+)\s*)?(?:(\d+)\s*\/\s*(\d+)|([½¼¾]))$/.exec(text);
+        if (!parts) return NaN;
+        const fraction = parts[4] ? { "½": 0.5, "¼": 0.25, "¾": 0.75 }[parts[4]] : Number(parts[2]) / Number(parts[3]);
+        return Number.isFinite(fraction) ? Number(parts[1] || 0) + fraction : NaN;
+      }
+      function nutritionPortionText(amount, unit) {
+        if (!nutritionPortionUnits.includes(unit)) return String(amount);
+        const whole = Math.floor(amount), fraction = { 0.25: "¼", 0.5: "½", 0.75: "¾" }[Number((amount - whole).toFixed(2))];
+        return fraction ? `${whole || ""}${fraction}` : String(amount);
+      }
+      function nutritionMetricValue(value) {
+        if (value == null || (typeof value === "string" && !value.trim())) return null;
+        if (typeof value === "number") return value;
+        if (typeof value !== "string") return NaN;
+        const text = value.trim(), bound = /^<\s*((?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?)$/i.exec(text);
+        if (bound) {
+          const limit = Number(bound[1]);
+          return Number.isFinite(limit) && limit > 0 ? `<${limit}` : NaN;
+        }
+        return /^(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(text) ? Number(text) : NaN;
+      }
+      function nutritionMetricLimit(value) {
+        if (typeof value !== "string") return null;
+        const parsed = nutritionMetricValue(value);
+        return typeof parsed === "string" ? Number(parsed.slice(1)) : null;
+      }
+      function nutritionMetricKnown(value) {
+        return (Number.isFinite(value) && value >= 0) || nutritionMetricLimit(value) != null;
+      }
+      function nutritionMetricSum(values) {
+        if (!values.length || !values.every(nutritionMetricKnown)) return undefined;
+        const bound = values.some((value) => nutritionMetricLimit(value) != null);
+        const sum = values.reduce((total, value) => total + (nutritionMetricLimit(value) ?? value), 0);
+        if (!bound) return Number(sum.toFixed(2));
+        if (sum < 0.01) return `<${Number(sum.toPrecision(12))}`;
+        return `<${Math.ceil(Number(sum.toFixed(10)) * 100) / 100}`;
+      }
+      function nutritionMetricScale(value, amount, reference) {
+        if (amount === 0) return 0;
+        const limit = nutritionMetricLimit(value);
+        return limit == null ? value * amount / reference : `<${limit * amount / reference}`;
+      }
+      function nutritionMetricInput(input) {
+        input.type = "text"; input.inputMode = "text"; input.placeholder = "e.g. 0.5 or <0.5";
+      }
       function nutritionValue(value, integer = false) {
         return value == null || (Number.isFinite(value) && value >= 0 && (!integer || Number.isInteger(value)));
       }
       function nutritionTotalsValid(totals, custom = data.nutrition?.customMacros || []) {
         return totals && typeof totals === "object" && !Array.isArray(totals) &&
           Object.entries(totals).every(([key, value]) => (key === "calories" || nutritionMacroDefinitions.some((metric) => metric.key === key) ||
-            custom.some((metric) => metric.key === key)) && nutritionValue(value));
+            custom.some((metric) => metric.key === key)) && (value == null || nutritionMetricKnown(value)));
       }
       function nutritionIngredientsValid(value, custom = data.nutrition?.customMacros || []) {
         return value == null || (Array.isArray(value) && value.every((item) => item && typeof item.id === "string" && !!item.id &&
           typeof item.name === "string" && !!item.name.trim() && item.name.length <= 100 &&
-          Number.isFinite(item.amount) && item.amount > 0 && nutritionTotalsValid(item.totals ?? {}, custom)) &&
+          Number.isFinite(item.amount) && item.amount > 0 && (item.unit == null || nutritionIngredientUnits.some(([unit]) => unit === item.unit)) &&
+          nutritionTotalsValid(item.totals ?? {}, custom)) &&
           new Set(value.map((item) => item.id)).size === value.length &&
           new Set(value.map((item) => item.name.trim().toLowerCase())).size === value.length);
       }
@@ -4167,6 +4230,7 @@
       function nutritionDataValid(value, groups = milestoneGroups) {
         if (!value || typeof value !== "object" || Array.isArray(value) ||
             !nutritionCustomMacrosValid(value.customMacros) || !nutritionIngredientsValid(value.ingredients, value.customMacros || []) ||
+            (value.stepGoal != null && (!Number.isInteger(value.stepGoal) || value.stepGoal <= 0)) ||
             (value.macros != null && (!Array.isArray(value.macros) || value.macros.some((key) =>
               !nutritionDefinitions(value).slice(1).some((metric) => metric.key === key)) || new Set(value.macros).size !== value.macros.length)) ||
             !Array.isArray(value.plans) || !value.plans.every((plan) => nutritionPlanValid(plan, value.customMacros || [])) ||
@@ -4210,6 +4274,14 @@
             else if (!result.plans.some((item) => item.id === builtInNutritionId)) delete result.phasePlans[key];
           }
         });
+        const assigned = Object.values(result.phasePlans).map((id) => result.plans.find((plan) => plan.id === id)).filter(Boolean);
+        const plans = [...new Set([...assigned, ...result.plans])];
+        if (result.stepGoal === undefined) {
+          const goal = plans.flatMap((plan) => nutritionDays.map((day) => plan.days?.[day]?.steps))
+            .find((steps) => Number.isInteger(steps) && steps > 0);
+          if (goal != null) result.stepGoal = goal;
+        }
+        plans.forEach((plan) => Object.values(plan.days || {}).forEach((entry) => { if (entry) delete entry.steps; }));
         return result;
       }
       function nutritionIngredientLookup(row, catalog = data.nutrition.ingredients) {
@@ -4218,17 +4290,22 @@
         const name = row.name?.trim().toLowerCase();
         return name ? catalog.find((item) => item.name.trim().toLowerCase() === name) || null : null;
       }
+      function nutritionIngredientUnit(ingredient) {
+        return ingredient?.unit ?? "g";
+      }
+      function nutritionIngredientUnitOptions(ingredient) {
+        return ingredient ? nutritionIngredientUnits.filter(([unit]) => unit === nutritionIngredientUnit(ingredient)) : nutritionIngredientUnits;
+      }
       function nutritionIngredientTotals(rows, catalog = data.nutrition.ingredients, metrics = nutritionMetrics) {
         if (!Array.isArray(rows) || !rows.length) return {};
         const ingredients = rows.map((row) => nutritionIngredientLookup(row, catalog));
-        if (ingredients.some((item, index) => !item || (rows[index].unit && rows[index].unit !== "g") ||
+        if (ingredients.some((item, index) => !item || (rows[index].unit ?? "g") !== nutritionIngredientUnit(item) ||
             !Number.isFinite(rows[index].amount) || rows[index].amount < 0)) return {};
         const totals = {};
         metrics.forEach((key) => {
-          if (ingredients.every((item) => Number.isFinite(item.totals?.[key]))) {
-            totals[key] = Number(ingredients.reduce((sum, item, index) =>
-              sum + item.totals[key] * rows[index].amount / item.amount, 0).toFixed(2));
-          }
+          const value = nutritionMetricSum(ingredients.map((item, index) =>
+            nutritionMetricKnown(item.totals?.[key]) ? nutritionMetricScale(item.totals[key], rows[index].amount, item.amount) : null));
+          if (value != null) totals[key] = value;
         });
         return totals;
       }
@@ -4276,9 +4353,9 @@
           const separator = [" – ", " - ", " — ", ": "].find((value) => line.includes(value));
           if (!separator) return { name: line, amount: null, unit: "g", legacy: line };
           const index = line.indexOf(separator), name = line.slice(0, index).trim(), portion = line.slice(index + separator.length).trim();
-          const amount = /^(\d+(?:\.\d+)?|½|¼|¾)\s*(.*)$/.exec(portion);
+          const amount = /^(\d+(?:\.\d+)?\s+\d+\/\d+|\d+\s*\/\s*\d+|\d+\s*[½¼¾]|[½¼¾]|\d+(?:\.\d+)?|\.\d+)\s*(.*)$/.exec(portion);
           if (!amount) return { name: line, amount: null, unit: "g", legacy: line };
-          const value = { "½": 0.5, "¼": 0.25, "¾": 0.75 }[amount[1]] ?? Number(amount[1]);
+          const value = nutritionPortionAmount(amount[1]);
           return { name, amount: value, unit: amount[2] || "g", legacy: line };
         });
       }
@@ -4287,7 +4364,8 @@
           if (row.legacy) return row.legacy;
           const name = row.name.trim();
           if (row.amount == null) return name;
-          return `${name ? `${name} – ` : ""}${row.amount}${row.unit && row.unit !== "g" ? (row.unit === "ml" ? "ml" : ` ${row.unit}`) : "g"}`;
+          const unit = row.unit || "g";
+          return `${name ? `${name} – ` : ""}${nutritionPortionText(row.amount, unit)}${unit === "g" || unit === "ml" ? unit : ` ${unit}`}`;
         }).join("\n");
       }
       function nutritionPlanDay(plan, day) {
@@ -4297,7 +4375,7 @@
         if (!nutritionDays.includes(source) || !nutritionDays.includes(target) || source === target)
           throw Error("Choose a different destination day.");
         const entry = nutritionPlanDay(plan, source);
-        if (!entry || (!nutritionPlanItems(entry).length && !nutritionHasTotals(entry.totals) && entry.steps == null))
+        if (!entry || (!nutritionPlanItems(entry).length && !nutritionHasTotals(entry.totals)))
           return false;
         plan.days[target] = structuredClone(entry);
         return true;
@@ -4353,8 +4431,10 @@
         if (!included.length) return totals;
         Object.keys(nutritionMetricLabels).forEach((metric) => {
           const values = included.map((item) => item.totals?.[metric]);
-          if (values.some((value) => value != null) && values.every((value) => value != null))
-            totals[metric] = Number(values.reduce((sum, value) => sum + value, 0).toFixed(2));
+          if (values.some((value) => value != null)) {
+            const value = nutritionMetricSum(values);
+            if (value != null) totals[metric] = value;
+          }
         });
         return totals;
       }
@@ -4368,8 +4448,9 @@
       }
       function nutritionFormat(value, metric) {
         if (value == null) return "—";
-        const formatted = Number(value.toFixed(2)).toLocaleString("en-GB", { maximumFractionDigits: 2 });
-        return metric === "steps" ? formatted : `${formatted} ${nutritionMetricUnits[metric] || "g"}`;
+        const limit = nutritionMetricLimit(value);
+        const formatted = (limit ?? value).toLocaleString("en-GB", { maximumFractionDigits: limit == null ? 2 : 12 });
+        return metric === "steps" ? formatted : `${limit == null ? "" : "<"}${formatted} ${nutritionMetricUnits[metric] || "g"}`;
       }
       function nutritionDailyTotals(row) {
         return row?.totals || {};
@@ -4429,7 +4510,7 @@
         const startKey = start.toISOString().slice(0, 10);
         const recent = rows.filter((row) => row.date >= startKey && row.date <= todayKey);
         const steps = recent.filter((row) => row.steps != null);
-        const calories = recent.filter((row) => row.totals?.calories != null && !row.excluded?.length);
+        const calories = recent.filter((row) => Number.isFinite(row.totals?.calories) && !row.excluded?.length);
         return {
           days: recent.length,
           steps: steps.length ? Math.round(steps.reduce((sum, row) => sum + row.steps, 0) / steps.length) : null,
@@ -4518,13 +4599,13 @@
       function maintenanceCalories(value) {
         return value == null ? "—" : `${Math.round(value).toLocaleString("en-GB")} kcal`;
       }
-      function maintenanceStepTarget(plan, day) {
-        const steps = nutritionPlanDay(plan, day)?.steps;
+      function maintenanceStepTarget(steps = data.nutrition?.stepGoal) {
         if (steps == null) return "—";
         return steps >= 1000 ? `${Number((steps / 1000).toFixed(1))}k` : String(steps);
       }
       data.nutrition = nutritionMigrate(data.nutrition);
       nutritionConfigure();
+      $("stepsGoal").value = data.nutrition.stepGoal ?? "";
       function utcDate(year, month, day) {
         const date = new Date(0);
         date.setUTCHours(0, 0, 0, 0);
@@ -5914,7 +5995,7 @@
           const label = document.createElement("label");
           label.textContent = `${nutritionMetricLabels[key]} (${nutritionMetricUnits[key]})`;
           const input = document.createElement("input");
-          input.type = "number"; input.min = "0"; input.step = "0.01";
+          nutritionMetricInput(input);
           if (attribute) input.dataset[attribute] = key;
           input.value = values[key] ?? "";
           label.append(input); container.append(label);
@@ -5936,6 +6017,9 @@
         const ingredient = data.nutrition.ingredients.find((item) => item.id === nutritionIngredientEditing);
         $("nutritionIngredientName").value = ingredient?.name || "";
         $("nutritionIngredientAmount").value = ingredient?.amount ?? 100;
+        $("nutritionIngredientUnit").replaceChildren();
+        nutritionIngredientUnits.forEach(([unit, label]) => nutritionOption($("nutritionIngredientUnit"), unit, label));
+        $("nutritionIngredientUnit").value = nutritionIngredientUnit(ingredient);
         nutritionMetricFields($("nutritionIngredientFields"), ingredient?.totals || {}, "ingredientMetric");
       }
       function nutritionCatalogList() {
@@ -5951,7 +6035,7 @@
           name.textContent = ingredient.name;
           const values = nutritionMetrics.filter((key) => ingredient.totals?.[key] != null)
             .map((key) => `${nutritionMetricLabels[key]} ${nutritionFormat(ingredient.totals[key], key)}`).join(" · ");
-          totals.textContent = `Per ${ingredient.amount} g · ${values || "No nutrition entered"}`;
+          totals.textContent = `Per ${ingredient.amount} ${nutritionIngredientUnit(ingredient)} · ${values || "No nutrition entered"}`;
           detail.append(name, totals);
           const actions = document.createElement("div"); actions.className = "controls";
           const edit = document.createElement("button"); edit.type = "button"; edit.textContent = "Edit";
@@ -6007,8 +6091,6 @@
         $("nutritionAddMeal").disabled = !nutritionEditor;
         nutritionCopyTargetOptions();
         const entry = nutritionResolveEntry(nutritionPlanDay(nutritionEditor, $("nutritionPlanDay").value));
-        $("nutritionPlanSteps").disabled = !nutritionEditor;
-        $("nutritionPlanSteps").value = entry?.steps ?? "";
         $("nutritionDeletePlan").disabled = !nutritionEditor || !data.nutrition.phasePlans[$("nutritionPhase").value];
         const targets = $("nutritionPlanTargets");
         targets.replaceChildren();
@@ -6082,6 +6164,7 @@
             const ingredient = data.nutrition.ingredients.find((entry) => entry.id === picker.value);
             line.dataset.ingredientId = ingredient?.id || "";
             if (ingredient) nameInput.value = ingredient.name;
+            setIngredientUnit(ingredient);
             nutritionEditorDirty = true; nutritionPlanTotals();
           };
           nameInput.oninput = () => {
@@ -6089,17 +6172,47 @@
             line.dataset.ingredientId = ingredient?.id || "";
             if ([...picker.options].some((option) => option.value === line.dataset.ingredientId)) picker.value = line.dataset.ingredientId;
             else picker.value = "";
+            setIngredientUnit(ingredient);
           };
           nameLabel.append(nameInput, picker);
-          const amountLabel = document.createElement("label"); amountLabel.textContent = row.unit && row.unit !== "g" ? "Amount" : "Grams";
-          const amount = document.createElement("input"); amount.type = "number"; amount.min = "0"; amount.step = "0.01";
-          amount.dataset.mealIngredientAmount = ""; amount.value = row.amount ?? ""; amountLabel.append(amount);
+          const amountLabel = document.createElement("label"); amountLabel.textContent = "Grams";
+          const amount = document.createElement("input");
+          amount.dataset.mealIngredientAmount = ""; amountLabel.append(amount);
           const unitLabel = document.createElement("label"); unitLabel.textContent = "Unit";
           const unit = document.createElement("select"); unit.dataset.mealIngredientUnit = "";
-          ["g", "ml", "slices", "whole", "whole eggs", "tsp", "cube"].forEach((value) => nutritionOption(unit, value, value));
-          if (row.unit && ![...unit.options].some((option) => option.value === row.unit)) nutritionOption(unit, row.unit, row.unit);
-          unit.value = row.unit || "g";
-          unit.onchange = () => { amountLabel.firstChild.textContent = unit.value === "g" ? "Grams" : "Amount"; nutritionPlanTotals(); };
+          const setUnit = (value) => {
+            const previous = nutritionPortionAmount(amount.value);
+            const discrete = nutritionPortionUnits.includes(value);
+            amount.type = discrete ? "text" : "number";
+            if (discrete) {
+              amount.removeAttribute("min"); amount.removeAttribute("step"); amount.inputMode = "text";
+              amount.setAttribute("list", "nutritionPortionOptions"); amount.placeholder = "e.g. ½ or 1.5";
+            } else {
+              amount.min = "0"; amount.step = "0.01"; amount.inputMode = "decimal";
+              amount.removeAttribute("list"); amount.placeholder = "";
+            }
+            if (previous != null && Number.isFinite(previous)) amount.value = previous;
+            else if (amount.value) amount.value = "";
+            unit.value = value;
+            amountLabel.firstChild.textContent = unit.value === "g" ? "Grams" : unit.value === "ml" ? "Milliliters" : "Amount";
+          };
+          const setIngredientUnit = (ingredient) => {
+            const selected = unit.value;
+            unit.replaceChildren();
+            nutritionIngredientUnitOptions(ingredient).forEach(([value, label]) => nutritionOption(unit, value, label));
+            if (!ingredient && row.unit && ![...unit.options].some((option) => option.value === row.unit)) nutritionOption(unit, row.unit, row.unit);
+            if (!ingredient && selected && ![...unit.options].some((option) => option.value === selected)) nutritionOption(unit, selected, selected);
+            const value = ingredient ? nutritionIngredientUnit(ingredient) : [...unit.options].some((option) => option.value === selected) ? selected : "g";
+            setUnit(value);
+          };
+          const ingredient = nutritionIngredientLookup(row);
+          setIngredientUnit(ingredient);
+          if (row.unit && (!ingredient || row.unit === nutritionIngredientUnit(ingredient))) setUnit(row.unit);
+          if (ingredient && row.unit && row.unit !== nutritionIngredientUnit(ingredient) && row.amount != null) {
+            amount.placeholder = "Re-enter amount";
+            amount.title = `This ingredient now uses ${nutritionIngredientUnit(ingredient)}. Enter the amount again in that unit.`;
+          } else if (row.amount != null) amount.value = row.amount;
+          unit.onchange = () => { setUnit(unit.value); nutritionPlanTotals(); };
           unitLabel.append(unit);
           const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "Remove"; remove.setAttribute("aria-label", "Remove ingredient");
           remove.onclick = () => { line.remove(); nutritionEditorDirty = true; nutritionPlanTotals(); };
@@ -6116,9 +6229,7 @@
           const label = document.createElement("label");
           label.textContent = `${nutritionMetricLabels[key]} (${nutritionMetricUnits[key]})`;
           const input = document.createElement("input");
-          input.type = "number";
-          input.min = "0";
-          input.step = "0.01";
+          nutritionMetricInput(input);
           input.dataset.mealMetric = key;
           input.value = item.totals?.[key] ?? "";
           label.append(input);
@@ -6144,7 +6255,7 @@
           const rows = [...card.querySelectorAll(".ingredient-row")].map((row) => ({
             name: row.querySelector("[data-meal-ingredient-name]").value.trim(),
             ingredientId: row.dataset.ingredientId || "",
-            amount: nutritionNumber(row.querySelector("[data-meal-ingredient-amount]").value),
+            amount: nutritionPortionAmount(row.querySelector("[data-meal-ingredient-amount]").value),
             unit: row.querySelector("[data-meal-ingredient-unit]").value,
           })).filter((row) => row.name || row.amount != null);
           const calculated = nutritionIngredientTotals(rows);
@@ -6161,8 +6272,8 @@
             }
           });
           card.querySelectorAll("[data-meal-metric]").forEach((input) => {
-            const value = nutritionNumber(input.value);
-            if (value != null) totals[input.dataset.mealMetric] = value;
+            const value = nutritionMetricValue(input.value);
+            if (nutritionMetricKnown(value)) totals[input.dataset.mealMetric] = value;
           });
           return { id: card.dataset.mealId, totals };
         });
@@ -6179,7 +6290,7 @@
           const meal = { id: card.dataset.mealId, name: card.querySelector("[data-meal-name]").value.trim(),
             ingredientRows: [...card.querySelectorAll(".ingredient-row")].map((row) => {
               const name = row.querySelector("[data-meal-ingredient-name]").value.trim();
-              const amount = nutritionNumber(row.querySelector("[data-meal-ingredient-amount]").value);
+              const amount = nutritionPortionAmount(row.querySelector("[data-meal-ingredient-amount]").value);
               const unit = row.querySelector("[data-meal-ingredient-unit]").value;
               const legacy = row.dataset.legacy && row.dataset.original === JSON.stringify([name, amount, unit]) ? row.dataset.legacy : null;
               const ingredientId = row.dataset.ingredientId || nutritionIngredientLookup({ name })?.id;
@@ -6189,7 +6300,7 @@
           const time = card.querySelector("[data-meal-time]").value.trim();
           if (time) meal.time = time;
           card.querySelectorAll("[data-meal-metric]").forEach((input) => {
-            const value = nutritionNumber(input.value);
+            const value = nutritionMetricValue(input.value);
             if (value != null) meal.totals[input.dataset.mealMetric] = value;
             else delete meal.totals[input.dataset.mealMetric];
           });
@@ -6201,6 +6312,10 @@
           $("nutritionPlanStatus").textContent = "Enter an ingredient name for each amount.";
           return false;
         }
+        if (items.some((meal) => meal.ingredientRows.some((row) => row.amount != null && (!Number.isFinite(row.amount) || row.amount < 0)))) {
+          $("nutritionPlanStatus").textContent = "Enter a non-negative ingredient amount, such as 0.5 or ½.";
+          return false;
+        }
         const entry = { items };
         const targets = { ...previousEntry?.targets };
         $("nutritionPlanTargets").querySelectorAll("[data-meal-target]").forEach((input) => {
@@ -6209,8 +6324,6 @@
           else delete targets[input.dataset.mealTarget];
         });
         if (Object.keys(targets).length) entry.targets = targets;
-        const steps = nutritionNumber($("nutritionPlanSteps").value);
-        if (steps != null) entry.steps = steps;
         entry.totals = nutritionMealTotals(entry);
         nutritionEditor.days[day] = entry;
         return true;
@@ -6293,7 +6406,7 @@
           ? nutritionAssignedPlan(date)?.scheduleMode === "choose" ? "Choose a saved meal plan for today." :
             phase ? `No meal plan assigned to ${phase.name}. Assign one in Meal Plans or choose a plan here.` : "No diet phase covers this date. Choose a meal plan here or enter totals manually."
           : !nutritionHasTotals(totals) ? `${plan.name} has no known totals for ${day}${nutritionExcluded.length ? " after exclusions" : ""}.`
-            : `${plan.name} · ${day}${entry.steps != null ? ` · Step goal: ${nutritionFormat(entry.steps, "steps")}` : ""}${phase ? ` · ${phase.name}` : ""}${nutritionExcluded.length ? " · Known totals only; excluded meals are not counted." : ""}`;
+            : `${plan.name} · ${day}${phase ? ` · ${phase.name}` : ""}${nutritionExcluded.length ? " · Known totals only; excluded meals are not counted." : ""}`;
       }
       function nutritionRenderExclusions(items) {
         const list = $("nutritionDayExclusions");
@@ -6364,7 +6477,7 @@
           list.append(tr);
         });
         const summary = nutritionSummary(rows, milestoneToday().toISOString().slice(0, 10));
-        $("nutritionSummary").textContent = `Last 7 days: ${summary.days} day${summary.days === 1 ? "" : "s"} logged · Average calories: ${nutritionFormat(summary.calories, "calories")}. Calorie averages exclude partial days.`;
+        $("nutritionSummary").textContent = `Last 7 days: ${summary.days} day${summary.days === 1 ? "" : "s"} logged · Average calories: ${nutritionFormat(summary.calories, "calories")}. Calorie averages exclude partial days and less-than values.`;
       }
       function renderStepsHistory() {
         const list = $("stepsHistory");
@@ -6408,10 +6521,9 @@
             const value = byDate.get(day.toISOString().slice(0, 10));
             if (value != null) values.push(value);
           }
-          const plan = nutritionAssignedPlan(key);
           return { date: key, steps: byDate.get(key) ?? null,
             average: values.length ? Math.round(values.reduce((sum, value) => sum + value, 0) / values.length) : null,
-            goal: nutritionPlanDay(plan, nutritionDayForDate(key))?.steps ?? null };
+            goal: data.nutrition?.stepGoal ?? null };
         });
         const logged = points.filter((point) => point.steps != null);
         const goals = logged.filter((point) => point.goal != null);
@@ -6429,7 +6541,7 @@
         $("stepsLogged").textContent = stats.period ? `${stats.logged} / ${stats.period}` : "—";
         $("stepsGoals").textContent = stats.goals ? `${stats.reached} / ${stats.goals}` : "—";
         $("stepsStatus").textContent = !stats.available ? "No active diet phase. Set phase dates in Meal Plans to use Current Phase." :
-          stats.logged ? "Goals are counted only on logged days with an assigned step target." :
+          stats.logged ? "Goals are counted only on logged days when a daily step goal is set." :
           "No steps logged in this period. Add steps in the Steps logger to see your trends.";
         $("stepsChartContainer").hidden = !stats.logged;
         if (!stats.logged) {
@@ -6455,9 +6567,7 @@
         const current = history.current;
         const latest = history.points.at(-1);
         $("maintenanceCurrent").textContent = maintenanceCalories(current?.intake);
-        const phase = nutritionPhaseForDate(todayKey);
-        const plan = phase ? nutritionAssignedPlan(todayKey) : null;
-        $("maintenanceSteps").textContent = maintenanceStepTarget(plan, nutritionDayForDate(todayKey));
+        $("maintenanceSteps").textContent = maintenanceStepTarget();
         const messages = [];
         if (latest) messages.push(`Latest estimate: ${maintenanceCalories(latest.estimate)} (${dateLabel(latest.date)}).`);
         if (current?.available === false) {
@@ -6509,10 +6619,8 @@
         return window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins?.VantageSteps : null;
       }
       let automaticStepsEnabled = false;
-      function dailyStepGoal(date) {
-        const row = data.nutrition.daily.find((item) => item.date === date);
-        const plan = row?.planId ? nutritionPlanById(row.planId) : nutritionAssignedPlan(date);
-        const goal = nutritionPlanDay(plan, row?.planId && row.planDay ? row.planDay : nutritionDayForDate(date))?.steps;
+      function dailyStepGoal() {
+        const goal = data.nutrition.stepGoal;
         return Number.isInteger(goal) && goal > 0 ? goal : null;
       }
       async function renderStepGoalNotifications() {
@@ -6528,8 +6636,8 @@
         button.textContent = permission === "granted" ? "Step Goal Notifications Enabled" : "Enable Step Goal Notifications";
         status.textContent = permission === "unsupported" ? "This browser does not support step-goal notifications." :
           permission === "denied" ? "Step-goal notifications are blocked. Enable notifications in your browser or device settings." :
-            permission === "granted" ? "Vantage will notify you once per day when you reach the step goal in your assigned meal plan." :
-              "Enable notifications to be alerted once per day when you reach the step goal in your assigned meal plan.";
+            permission === "granted" ? "Vantage will notify you once per day when you reach your daily step goal." :
+              "Enable notifications to be alerted once per day when you reach your daily step goal.";
       }
       async function enableStepGoalNotifications() {
         try {
@@ -8069,9 +8177,10 @@
       };
       $("nutritionIngredientForm").onsubmit = (event) => {
         event.preventDefault();
-        const name = $("nutritionIngredientName").value.trim(), amount = nutritionNumber($("nutritionIngredientAmount").value);
+        const name = $("nutritionIngredientName").value.trim(), amount = nutritionNumber($("nutritionIngredientAmount").value),
+          unit = $("nutritionIngredientUnit").value;
         if (!name || !Number.isFinite(amount) || amount <= 0) {
-          $("nutritionIngredientStatus").textContent = "Enter an ingredient name and a reference weight greater than zero."; return;
+          $("nutritionIngredientStatus").textContent = "Enter an ingredient name and a reference amount greater than zero."; return;
         }
         if (data.nutrition.ingredients.some((item) => item.id !== nutritionIngredientEditing && item.name.trim().toLowerCase() === name.toLowerCase())) {
           $("nutritionIngredientStatus").textContent = "An ingredient with that name already exists."; return;
@@ -8080,12 +8189,12 @@
         const existing = previous.find((item) => item.id === nutritionIngredientEditing);
         const totals = { ...existing?.totals };
         $("nutritionIngredientFields").querySelectorAll("[data-ingredient-metric]").forEach((input) => {
-          const key = input.dataset.ingredientMetric, value = nutritionNumber(input.value);
+          const key = input.dataset.ingredientMetric, value = nutritionMetricValue(input.value);
           if (value == null) delete totals[key]; else totals[key] = value;
         });
-        const ingredient = { id: existing?.id || globalThis.crypto?.randomUUID?.() || `ingredient-${Date.now()}`, name, amount, totals };
+        const ingredient = { id: existing?.id || globalThis.crypto?.randomUUID?.() || `ingredient-${Date.now()}`, name, amount, unit, totals };
         if (!nutritionIngredientsValid([ingredient])) {
-          $("nutritionIngredientStatus").textContent = "Enter valid non-negative nutrition values."; return;
+          $("nutritionIngredientStatus").textContent = "Enter non-negative nutrition values, such as 0.5 or <0.5."; return;
         }
         data.nutrition.ingredients = [...previous.filter((item) => item.id !== ingredient.id), ingredient];
         try { save(); } catch (error) { data.nutrition.ingredients = previous; $("nutritionIngredientStatus").textContent = error.message; return; }
@@ -8211,7 +8320,7 @@
         if (!confirm(`Copy ${source} to ${target}? This replaces ${target}'s meals and totals.`)) return;
         if (nutritionCapturePlanDay() === false) return;
         if (!nutritionCopyPlanDay(nutritionEditor, source, target)) {
-          $("nutritionPlanStatus").textContent = `Add meals or a step goal to ${source} before copying.`;
+          $("nutritionPlanStatus").textContent = `Add meals or nutrition totals to ${source} before copying.`;
           return;
         }
         nutritionEditorDirty = true;
@@ -8246,7 +8355,7 @@
           !Object.entries(old.phasePlans).some(([key, value]) => key !== phase && value === assigned) ? assigned : `phase-${phase}`) : nutritionEditor.id;
         const plan = { ...structuredClone(nutritionEditor), id, name, scheduleMode: nutritionEditor.scheduleMode || "scheduled" };
         if (!nutritionPlanValid(plan)) {
-          $("nutritionPlanStatus").textContent = "Enter valid non-negative nutrition totals and a whole-number step goal.";
+          $("nutritionPlanStatus").textContent = "Enter non-negative nutrition totals, such as 0.5 or <0.5.";
           return;
         }
         data.nutrition = { ...old, plans: [...old.plans.filter((item) => item.id !== id), plan],
@@ -8298,7 +8407,7 @@
         const existing = data.nutrition.daily.find((row) => row.date === date);
         const totals = mode === "manual" && existing?.mode === "manual" ? { ...existing.totals } : {};
         document.querySelectorAll("[data-nutrition-day]").forEach((input) => {
-          const value = nutritionNumber(input.value);
+          const value = nutritionMetricValue(input.value);
           if (value != null) totals[input.dataset.nutritionDay] = value;
           else delete totals[input.dataset.nutritionDay];
         });
@@ -8314,7 +8423,7 @@
         let row;
         try {
           if (!nutritionTotalsValid(totals))
-            throw Error("Enter non-negative nutrition totals.");
+            throw Error("Enter non-negative nutrition totals, such as 0.5 or <0.5.");
           if (mode === "plan" && existing?.planId && (selected === existing.planId || (!selected && nutritionAssignedPlan(date)?.id === existing.planId)) &&
               existing.planDay === day && !nutritionPlanRefreshed) {
             row = { ...existing };
@@ -8343,6 +8452,21 @@
         $("nutritionDayStatus").textContent = "Day saved.";
       });
       $("stepsDayDate").value = today();
+      $("stepsGoalForm").onsubmit = (event) => {
+        event.preventDefault();
+        const goal = nutritionNumber($("stepsGoal").value);
+        if (goal != null && (!Number.isInteger(goal) || goal <= 0)) {
+          $("stepsGoalStatus").textContent = "Enter a positive whole-number step goal, or leave it blank to remove it."; return;
+        }
+        const previous = data.nutrition;
+        data.nutrition = { ...previous, stepGoal: goal };
+        try { save(); } catch (error) {
+          data.nutrition = previous;
+          $("stepsGoalStatus").textContent = "Could not save step goal: " + error.message; return;
+        }
+        renderSteps(); renderMaintenanceCalories();
+        $("stepsGoalStatus").textContent = goal == null ? "Step goal removed." : "Step goal saved.";
+      };
       $("stepsDayDate").onchange = () => {
         if (parseMilestoneDate($("stepsDayDate").value)) loadStepsDay($("stepsDayDate").value);
       };
@@ -8884,6 +9008,7 @@
           milestoneGroupsForData(groups);
           data.nutrition = nutritionMigrate(data.nutrition);
           nutritionConfigure();
+          $("stepsGoal").value = data.nutrition.stepGoal ?? "";
           nutritionIngredientEditing = null;
           nutritionCatalogFields(); nutritionCatalogList(); nutritionCatalogOptions();
           nutritionEditor = null;
