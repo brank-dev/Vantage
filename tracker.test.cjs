@@ -56,10 +56,14 @@ const context = vm.createContext({
 });
 vm.runInContext([
   section("      let dayExercises =", "      let bodyweightExercises ="),
+  section("      function workoutKey(", "      function workoutSetDone("),
+  section("      const weightUnit =", "      function applyWeightUnitLabels("),
   section("      const base =", "      let data;"),
   section("      function routineWeekStart(", "      function routinePartId("),
+  section("      function latestExerciseSession(", "      function renderWorkoutDays("),
   section("      const splitLabels =", "      const chartDefaults ="),
   section("      const chartDefaults =", "      function routineSettings("),
+  section("      function settingsValid(", "      function applyScale("),
   section("      const strengthGroupColors =", "      const muscleFields ="),
   section("      const milestoneGroups =", "      const nutritionDays ="),
   section("      const nutritionDays =", "      data.nutrition = nutritionMigrate("),
@@ -102,6 +106,41 @@ test("routine splits require a distinct weekday for every workout", () => {
   }), true);
   assert.equal(context.routineAssignmentsValid("custom", {}), false);
   assert.equal(context.routineAssignmentsValid("custom", { Saturday: "custom" }), true);
+});
+
+test("unilateral sets preserve each side and normalize for workout statistics", () => {
+  const set = { left: [20, 8], right: [22.5, 7], leftDone: true, rightDone: false };
+  assert.equal(context.workoutSides(set), set);
+  assert.deepEqual(Array.from(context.workoutSetEntries([set, [25, 6]]), (entry) => [...entry]), [[20, 8], [22.5, 7], [25, 6]]);
+  assert.equal(context.workoutSideHasValue({ left: [null, null], right: [null, null] }), false);
+  assert.equal(context.workoutSideHasValue(set), true);
+  assert.equal(context.settingsValid({ weightUnit: "lb" }), true);
+  assert.equal(context.settingsValid({ weightUnit: "stone" }), false);
+  assert.equal(context.settingsValid({ weightUnit: "kg", bodyWeightUnit: "lb" }), true);
+  assert.equal(context.settingsValid({ bodyWeightUnit: "stone" }), false);
+  assert.equal(context.displayWeight(10), 10);
+  context.data.settings.weightUnit = "lb";
+  try {
+    assert.equal(context.displayWeight(10), 22.046226218);
+    assert.equal(context.storedWeight(22.046226218), 10);
+    assert.equal(context.weightText(10), "22.05 lb");
+    context.data.settings.bodyWeightUnit = "kg";
+    assert.equal(context.displayWeight(100, "lb"), 100 / 2.2046226218);
+    assert.equal(context.storedWeight(100 / 2.2046226218, "lb"), 100);
+    assert.equal(context.bodyUnit(), "kg");
+  } finally { delete context.data.settings.weightUnit; delete context.data.settings.bodyWeightUnit; }
+});
+
+test("comparison finds each exercise's last session across workout days", () => {
+  const sessions = [
+    { exercise: "Bench Press", day: "Monday", date: "2026-12-01", workout: "upper-a" },
+    { exercise: "Bench Press", day: "Friday", date: "2026-12-18", workout: "lower-a" },
+    { exercise: "Squat", day: "Tuesday", date: "2026-12-20" },
+    { exercise: "Bench Press", day: "Monday", date: "2026-12-21" },
+  ];
+  assert.equal(context.latestExerciseSession("Bench Press", "2026-12-21", sessions), sessions[1]);
+  assert.equal(context.latestExerciseSession("Squat", "2026-12-21", sessions), sessions[2]);
+  assert.equal(context.latestExerciseSession("Unknown", "2026-12-21", sessions), null);
 });
 
 test("moving workouts swaps occupied days and keeps legacy logs attached to their workout", () => {

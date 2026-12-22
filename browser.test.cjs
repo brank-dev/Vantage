@@ -27,9 +27,8 @@ async function createDietPhaseForIngredients(page) {
   await page.locator("#closeMealEditor").click();
 }
 
-async function openDietsManage(page) {
-  const frame = page.frameLocator("#mealPlansPage");
-  if (await frame.locator("#manage-options").isHidden()) await frame.locator("#manage-toggle").click();
+async function openDietsManage(page, action) {
+  await page.frameLocator("#mealPlansPage").locator("#manage-native").selectOption(action);
 }
 
 async function openTrackerTab(page, tab) {
@@ -42,6 +41,119 @@ async function openTrackerTab(page, tab) {
     }
   } else await page.locator(`[data-tab="${tab}"]`).evaluate((button) => button.click());
 }
+
+async function selectStrengthAnalytics(page, width, view) {
+  if (width <= 760) {
+    const select = page.locator(".analytics-tabs .native-menu-select");
+    await select.waitFor({ state: "visible" });
+    await select.selectOption({ label: view[0].toUpperCase() + view.slice(1) });
+  } else await page.locator(`[data-analytics-view="${view}"]`).click();
+}
+
+test("unilateral workout entries track each side and native menus work on mobile and desktop", async () => {
+  for (const width of [390, 1280]) {
+    const context = await browser.newContext({ viewport: { width, height: 900 } });
+    const page = await context.newPage();
+    try {
+      await seedRoutine(page);
+      await page.goto(origin);
+      await openTrackerTab(page, "strength");
+      await page.evaluate(() => {
+        const date = "2026-12-21";
+        document.getElementById("sessionDate").value = date;
+        document.getElementById("sessionDate").dispatchEvent(new Event("change"));
+        document.getElementById("day").value = "Monday";
+        document.getElementById("day").dispatchEvent(new Event("change"));
+      });
+      const row = page.locator('#workoutRows tr').first();
+      if (width === 390 && await row.getAttribute("data-expanded") !== "true") await row.locator(".workout-toggle").click();
+      await row.locator(".workout-unilateral input").check();
+      if (width === 1280) {
+        assert.equal(await row.locator(".workout-unilateral input").evaluate((input) => getComputedStyle(input).width), "16px");
+        assert.equal(await row.locator(".workout-unilateral").evaluate((label) => getComputedStyle(label).gap), "4px");
+      }
+      await row.locator('[data-side="left"] input[type="number"]').nth(0).fill("20");
+      await row.locator('[data-side="left"] input[type="number"]').nth(1).fill("8");
+      await row.locator('[data-side="right"] input[type="number"]').nth(0).fill("17.5");
+      await row.locator('[data-side="right"] input[type="number"]').nth(1).fill("9");
+      assert.equal(await row.locator('[data-side-done]').first().isChecked(), true);
+      assert.equal(await row.locator('[data-side-done]').nth(1).isChecked(), true);
+      await page.locator("#saveWorkout").click();
+      const saved = await page.evaluate(() => data.sessions.find((session) => session.exercise === "Bench Press"));
+      assert.equal(saved.unilateral, true);
+      assert.deepEqual(saved.sets[0].left, [20, 8]);
+      assert.deepEqual(saved.sets[0].right, [17.5, 9]);
+      assert.equal(await page.locator("#exerciseSelect option").filter({ hasText: "Bench Press" }).count(), 1);
+      assert.equal(await page.locator("#exerciseSelect option").filter({ hasText: "Cable Tricep Pushdown" }).count(), 0);
+      await page.evaluate(() => {
+        data.sessions.push({ date: "2026-12-01", day: "Monday", workout: "upper-a", exercise: "Bench Press", sets: [[10, 8]] },
+          { date: "2026-12-14", day: "Wednesday", workout: "upper-a", exercise: "Bench Press", sets: [[15, 8]] },
+          { date: "2026-12-18", day: "Friday", workout: "lower-a", exercise: "Bench Press", sets: [[25, 8]] },
+          { date: "2026-12-20", day: "Sunday", exercise: "Squat", sets: [[50, 8]] });
+        updateWeeklyComparison();
+      });
+      assert.match(await page.locator("#weeklyPreviousHeader").textContent(), /18 Dec 2026/);
+      assert.match(await page.locator("#weeklyComparisonRows").textContent(), /25 kg/);
+      assert.doesNotMatch(await page.locator("#weeklyComparisonRows").textContent(), /50 kg/);
+      if (width === 390) {
+        const header = await page.locator(".mobile-header").boundingBox();
+        const button = await page.locator("#mobileSettings").boundingBox();
+        assert.ok(header.y + header.height - (button.y + button.height) >= 9);
+        await page.locator('[data-mobile-page="routine"]').click();
+        const select = page.frameLocator("#routinePage").locator(".native-menu-select");
+        await select.waitFor();
+        assert.equal(await select.isVisible(), true);
+      }
+    } finally { await context.close(); }
+  }
+});
+
+test("weight units persist and Current Weight only labels an available trend", async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  try {
+    await page.goto(origin);
+    assert.equal(await page.locator("#overviewWeightTrendLabel").isVisible(), false);
+    await page.locator("#showSettings").click();
+    await page.locator("#settingsBodyWeightUnit").selectOption("kg");
+    await page.locator("#settingsWeightUnit").selectOption("lb");
+    await page.locator("#settingsForm button[type=submit]").click();
+    assert.equal(await page.evaluate(() => data.settings.weightUnit), "lb");
+    assert.equal(await page.evaluate(() => data.settings.bodyWeightUnit), "kg");
+    assert.equal(await page.locator("#settingsWeightUnit").inputValue(), "lb");
+    assert.equal(await page.locator("#settingsBodyWeightUnit").inputValue(), "kg");
+    assert.match(await page.locator("#bodyWeight").evaluate((input) => input.parentElement.textContent), /Body Weight \(kg\)/);
+    assert.match(await page.locator("#oneRepMaxWeight").evaluate((input) => input.parentElement.textContent), /One-Rep Max \(lb\)/);
+    await page.reload();
+    assert.equal(await page.evaluate(() => data.settings.weightUnit), "lb");
+    assert.equal(await page.evaluate(() => data.settings.bodyWeightUnit), "kg");
+    assert.equal(await page.locator("#overviewWeightTrendLabel").isVisible(), false);
+    await page.evaluate(() => {
+      data.body = [{ date: today(), weight: 100 }];
+      renderOverview();
+    });
+    assert.equal(await page.locator("#overviewWeightTrendLabel").isVisible(), false);
+    await page.evaluate(() => {
+      data.body.push({ date: new Date(Date.now() - 86400000).toLocaleDateString("en-CA"), weight: 101 });
+      renderOverview();
+    });
+    assert.equal(await page.locator("#overviewWeightTrendLabel").isVisible(), true);
+  } finally { await context.close(); }
+});
+
+test("mobile Current Weight does not label a sparkline that is hidden", async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  try {
+    await page.goto(origin);
+    await page.evaluate(() => {
+      data.body = [{ date: today(), weight: 100 }, { date: new Date(Date.now() - 86400000).toLocaleDateString("en-CA"), weight: 101 }];
+      renderOverview();
+    });
+    assert.equal(await page.locator("#overviewWeightSparkline").isVisible(), false);
+    assert.equal(await page.locator("#overviewWeightTrendLabel").isVisible(), false);
+  } finally { await context.close(); }
+});
 
 test.before(async () => {
   server = spawn(process.execPath, [path.join(__dirname, "scripts/serve.cjs")], {
@@ -797,7 +909,7 @@ test("routine and meal menus expose their labels and separate right-side actions
     const days = await meals.locator("#meal-plan-days").boundingBox();
     const phases = await meals.locator("#phase-buttons").boundingBox();
     assert.ok(phases.y >= days.y + days.height);
-    const edit = await meals.locator("#manage-toggle").boundingBox();
+    const edit = await meals.locator("#manage-native").boundingBox();
     assert.ok(edit.x > 180);
   } finally {
     await context.close();
@@ -1087,6 +1199,7 @@ test("routine editing offers splits, weekday scheduling and predefined exercise 
     assert.equal(routine[0].exercises[0].name, "Bench Press");
     assert.equal(routine[0].exercises[0].sets, 3);
     await page.locator("#closeRoutineEditor").click();
+    await page.frameLocator("#routinePage").locator('#routine-week-days [data-weekday="Monday"]').click();
     await page.frameLocator("#routinePage").getByRole("heading", { name: "Bench Press" }).waitFor();
   } finally {
     await context.close();
@@ -1121,7 +1234,7 @@ test("routine and diet editors place back above their keyboard-accessible tabs",
 
     await page.locator('[data-mobile-page="meals"]').click();
     await page.frameLocator("#mealPlansPage").locator("#create-diet-phase").click();
-    assert.deepEqual(await page.locator("#mealEditor [role=tab]").allTextContents(), ["Edit Meal Plans", "Edit Diet Phases", "Edit Ingredients"]);
+    assert.deepEqual(await page.locator("#mealEditor [role=tab]").allTextContents(), ["Edit Diet Phases", "Edit Ingredients", "Edit Meal Plans"]);
     assert.equal(await page.locator("#nutritionPlansPanel").isVisible(), false);
     assert.equal(await page.locator("#dietPhasesPanel").isVisible(), true);
     const mealBack = await page.locator("#closeMealEditor").boundingBox();
@@ -1137,6 +1250,30 @@ test("routine and diet editors place back above their keyboard-accessible tabs",
     assert.equal(await page.locator("#mealPlansPage").isVisible(), true);
   } finally {
     await context.close();
+  }
+});
+
+test("Diets management is alphabetical and the first dropdown action can be selected repeatedly", async () => {
+  for (const width of [390, 1280]) {
+    const context = await browser.newContext({ viewport: { width, height: 900 } });
+    const page = await context.newPage();
+    try {
+      await page.addInitScript((backup) => {
+        localStorage.setItem("fitness-tracker-v1", JSON.stringify(backup));
+      }, JSON.parse(fs.readFileSync(path.join(__dirname, "vantage-backup.json"), "utf8")));
+      await page.goto(origin);
+      await page.locator(width === 390 ? '[data-mobile-page="meals"]' : "#showMealPlans").click();
+      const frame = page.frameLocator("#mealPlansPage");
+      assert.deepEqual(await frame.locator("#manage-native option").allTextContents(), ["Edit Diet Phases", "Edit Ingredients", "Edit Meal Plans"]);
+      assert.equal(await frame.locator("#manage-native").evaluate((select) => select.selectedIndex), -1);
+      for (let index = 0; index < 2; index++) {
+        await openDietsManage(page, "manage-diet-phases");
+        assert.equal(await page.locator("#dietPhasesPanel").isVisible(), true);
+        await page.locator("#closeMealEditor").click();
+        assert.equal(await frame.locator("#manage-native").evaluate((select) => select.selectedIndex), -1);
+      }
+      assert.deepEqual(await page.locator("#mealEditor [role=tab]").allTextContents(), ["Edit Diet Phases", "Edit Ingredients", "Edit Meal Plans"]);
+    } finally { await context.close(); }
   }
 });
 
@@ -1370,10 +1507,9 @@ test("the meal editor lives in Meal Plans and step stats use logged days and goa
     assert.ok(savedPhaseBounds.y - (savedActionBounds.y + savedActionBounds.height) >= 16);
     assert.equal(await page.locator("#overviewStepsPanel").isVisible(), false);
     await page.locator("#closeMealEditor").click();
-    assert.equal(await frame.getByRole("button", { name: "Manage" }).isVisible(), true);
+    assert.equal(await frame.getByRole("combobox", { name: "Manage" }).isVisible(), true);
     assert.equal(await frame.locator("#meal-plan-days").isVisible(), false);
-    await openDietsManage(page);
-    await frame.locator("#edit-meal-plans").click();
+    await openDietsManage(page, "edit-meal-plans");
     await page.locator("#manageDietPhases").click();
     const phase = page.locator("#dietPhaseList .milestone").first();
     await phase.locator(".milestone-summary").click();
@@ -1387,7 +1523,7 @@ test("the meal editor lives in Meal Plans and step stats use logged days and goa
     await page.locator("#closeMealEditor").click();
     await frame.locator("#meal-plan-days").waitFor({ state: "visible" });
     assert.equal(await frame.getByRole("button", { name: "Monday" }).isVisible(), true);
-    const editBounds = await frame.locator("#manage-toggle").boundingBox();
+    const editBounds = await frame.locator("#manage-native").boundingBox();
     const phaseBounds = await frame.locator("#phase-buttons").boundingBox();
     const dayBounds = await frame.locator("#meal-plan-days").boundingBox();
     assert.ok(phaseBounds.y - (editBounds.y + editBounds.height) >= 12);
@@ -1447,6 +1583,181 @@ test("overview shortcuts open progressive overload and personal records", async 
     assert.equal(await page.locator("#stepsWindow").isVisible(), true);
   } finally {
     await context.close();
+  }
+});
+
+test("strength analytics separates overview, comparison, progression and record cards", async () => {
+  for (const width of [390, 1280]) {
+    const context = await browser.newContext({ viewport: { width, height: 900 } });
+    const page = await context.newPage();
+    try {
+      await seedRoutine(page);
+      await page.goto(origin);
+      await openTrackerTab(page, "strength");
+      await page.evaluate(() => {
+        const date = today(), prior = new Date(`${date}T12:00:00Z`);
+        prior.setUTCDate(prior.getUTCDate() - 7);
+        data.sessions = [
+          { date: prior.toISOString().slice(0, 10), day: "Monday", workout: "upper-a", exercise: "Bench Press", sets: [[25, 8], [25, 8], [25, 8]] },
+          { date, day: "Monday", workout: "upper-a", exercise: "Bench Press", sets: [[30, 12], [30, 12], [30, 12]] },
+        ];
+        render();
+      });
+      await page.locator('[data-workspace="strength"][data-view="insights"]').click();
+      assert.equal(await page.locator("#analyticsOverview").isVisible(), true);
+      assert.equal(await page.locator("#sessionComparisonPanel").isVisible(), false);
+      assert.equal(await page.locator("#personalRecordsPanel").isVisible(), false);
+      assert.match(await page.locator("#analyticsSummary").textContent(), /Ready to Progress/);
+      const buttonStyle = (selector) => page.locator(selector).evaluate((button) => {
+        const style = getComputedStyle(button);
+        return [style.backgroundColor, style.borderTopColor, style.borderTopStyle, style.borderTopLeftRadius, style.paddingTop, style.paddingLeft];
+      });
+      assert.deepEqual(await buttonStyle('#analyticsOverview [data-open-analytics="records"]'), await buttonStyle("#bodyWeeklyToggle"));
+      assert.equal((await buttonStyle('[data-analytics-view="overview"]'))[1], "rgb(255, 255, 255)");
+      assert.equal((await buttonStyle('[data-chart-range="30"]'))[1], "rgb(255, 255, 255)");
+      await page.waitForFunction(() => Chart.getChart(document.getElementById("analyticsStrengthChart"))?.data.datasets.length === 4);
+      await selectStrengthAnalytics(page, width, "comparison");
+      await page.locator("#comparisonWorkout").selectOption("Monday");
+      assert.equal(await page.locator("#sessionComparisonPanel").isVisible(), true);
+      assert.equal(await page.locator("#analyticsOverview").isVisible(), false);
+      assert.equal(await page.locator("#analyticsOverviewHeader").isVisible(), false);
+      assert.match(await page.locator("#weeklyComparisonRows").textContent(), /Bench Press/);
+      assert.match(await page.locator("#weeklyComparisonRows").textContent(), /25 kg/);
+      assert.match(await page.locator("#weeklyComparisonRows").textContent(), /30 kg/);
+      assert.match(await page.locator("#weeklyComparisonRows").textContent(), /\+5 kg/);
+      assert.equal(await page.locator("#weeklyComparisonRows .comparison-set").count(), 6);
+      await selectStrengthAnalytics(page, width, "progression");
+      assert.equal(await page.locator("#progressiveOverloadPanel").isVisible(), true);
+      assert.equal(await page.locator("#analyticsOverview").isVisible(), false);
+      assert.equal(await page.locator("#sessionComparisonPanel").isVisible(), false);
+      await page.locator('[data-progression-filter="ready"]').click();
+      assert.equal((await buttonStyle('[data-progression-filter="ready"]'))[1], "rgb(255, 255, 255)");
+      assert.match(await page.locator("#overloadExercises").textContent(), /Bench Press/);
+      assert.match(await page.locator("#overloadExercises").textContent(), /Ready To Progress/);
+      await selectStrengthAnalytics(page, width, "records");
+      assert.equal(await page.locator("#personalRecordsPanel").isVisible(), true);
+      assert.equal(await page.locator("#analyticsOverview").isVisible(), false);
+      assert.equal(await page.locator("#analyticsOverviewHeader").isVisible(), false);
+      assert.match(await page.locator("#recordRows").textContent(), /Bench Press/);
+      assert.match(await page.locator("#recordRows").textContent(), /\+5 kg/);
+      await page.locator("#recordRows .analytics-link").click();
+      assert.equal(await page.locator("#recordRows .analytics-record-history").isVisible(), true);
+      await selectStrengthAnalytics(page, width, "overview");
+      assert.equal(await page.locator("#analyticsOverviewHeader").isVisible(), true);
+      await page.locator('#analyticsOverview [data-open-analytics="records"]').click();
+      assert.equal(await page.locator("#personalRecordsPanel").isVisible(), true);
+      if (width === 390) await page.waitForFunction(() => document.querySelector(".analytics-tabs .native-menu-select").selectedOptions[0]?.textContent === "Records");
+    } finally { await context.close(); }
+  }
+});
+
+test("tracking workspaces isolate graphs from loggers and history and analytics uses a mobile dropdown", async () => {
+  for (const width of [390, 1280]) {
+    const context = await browser.newContext({ viewport: { width, height: 900 } });
+    const page = await context.newPage();
+    try {
+      await page.goto(origin);
+      await openTrackerTab(page, "strength");
+      const workspace = (tab, view) => page.locator(`[data-workspace="${tab}"][data-view="${view}"]`);
+      assert.equal(await page.locator("#analyticsOverview").isVisible(), false);
+      await workspace("strength", "history").click();
+      assert.equal(await page.locator("#analyticsOverview").isVisible(), false);
+      assert.equal(await page.locator("#sessionComparisonPanel").isVisible(), false);
+      await workspace("strength", "insights").click();
+      assert.equal(await page.locator("#analyticsOverview").isVisible(), true);
+      const mobileSelect = page.locator(".analytics-tabs .native-menu-select");
+      if (width === 390) {
+        assert.equal(await mobileSelect.isVisible(), true);
+        assert.deepEqual(await mobileSelect.locator("option").allTextContents(), ["Overview", "Exercises", "Comparison", "Progression", "Records"]);
+        assert.equal(await page.locator('[data-analytics-view="overview"]').isVisible(), false);
+      } else assert.equal(await mobileSelect.isVisible(), false);
+      await selectStrengthAnalytics(page, width, "exercises");
+      assert.equal(await page.locator("#exerciseProgressionPanel").isVisible(), true);
+      assert.equal(await page.locator("#analyticsOverview").isVisible(), false);
+      assert.equal(await page.locator("#analyticsOverviewHeader").isVisible(), false);
+      if (width === 390) assert.equal(await mobileSelect.locator("option:checked").textContent(), "Exercises");
+      await workspace("strength", "loggers").click();
+      assert.equal(await page.locator("#analyticsOverview").isVisible(), false);
+      assert.equal(await page.locator("#exerciseProgressionPanel").isVisible(), false);
+      await workspace("strength", "history").click();
+      assert.equal(await page.locator("#exerciseProgressionPanel").isVisible(), false);
+      for (const [tab, insights] of [["body", ["#stats", "#bodyPhaseCards", "#weightChart"]], ["nutrition", ["#nutritionDashboardCards", "#nutritionTargets", "#maintenanceEstimate"]], ["steps", ["#stepsAdherence", "#stepsRing", "#stepsPhases"]]]) {
+        await openTrackerTab(page, tab);
+        if (tab === "body") await page.locator('[data-measurement-tab="weightNavelMeasurements"]').click();
+        for (const view of ["loggers", "history"]) {
+          await workspace(tab, view).click();
+          for (const selector of insights) assert.equal(await page.locator(selector).isVisible(), false, `${tab} ${view}: ${selector}`);
+        }
+        await workspace(tab, "insights").click();
+        for (const selector of insights) assert.equal(await page.locator(selector).isVisible(), true, `${tab} insights: ${selector}`);
+        if (tab === "body") {
+          await page.locator('[data-measurement-tab="muscleMeasurements"]').click();
+          assert.equal(await page.locator("#muscleDashboardCards").isVisible(), true);
+          await workspace(tab, "history").click();
+          assert.equal(await page.locator("#muscleDashboardCards").isVisible(), false);
+          assert.equal(await page.locator("#muscleSymmetry").isVisible(), false);
+          await workspace(tab, "loggers").click();
+          assert.equal(await page.locator("#muscleOverview").isVisible(), false);
+        }
+      }
+    } finally { await context.close(); }
+  }
+});
+
+test("measurement, nutrition and steps dashboards show their summaries and filters", async () => {
+  for (const width of [390, 1280]) {
+    const context = await browser.newContext({ viewport: { width, height: 900 } });
+    const page = await context.newPage();
+    try {
+      await page.goto(origin);
+      await page.evaluate(() => {
+        const date = today(), previous = new Date(`${date}T12:00:00Z`); previous.setUTCDate(previous.getUTCDate() - 7);
+        const before = previous.toISOString().slice(0, 10);
+        milestoneGroups.find((group) => group.type === "diet").items = [["startedSecondMaintenance", "Second Maintenance", "maintenance"]];
+        data.milestones = { startedSecondMaintenance: before };
+        data.milestoneEndDates = {};
+        data.body = [{ date: before, weight: 150, navel: 80 }, { date, weight: 149, navel: 79 }];
+        data.muscleMeasurements = [{ date: before, leftUpperArm: 30, rightUpperArm: 31 }, { date, leftUpperArm: 31, rightUpperArm: 31 }];
+        data.nutrition = { ...data.nutrition, plans: [], phasePlans: {}, daily: [
+          { date: before, mode: "manual", steps: 7000, totals: { calories: 2300, protein: 150 } },
+          { date, mode: "manual", steps: 8000, totals: { calories: 2300, protein: 150 } },
+        ], stepGoal: 7500 };
+        render();
+      });
+      await openTrackerTab(page, "body");
+      await page.locator('[data-workspace="body"][data-view="insights"]').click();
+      assert.match(await page.locator("#stats").textContent(), /Current Weight.*149/);
+      assert.match(await page.locator("#bodyPhaseCards").textContent(), /Phase duration/);
+      assert.equal(await page.locator("#weightChart").isVisible(), true);
+      await page.locator("#bodyDashboardRange").selectOption("all");
+      assert.match(await page.locator("#stats").textContent(), /149/);
+      await page.locator('[data-measurement-tab="muscleMeasurements"]').click();
+      assert.match(await page.locator("#muscleDashboardCards").textContent(), /2/);
+      assert.match(await page.locator("#muscleOverview").textContent(), /Left upper arm/);
+      assert.match(await page.locator("#muscleSymmetry").textContent(), /0 cm difference/);
+      assert.match(await page.locator("#muscleProgressionValues").textContent(), /31 cm/);
+      assert.equal(await page.locator("#muscleProgressionChart").isVisible(), true);
+      assert.equal(await page.locator("#muscleMeasurements svg").count(), 0);
+      await page.locator("#muscleDashboardRange").selectOption("7");
+      assert.match(await page.locator("#muscleDashboardCards").textContent(), /1/);
+      await openTrackerTab(page, "nutrition");
+      await page.locator('[data-workspace="nutrition"][data-view="insights"]').click();
+      assert.match(await page.locator("#nutritionDashboardCards").textContent(), /2,300 kcal\/day/);
+      assert.match(await page.locator("#nutritionTargets").textContent(), /150/);
+      assert.equal(await page.locator("#nutritionIntakeChart").isVisible(), true);
+      await page.locator("#nutritionDashboardRange").selectOption("all");
+      assert.match(await page.locator("#nutritionWeekly").textContent(), /2,300/);
+      await openTrackerTab(page, "steps");
+      await page.locator('[data-workspace="steps"][data-view="insights"]').click();
+      assert.equal(await page.locator("#stepsAverage").textContent(), "8,000");
+      assert.equal(await page.locator("#stepsAdherence").textContent(), "100%");
+      assert.equal(await page.locator("#stepsRingValue").textContent(), "100%");
+      assert.equal(await page.locator("#stepsChart").isVisible(), true);
+      assert.equal(await page.locator("#stepsWeek span[data-reached]").count(), 7);
+      await page.locator("#stepsWindow").selectOption("all");
+      assert.equal(await page.locator("#stepsTotal").textContent(), "15,000");
+      assert.equal(await page.locator("#stepsAdherence").textContent(), "50%");
+    } finally { await context.close(); }
   }
 });
 
@@ -1576,8 +1887,7 @@ test("ingredient catalog scales grams and milliliters, supports optional macros 
     const frame = page.frameLocator("#mealPlansPage");
     assert.equal(await frame.locator("#manage-ingredients").isVisible(), false);
     await createDietPhaseForIngredients(page);
-    await openDietsManage(page);
-    await frame.locator("#manage-ingredients").click();
+    await openDietsManage(page, "manage-ingredients");
     await page.locator("#nutritionIngredientName").fill("Oats");
     assert.equal(await page.locator("#nutritionIngredientUnit").inputValue(), "g");
     await page.locator('[data-ingredient-metric="protein"]').fill("13");
@@ -1602,8 +1912,7 @@ test("ingredient catalog scales grams and milliliters, supports optional macros 
     assert.equal(await page.locator('[data-nutrition-macro="sodium"]').isChecked(), true);
     await page.locator("#nutritionMacrosForm button[type=submit]").click();
     await page.locator('[data-mobile-page="meals"]').click();
-    await openDietsManage(page);
-    await frame.locator("#manage-ingredients").click();
+    await openDietsManage(page, "manage-ingredients");
     await page.locator("#nutritionIngredientList .nutrition-catalog-item").filter({ hasText: "Oats" }).getByRole("button", { name: "Edit" }).click();
     assert.equal(await page.locator("#nutritionIngredientUnit").inputValue(), "g");
     await page.locator('[data-ingredient-metric="sodium"]').fill("5");
@@ -1637,8 +1946,7 @@ test("ingredient catalog scales grams and milliliters, supports optional macros 
     assert.equal(await page.evaluate(() => JSON.parse(backupContent()).nutrition.ingredients.length), 2);
     await page.reload();
     await page.locator('[data-mobile-page="meals"]').click();
-    await openDietsManage(page);
-    await frame.locator("#edit-meal-plans").click();
+    await openDietsManage(page, "edit-meal-plans");
     await page.locator("#showNutritionIngredients").click();
     assert.equal(await page.locator("#nutritionIngredientList .nutrition-catalog-item").count(), 2);
     await page.locator("#nutritionIngredientList .nutrition-catalog-item").filter({ hasText: "Milk" }).getByRole("button", { name: "Edit" }).click();
@@ -1672,8 +1980,7 @@ test("saved whole and cube ingredients allow half portions and only their own un
     await page.goto(origin);
     await page.locator("#showMealPlans").click();
     await createDietPhaseForIngredients(page);
-    await openDietsManage(page);
-    await page.frameLocator("#mealPlansPage").locator("#manage-ingredients").click();
+    await openDietsManage(page, "manage-ingredients");
     for (const [name, unit, protein] of [["Egg", "whole", "6"], ["Stock", "cube", "2"]]) {
       await page.locator("#nutritionIngredientName").fill(name);
       await page.locator("#nutritionIngredientUnit").selectOption(unit);
@@ -1699,8 +2006,7 @@ test("saved whole and cube ingredients allow half portions and only their own un
     assert.match(plan.days.Monday.items[0].ingredients, /Egg – ½ whole/);
     await page.reload();
     await page.locator("#showMealPlans").click();
-    await openDietsManage(page);
-    await page.frameLocator("#mealPlansPage").locator("#edit-meal-plans").click();
+    await openDietsManage(page, "edit-meal-plans");
     assert.equal(await page.locator('[data-meal-ingredient-amount]').first().inputValue(), "0.5");
     assert.equal(await page.locator('[data-meal-ingredient-amount]').nth(1).inputValue(), "0.5");
     assert.equal(await page.locator('[data-meal-metric="protein"]').inputValue(), "4");
@@ -1717,10 +2023,8 @@ test("nutrition label bounds remain editable and visible across the catalog, mea
     const frame = page.frameLocator("#mealPlansPage");
     assert.equal(await frame.getByRole("button", { name: "Edit Ingredients" }).count(), 0);
     await createDietPhaseForIngredients(page);
-    await openDietsManage(page);
-    await frame.getByRole("button", { name: "Edit Ingredients" }).waitFor({ state: "visible" });
-    assert.equal(await frame.getByRole("button", { name: "Edit Ingredients" }).isVisible(), true);
-    await frame.getByRole("button", { name: "Edit Ingredients" }).click();
+    assert.equal(await frame.locator("#manage-native option[value=manage-ingredients]").textContent(), "Edit Ingredients");
+    await openDietsManage(page, "manage-ingredients");
     await page.getByRole("tab", { name: "Edit Ingredients" }).waitFor({ state: "visible" });
     assert.equal(await page.getByRole("tab", { name: "Edit Ingredients" }).isVisible(), true);
     await page.locator("#nutritionIngredientName").fill("Yogurt");
@@ -1752,8 +2056,7 @@ test("nutrition label bounds remain editable and visible across the catalog, mea
     assert.equal(nutrition.plans[0].days.Monday.items[0].totals.carbs, "<0.5");
     await page.reload();
     await page.locator('[data-mobile-page="meals"]').click();
-    await openDietsManage(page);
-    await frame.locator("#edit-meal-plans").click();
+    await openDietsManage(page, "edit-meal-plans");
     assert.equal(await page.locator('[data-meal-metric="fat"]').inputValue(), "<0.25");
     assert.equal(await page.locator('[data-meal-metric="carbs"]').inputValue(), "<0.5");
     await page.locator("#closeMealEditor").click();
@@ -1858,6 +2161,7 @@ test("mobile workout cards add sets and preserve done state without horizontal s
     await seedRoutine(page);
     await page.goto(origin);
     await page.locator('[data-mobile-page="tracking"]').click();
+    await page.locator("#day").selectOption("Monday");
     const row = page.locator("#workoutRows tr").first();
     await row.locator('input[type="number"]').first().fill("55");
     await row.locator('input[type="number"]').nth(1).fill("10");
@@ -2038,8 +2342,9 @@ test("routine week cards and diet macro summaries render their expandable screen
     await meals.locator("#meal-daily-summary").waitFor();
     assert.equal(await meals.locator("#meal-daily-summary .macro-grid > div").count(), 4);
     assert.equal(await meals.locator("#meal-daily-summary .macro-grid > div").first().evaluate((element) => getComputedStyle(element).borderTopColor), "rgb(239, 68, 68)");
-    await meals.locator("#manage-toggle").click();
-    assert.deepEqual(await meals.locator("#manage-options button").allTextContents(), ["Edit Meal Plans", "Edit Ingredients", "Edit Diet Phases"]);
+    assert.deepEqual(await meals.locator("#manage-native option").allTextContents(), ["Edit Diet Phases", "Edit Ingredients", "Edit Meal Plans"]);
+    assert.deepEqual(await meals.locator("#manage-options button").allTextContents(), ["Edit Diet Phases", "Edit Ingredients", "Edit Meal Plans"]);
+    assert.equal(await meals.locator("#manage-native").evaluate((select) => select.selectedIndex), -1);
     const meal = meals.locator("#phase-meals .meal-card").first();
     assert.equal(await meal.getAttribute("data-expanded"), "false");
     assert.equal(await meal.locator(".meal-icon svg").getAttribute("viewBox"), "0 0 24 24");
@@ -2347,6 +2652,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 
       const routine = page.frameLocator("#routinePage");
       await routine.locator("h1").waitFor();
       assert.equal(await routine.locator("h1").textContent(), "Routine");
+      await routine.locator('#routine-week-days [data-weekday="Monday"]').click();
       await routine.locator("article").filter({ hasText: "Bench Press" }).first().locator(".routine-edit-settings").click();
       assert.equal(await routine.locator("#editDialog").isVisible(), true);
       await routine.locator("#cancelEdit").click();
