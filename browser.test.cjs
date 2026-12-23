@@ -28,7 +28,9 @@ async function createDietPhaseForIngredients(page) {
 }
 
 async function openDietsManage(page, action) {
-  await page.frameLocator("#mealPlansPage").locator("#manage-native").selectOption(action);
+  await page.frameLocator("#mealPlansPage").locator("#edit-diets").click();
+  const tabs = { "manage-diet-phases": "manageDietPhases", "manage-ingredients": "showNutritionIngredients", "edit-meal-plans": "showMealPlansEditor" };
+  await page.locator(`#${tabs[action]}`).click();
 }
 
 async function openTrackerTab(page, tab) {
@@ -106,6 +108,360 @@ test("unilateral workout entries track each side and native menus work on mobile
       }
     } finally { await context.close(); }
   }
+});
+
+test("mobile unilateral cards collapse and hide unused set columns", async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  try {
+    await seedRoutine(page);
+    await page.goto(origin);
+    await openTrackerTab(page, "strength");
+    await page.locator("#day").selectOption("Monday");
+    const row = page.locator("#workoutRows tr").filter({ hasText: "Barbell Finger Curls" });
+    await row.locator(".workout-toggle").click();
+    await row.locator(".workout-unilateral input").check();
+    assert.equal(await row.locator('[data-set-index="0"]').isVisible(), true);
+    const empty = row.locator('[data-empty-set="true"]').first();
+    assert.equal(await empty.count(), 1);
+    assert.equal(await empty.isVisible(), false);
+    await row.locator(".workout-toggle").click();
+    assert.equal(await row.getAttribute("data-expanded"), "false");
+    assert.equal(await row.locator('[data-set-index="0"]').isVisible(), false);
+    assert.equal(await row.locator(".workout-add-cell").isVisible(), false);
+    await row.locator(".workout-toggle").click();
+    assert.equal(await row.locator('[data-set-index="0"]').isVisible(), true);
+  } finally { await context.close(); }
+});
+
+test("routine order, unilateral defaults and backups survive reload", async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  page.on("dialog", (dialog) => dialog.accept());
+  try {
+    await seedRoutine(page);
+    await page.goto(origin);
+    await page.locator("#showRoutine").click();
+    const edit = page.frameLocator("#routinePage").locator("#editRoutine");
+    assert.equal(await edit.locator("svg").getAttribute("aria-hidden"), "true");
+    assert.equal(await edit.locator("svg").evaluate((icon) => getComputedStyle(icon).width), "16px");
+    await edit.click();
+    assert.equal(await page.locator('#routineDaySelect option[value=""]').count(), 0);
+    assert.deepEqual(await page.locator("#routineDaySelect option").allTextContents(), [
+      "Monday · Upper A", "Tuesday · Lower A", "Thursday · Upper B", "Friday · Lower B",
+    ]);
+    await page.locator("#routineDaySelect").selectOption("Monday");
+    const names = await page.locator("#routineExerciseSelect option").allTextContents();
+    assert.deepEqual(names.slice(1), [...names.slice(1)].sort((a, b) => a.localeCompare(b)));
+    await page.locator("#routineExerciseSelect").selectOption("Bench Press");
+    assert.equal(await page.locator("#routineExerciseUp").isDisabled(), true);
+    await page.locator("#routineExerciseDown").click();
+    assert.equal(await page.evaluate(() => data.routine[0].exercises[1].name), "Bench Press");
+    await page.locator("#routineExerciseUnilateral").check();
+    await page.locator("#routineSettingsForm button[type=submit]").click();
+    assert.equal(await page.evaluate(() => JSON.parse(backupContent()).routine[0].exercises[1].unilateral), true);
+    await page.reload();
+    await page.locator("#showRoutine").click();
+    await page.frameLocator("#routinePage").locator("#editRoutine").click();
+    await page.locator("#routineDaySelect").selectOption("Monday");
+    await page.locator("#routineExerciseSelect").selectOption("Bench Press");
+    assert.equal(await page.locator("#routineExerciseUnilateral").isChecked(), true);
+    assert.equal(await page.locator("#routineExerciseUp").isEnabled(), true);
+    assert.equal(await page.evaluate(() => data.routine[0].exercises[1].name), "Bench Press");
+  } finally { await context.close(); }
+});
+
+test("restructured comparisons follow workout identity and progression groups unilateral sets", async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  try {
+    await seedRoutine(page);
+    await page.goto(origin);
+    await openTrackerTab(page, "strength");
+    await page.evaluate(() => {
+      data.routineWeeks = { "2026-12-07": { Tuesday: ["upper-a", "lower-a"] } };
+      data.sessions = [
+        { date: "2026-12-01", day: "Monday", workout: "upper-a", exercise: "Bench Press", sets: [[20, 8], [20, 8], [20, 8]] },
+        { date: "2026-12-01", day: "Tuesday", workout: "lower-a", exercise: "Leg Press (Standard Foot Placement)", sets: [[80, 8], [80, 8], [80, 8]] },
+        { date: "2026-12-08", day: "Tuesday", workout: "upper-a", exercise: "Bench Press", sets: [{ left: [25, 8], right: [25, 8] }], unilateral: true },
+        { date: "2026-12-08", day: "Tuesday", workout: "lower-a", exercise: "Leg Press (Standard Foot Placement)", sets: [[90, 8], [90, 8], [90, 8]] },
+      ];
+      document.getElementById("sessionDate").value = "2026-12-08";
+      renderWorkoutDays(); loadSession();
+    });
+    await page.locator('[data-workspace="strength"][data-view="insights"]').click();
+    await selectStrengthAnalytics(page, 1280, "comparison");
+    assert.deepEqual(await page.locator("#comparisonWorkout option").allTextContents(), ["Tuesday · Lower A", "Tuesday · Upper A"]);
+    await page.locator("#comparisonWorkout").selectOption("Monday");
+    await page.locator("#comparisonDate").fill("2026-12-08");
+    assert.match(await page.locator("#weeklyComparisonRows").textContent(), /Bench Press/);
+    assert.match(await page.locator("#weeklyComparisonRows").textContent(), /20 kg/);
+    assert.match(await page.locator("#weeklyComparisonRows").textContent(), /25 kg/);
+    await page.locator("#comparisonWorkout").selectOption("Tuesday");
+    await page.locator("#comparisonDate").fill("2026-12-08");
+    assert.match(await page.locator("#weeklyComparisonRows").textContent(), /Leg Press/);
+    assert.match(await page.locator("#weeklyComparisonRows").textContent(), /80 kg/);
+    assert.match(await page.locator("#weeklyComparisonRows").textContent(), /90 kg/);
+    assert.doesNotMatch(await page.locator("#weeklyComparisonRows").textContent(), /Bench Press/);
+    await page.locator("#comparisonDate").fill("2026-12-15");
+    assert.deepEqual(await page.locator("#comparisonWorkout option").allTextContents(), [
+      "Monday · Upper A", "Tuesday · Lower A", "Thursday · Upper B", "Friday · Lower B",
+    ]);
+    assert.equal(await page.locator("#comparisonWorkout").inputValue(), "Tuesday");
+    await page.locator("#comparisonDate").fill("2026-12-08");
+    assert.deepEqual(await page.locator("#comparisonWorkout option").allTextContents(), ["Tuesday · Lower A", "Tuesday · Upper A"]);
+    await page.locator("#comparisonWorkout").selectOption("Monday");
+    assert.equal(await page.locator("#comparisonDate").inputValue(), "2026-12-08");
+    await page.evaluate(() => {
+      data.routineWeeks = { "2026-12-07": { Tuesday: ["upper-a"] } };
+      document.getElementById("sessionDate").value = "2026-12-08";
+      renderWorkoutDays(); loadSession();
+    });
+    assert.deepEqual(await page.locator("#comparisonWorkout option").allTextContents(), ["Tuesday · Upper A"]);
+    assert.match(await page.locator("#weeklyComparisonRows").textContent(), /Bench Press/);
+    await page.evaluate(() => { data.sessions[2].date = today(); renderProgressiveOverload(); });
+    await selectStrengthAnalytics(page, 1280, "progression");
+    const card = page.locator(".overload-exercise").filter({ has: page.getByRole("heading", { name: "Bench Press" }) });
+    assert.equal(await card.locator(".overload-set-group").count(), 3);
+    assert.deepEqual(await card.locator(".overload-set-group").first().locator(".overload-set-label span:first-child").allTextContents(), ["Left", "Right"]);
+    assert.equal(await card.locator(".overload-set-group").first().locator("strong").textContent(), "Set 1");
+  } finally { await context.close(); }
+});
+
+test("weekday dropdowns stay Monday through Sunday while other options remain alphabetical", async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  try {
+    await seedRoutine(page);
+    await page.goto(origin);
+    await openTrackerTab(page, "strength");
+    assert.deepEqual(await page.locator("#day option").allTextContents(), [
+      "Monday · Upper A", "Tuesday · Lower A", "Thursday · Upper B", "Friday · Lower B",
+    ]);
+    assert.deepEqual(await page.locator("#nutritionPlanDay option").allTextContents(), [
+      "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday",
+    ]);
+    assert.deepEqual(await page.locator("#nutritionDayPlanDay option").allTextContents(), [
+      "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday",
+    ]);
+    assert.deepEqual(await page.locator("#routineExerciseMode option").allTextContents(), [
+      "Bodyweight + added load", "Bodyweight only", "Optional added weight", "Optional weight, reps-based strength", "Timed only", "Weighted", "Weighted timed",
+    ]);
+  } finally { await context.close(); }
+});
+
+test("Workout Logger synchronizes selected days and dates, including moved workouts and rest days", async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  try {
+    await seedRoutine(page);
+    await page.goto(origin);
+    await openTrackerTab(page, "strength");
+    await page.evaluate(() => {
+      data.routineWeeks = { "2026-12-21": { Tuesday: ["upper-a"], Wednesday: ["lower-a"], Thursday: ["upper-b"] } };
+      document.getElementById("sessionDate").value = "2026-12-23";
+      renderWorkoutDays(); loadSession();
+    });
+    assert.equal(await page.locator("#day").inputValue(), "Wednesday::lower-a");
+    await page.locator("#day").selectOption({ label: "Tuesday · Upper A" });
+    assert.equal(await page.locator("#sessionDate").inputValue(), "2026-12-22");
+    assert.equal(await page.locator("#day").inputValue(), "Tuesday::upper-a");
+    await page.locator("#sessionDate").fill("2026-12-24");
+    assert.equal(await page.locator("#day").inputValue(), "Thursday");
+    await page.locator("#sessionDate").fill("2026-12-23");
+    assert.equal(await page.locator("#day").inputValue(), "Wednesday::lower-a");
+    await page.locator("#sessionDate").fill("2026-12-21");
+    assert.equal(await page.locator("#day").inputValue(), "");
+    assert.equal(await page.locator("#workoutRows tr").count(), 0);
+    assert.match(await page.locator("#workoutStatus").textContent(), /No workouts scheduled/);
+    await page.locator("#sessionDate").fill("2026-12-23");
+    assert.equal(await page.locator("#day").inputValue(), "Wednesday::lower-a");
+  } finally { await context.close(); }
+});
+
+test("diet phase dropdowns preserve phase order and copy destinations use a nonselectable placeholder", async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  try {
+    await page.addInitScript((backup) => {
+      backup.milestoneGroups.find((group) => group.type === "diet").items = [
+        ["zeta", "Zeta Phase", "maintenance"], ["alpha", "Alpha Phase", "maintenance"], ["middle", "Middle Phase", "maintenance"],
+      ];
+      backup.milestones = {}; backup.milestoneEndDates = {}; backup.nutrition.phasePlans = {};
+      localStorage.setItem("fitness-tracker-v1", JSON.stringify(backup));
+    }, JSON.parse(fs.readFileSync(path.join(__dirname, "vantage-backup.json"), "utf8")));
+    await page.goto(origin);
+    await page.locator("#showMealPlans").click();
+    const frame = page.frameLocator("#mealPlansPage");
+    await frame.locator("#phase-buttons .native-menu-select").waitFor();
+    assert.deepEqual(await frame.locator("#phase-buttons option").allTextContents(), ["Zeta Phase", "Alpha Phase", "Middle Phase"]);
+    await openDietsManage(page, "edit-meal-plans");
+    assert.deepEqual(await page.locator("#nutritionPhase option").evaluateAll((options) => options.map((option) => option.value)), ["zeta", "alpha", "middle"]);
+    assert.deepEqual(await page.locator("#nutritionAssignPlan option").evaluateAll((options) => options.slice(1).map((option) => option.value)), ["alpha", "middle"]);
+    const placeholder = page.locator('#nutritionCopyTarget option[value=""]');
+    assert.equal(await placeholder.textContent(), "Choose a Day");
+    assert.equal(await placeholder.evaluate((option) => option.hidden && option.disabled), true);
+    assert.equal(await page.locator("#nutritionCopyTarget").inputValue(), "");
+    assert.equal(await page.locator("#nutritionCopyToDay").isDisabled(), true);
+    assert.deepEqual(await page.locator("#nutritionCopyTarget option:not([hidden])").allTextContents(), [
+      "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday",
+    ]);
+  } finally { await context.close(); }
+});
+
+test("comparison omits duplicate legacy weekdays, uses a calendar, and keeps Custom first without changing the saved split", async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  try {
+    await seedRoutine(page);
+    await page.goto(origin);
+    await openTrackerTab(page, "strength");
+    await page.evaluate(() => {
+      data.routineWeeks = { "2026-12-21": { Tuesday: ["upper-a"], Wednesday: ["lower-a"], Thursday: ["upper-b"] } };
+      data.sessions = [
+        { date: "2026-12-23", day: "Wednesday", workout: "lower-a", exercise: "Leg Press (Standard Foot Placement)", sets: [[80, 8]] },
+        { date: "2026-12-23", day: "Wednesday", workout: "legacy", exercise: "Old Exercise", sets: [[10, 8]] },
+      ];
+      document.getElementById("sessionDate").value = "2026-12-23";
+      renderWorkoutDays(); loadSession();
+    });
+    await page.locator('[data-workspace="strength"][data-view="insights"]').click();
+    await selectStrengthAnalytics(page, 1280, "comparison");
+    assert.deepEqual(await page.locator("#comparisonWorkout option").allTextContents(), [
+      "Tuesday · Upper A", "Wednesday · Lower A", "Thursday · Upper B",
+    ]);
+    await page.locator("#comparisonWorkout").selectOption({ label: "Wednesday · Lower A" });
+    assert.match(await page.locator("#weeklyComparisonRows").textContent(), /Leg Press/);
+    assert.equal(await page.locator("#comparisonDate").getAttribute("type"), "date");
+    assert.equal(await page.locator("#comparisonDate").getAttribute("list"), null);
+    assert.equal(await page.locator("#comparisonDates").count(), 0);
+    await page.locator("#showRoutine").click();
+    await page.frameLocator("#routinePage").locator("#editRoutine").click();
+    assert.equal(await page.locator("#routineSplit option").first().textContent(), "Custom");
+    assert.equal(await page.locator("#routineSplit").inputValue(), "upper-lower");
+    const options = await page.locator("#routineSplit option").allTextContents();
+    assert.deepEqual(options.slice(1), [...options.slice(1)].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })));
+  } finally { await context.close(); }
+  const emptyContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const emptyPage = await emptyContext.newPage();
+  try {
+    await emptyPage.goto(origin);
+    await emptyPage.locator("#showRoutine").click();
+    await emptyPage.frameLocator("#routinePage").locator("#createRoutine").click();
+    assert.equal(await emptyPage.locator("#routineSplit option").first().textContent(), "Custom");
+    assert.equal(await emptyPage.locator("#routineSplit").inputValue(), "custom");
+  } finally { await emptyContext.close(); }
+});
+
+test("custom split comparisons show today's moved workout and synchronize workout days with the closest calendar date", async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  try {
+    await page.addInitScript((backup) => {
+      backup.routine.forEach((day) => { day.title = day.day; delete day.id; delete day.part; });
+      backup.routineWeeks = { "2026-12-21": { Tuesday: ["Monday"], Wednesday: ["Tuesday"], Thursday: ["Thursday"] } };
+      backup.sessions = [];
+      localStorage.setItem("fitness-tracker-v1", JSON.stringify(backup));
+    }, JSON.parse(fs.readFileSync(path.join(__dirname, "vantage-backup.json"), "utf8")));
+    await page.goto(origin);
+    await openTrackerTab(page, "strength");
+    await page.evaluate(() => {
+      data.sessions = [
+        { date: "2026-12-16", day: "Tuesday", workout: "Tuesday", exercise: "Leg Press (Standard Foot Placement)", sets: [[150, 12]] },
+        { date: "2026-12-23", day: "Wednesday", workout: "Wednesday::Tuesday", exercise: "Leg Press (Standard Foot Placement)", sets: [[155, 12]] },
+        { date: "2026-12-23", day: "Wednesday", workout: "Wednesday", exercise: "Leg Extensions", sets: [[50, 10]] },
+        { date: "2026-12-23", day: "Wednesday", exercise: "Seated Leg Curls", sets: [[45, 10]] },
+      ];
+      document.getElementById("sessionDate").value = "2026-12-23";
+      renderWorkoutDays(); loadSession();
+    });
+    assert.equal(await page.locator("#day").inputValue(), "Wednesday::Tuesday");
+    await page.locator('[data-workspace="strength"][data-view="insights"]').click();
+    await selectStrengthAnalytics(page, 1280, "comparison");
+    assert.equal(await page.locator("#comparisonWorkout").inputValue(), "Tuesday");
+    assert.equal(await page.locator("#comparisonDate").inputValue(), "2026-12-23");
+    assert.match(await page.locator("#weeklyComparisonRows").textContent(), /155 kg/);
+    assert.match(await page.locator("#weeklyComparisonRows").textContent(), /50 kg/);
+    assert.match(await page.locator("#weeklyComparisonRows").textContent(), /45 kg/);
+    await page.locator("#comparisonWorkout").selectOption("Monday");
+    assert.equal(await page.locator("#comparisonDate").inputValue(), "2026-12-22");
+    await page.locator("#comparisonDate").fill("2026-12-24");
+    assert.equal(await page.locator("#comparisonWorkout").inputValue(), "Thursday");
+    await page.locator("#comparisonDate").fill("2026-12-23");
+    assert.equal(await page.locator("#comparisonWorkout").inputValue(), "Tuesday");
+    assert.match(await page.locator("#weeklyComparisonRows").textContent(), /155 kg/);
+    await page.locator("#comparisonDate").fill("2026-12-21");
+    assert.equal(await page.locator("#comparisonWorkout").inputValue(), "");
+    assert.match(await page.locator("#weeklyComparisonStatus").textContent(), /No workouts scheduled/);
+    await page.locator("#comparisonDate").fill("2026-12-23");
+    assert.equal(await page.locator("#comparisonWorkout").inputValue(), "Tuesday");
+  } finally { await context.close(); }
+});
+
+test("legacy named routines migrate to Upper / Lower and correct Tuesday sessions saved under the wrong weekday ID", async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  try {
+    await page.addInitScript((backup) => {
+      backup.routineSplit = "custom";
+      backup.routine.forEach((day) => { delete day.id; delete day.part; });
+      backup.routineWeeks = { "2026-12-21": { Tuesday: ["Monday"], Wednesday: ["Tuesday"], Thursday: ["Thursday"] } };
+      backup.sessions = [
+        { date: "2026-12-14", day: "Monday", workout: "Monday", exercise: "Bench Press", sets: [[30, 8]] },
+        { date: "2026-12-22", day: "Tuesday", workout: "Tuesday", exercise: "Bench Press", sets: [[35, 8]] },
+        { date: "2026-12-22", day: "Tuesday", workout: "Tuesday", exercise: "Lat Pulldown (Wide Grip)", sets: [[50, 8]] },
+        { date: "2026-12-23", day: "Wednesday", workout: "Wednesday::Tuesday", exercise: "Leg Press (Standard Foot Placement)", sets: [[150, 8]] },
+      ];
+      localStorage.setItem("fitness-tracker-v1", JSON.stringify(backup));
+    }, JSON.parse(fs.readFileSync(path.join(__dirname, "vantage-backup.json"), "utf8")));
+    await page.goto(origin);
+    assert.equal(await page.evaluate(() => data.routineSplit), "upper-lower");
+    assert.deepEqual(await page.evaluate(() => data.routine.map((day) => [day.day, day.id, day.part])), [
+      ["Monday", "upper-a", "Upper A"], ["Tuesday", "lower-a", "Lower A"], ["Thursday", "upper-b", "Upper B"], ["Friday", "lower-b", "Lower B"],
+    ]);
+    assert.deepEqual(await page.evaluate(() => data.routineWeeks["2026-12-21"].Tuesday), ["upper-a"]);
+    assert.deepEqual(await page.evaluate(() => data.sessions.filter((session) => session.date === "2026-12-22").map((session) => session.workout)), ["upper-a", "upper-a"]);
+    await openTrackerTab(page, "strength");
+    await page.locator('[data-workspace="strength"][data-view="insights"]').click();
+    await selectStrengthAnalytics(page, 1280, "comparison");
+    await page.locator("#comparisonDate").fill("2026-12-22");
+    assert.equal(await page.locator("#comparisonWorkout").inputValue(), "Monday");
+    assert.match(await page.locator("#weeklyComparisonRows").textContent(), /35 kg/);
+    assert.match(await page.locator("#weeklyComparisonRows").textContent(), /50 kg/);
+    assert.match(await page.locator("#weeklyComparisonRows").textContent(), /30 kg/);
+    await page.locator("#showRoutine").click();
+    await page.frameLocator("#routinePage").locator("#editRoutine").click();
+    assert.equal(await page.locator("#routineSplit").inputValue(), "upper-lower");
+  } finally { await context.close(); }
+});
+
+test("copying a meal plan between phases reuses the plan and later edits stay phase-specific", async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  page.on("dialog", (dialog) => dialog.accept());
+  try {
+    await page.goto(origin);
+    await page.locator("#showMealPlans").click();
+    await openDietsManage(page, "manage-diet-phases");
+    for (const name of ["Zeta", "Alpha"]) {
+      await page.locator("#dietPhaseName").fill(name);
+      await page.locator("#dietPhaseAddForm button").click();
+    }
+    await page.locator("#showMealPlansEditor").click();
+    const phases = await page.evaluate(() => milestoneGroups.find((group) => group.type === "diet").items);
+    await page.locator("#nutritionPhase").selectOption(phases[0][0]);
+    await page.locator('[data-meal-name]').fill("Breakfast");
+    await page.locator("#nutritionPlanSave").click();
+    await page.locator("#nutritionAssignPlan").selectOption(phases[1][0]);
+    await page.locator("#nutritionAssign").click();
+    assert.equal(await page.evaluate(() => data.nutrition.plans.length), 1);
+    assert.equal(await page.evaluate(() => new Set(Object.values(data.nutrition.phasePlans)).size), 1);
+    await page.locator("#nutritionPhase").selectOption(phases[1][0]);
+    await page.locator('[data-meal-name]').fill("Lunch");
+    await page.locator("#nutritionPlanSave").click();
+    assert.equal(await page.evaluate(() => data.nutrition.plans.length), 2);
+    assert.equal(await page.evaluate((key) => data.nutrition.plans.find((plan) => plan.id === data.nutrition.phasePlans[key]).days.Monday.items[0].name, phases[0][0]), "Breakfast");
+  } finally { await context.close(); }
 });
 
 test("weight units persist and Current Weight only labels an available trend", async () => {
@@ -496,7 +852,7 @@ test("mobile tracking exposes four dropdown options and three sub-tabs without a
     await page.locator('[data-mobile-page="tracking"]').click();
     const tabs = page.locator("#mobileTrackingTabs");
     assert.equal(await tabs.isVisible(), true);
-    assert.deepEqual(await page.locator("#mobileTrackingSelect option").allTextContents(), ["Strength Training", "Measurements", "Nutrition", "Steps"]);
+    assert.deepEqual(await page.locator("#mobileTrackingSelect option").allTextContents(), ["Measurements", "Nutrition", "Steps", "Strength Training"]);
     assert.equal(await page.locator("#measurementTabs button").first().evaluate((element) => getComputedStyle(element).fontWeight), "400");
     assert.deepEqual(await page.locator('#strength [data-workspace-nav] .responsive-menu-items button').allTextContents(), ["LoggersLogger", "Graphs & Stats", "History"]);
     assert.equal(await page.locator('#strength [data-workspace-nav]').getByRole("button", { name: "Logger" }).isVisible(), true);
@@ -909,7 +1265,7 @@ test("routine and meal menus expose their labels and separate right-side actions
     const days = await meals.locator("#meal-plan-days").boundingBox();
     const phases = await meals.locator("#phase-buttons").boundingBox();
     assert.ok(phases.y >= days.y + days.height);
-    const edit = await meals.locator("#manage-native").boundingBox();
+    const edit = await meals.locator("#edit-diets").boundingBox();
     assert.ok(edit.x > 180);
   } finally {
     await context.close();
@@ -1105,7 +1461,8 @@ test("users can add and edit milestones, customize meal times and targets, and s
     await page.locator("#showMealPlans").click();
     const mealFrame = page.frameLocator("#mealPlansPage");
     assert.match(await mealFrame.locator("#meal-empty").textContent(), /Create a diet phase/);
-    assert.equal(await mealFrame.locator("#manage-diet-phases").isVisible(), false);
+    await mealFrame.locator("#edit-diets").waitFor({ state: "visible" });
+    assert.equal(await mealFrame.locator("#edit-diets").isVisible(), true);
     await mealFrame.locator("#create-diet-phase").click();
     await page.locator("#dietPhaseName").fill("My Cut");
     await page.locator("#dietPhaseKind").selectOption("cut");
@@ -1253,7 +1610,7 @@ test("routine and diet editors place back above their keyboard-accessible tabs",
   }
 });
 
-test("Diets management is alphabetical and the first dropdown action can be selected repeatedly", async () => {
+test("Diets opens the three alphabetical editor tabs directly and repeatedly", async () => {
   for (const width of [390, 1280]) {
     const context = await browser.newContext({ viewport: { width, height: 900 } });
     const page = await context.newPage();
@@ -1264,13 +1621,13 @@ test("Diets management is alphabetical and the first dropdown action can be sele
       await page.goto(origin);
       await page.locator(width === 390 ? '[data-mobile-page="meals"]' : "#showMealPlans").click();
       const frame = page.frameLocator("#mealPlansPage");
-      assert.deepEqual(await frame.locator("#manage-native option").allTextContents(), ["Edit Diet Phases", "Edit Ingredients", "Edit Meal Plans"]);
-      assert.equal(await frame.locator("#manage-native").evaluate((select) => select.selectedIndex), -1);
+      assert.equal(await frame.locator("#edit-diets").textContent(), "Edit Diets");
+      assert.equal(await frame.locator("#manage-native").count(), 0);
       for (let index = 0; index < 2; index++) {
         await openDietsManage(page, "manage-diet-phases");
         assert.equal(await page.locator("#dietPhasesPanel").isVisible(), true);
         await page.locator("#closeMealEditor").click();
-        assert.equal(await frame.locator("#manage-native").evaluate((select) => select.selectedIndex), -1);
+        assert.equal(await frame.locator("#edit-diets").isVisible(), true);
       }
       assert.deepEqual(await page.locator("#mealEditor [role=tab]").allTextContents(), ["Edit Diet Phases", "Edit Ingredients", "Edit Meal Plans"]);
     } finally { await context.close(); }
@@ -1466,7 +1823,7 @@ test("a temporary week can move or combine workouts without changing the usual r
     await page.locator('.overview-shortcuts [data-jump-tab="strength"]').evaluate((button) => button.click());
     await page.locator("#sessionDate").fill("2026-12-08");
     assert.deepEqual(await page.locator("#day option").allTextContents(), [
-      "Tuesday · Upper A", "Tuesday · Lower A", "Thursday · Upper B", "Friday · Lower B",
+      "Tuesday · Lower A", "Tuesday · Upper A", "Thursday · Upper B", "Friday · Lower B",
     ]);
   } finally {
     await context.close();
@@ -1482,7 +1839,7 @@ test("the meal editor lives in Meal Plans and step stats use logged days and goa
     await page.locator("#showMealPlans").click();
     const frame = page.frameLocator("#mealPlansPage");
     await frame.locator("#meal-empty").waitFor({ state: "visible" });
-    assert.equal(await frame.locator("#edit-meal-plans").isVisible(), false);
+    assert.equal(await frame.locator("#edit-diets").isVisible(), true);
     assert.equal(await frame.locator("#meal-plan-days").isVisible(), false);
     assert.equal(await frame.locator("#meal-page-title").isVisible(), false);
     assert.equal(await frame.locator("#meal-page-intro").isVisible(), false);
@@ -1507,7 +1864,7 @@ test("the meal editor lives in Meal Plans and step stats use logged days and goa
     assert.ok(savedPhaseBounds.y - (savedActionBounds.y + savedActionBounds.height) >= 16);
     assert.equal(await page.locator("#overviewStepsPanel").isVisible(), false);
     await page.locator("#closeMealEditor").click();
-    assert.equal(await frame.getByRole("combobox", { name: "Manage" }).isVisible(), true);
+    assert.equal(await frame.getByRole("button", { name: "Edit Diets" }).isVisible(), true);
     assert.equal(await frame.locator("#meal-plan-days").isVisible(), false);
     await openDietsManage(page, "edit-meal-plans");
     await page.locator("#manageDietPhases").click();
@@ -1523,7 +1880,7 @@ test("the meal editor lives in Meal Plans and step stats use logged days and goa
     await page.locator("#closeMealEditor").click();
     await frame.locator("#meal-plan-days").waitFor({ state: "visible" });
     assert.equal(await frame.getByRole("button", { name: "Monday" }).isVisible(), true);
-    const editBounds = await frame.locator("#manage-native").boundingBox();
+    const editBounds = await frame.locator("#edit-diets").boundingBox();
     const phaseBounds = await frame.locator("#phase-buttons").boundingBox();
     const dayBounds = await frame.locator("#meal-plan-days").boundingBox();
     assert.ok(phaseBounds.y - (editBounds.y + editBounds.height) >= 12);
@@ -1651,6 +2008,47 @@ test("strength analytics separates overview, comparison, progression and record 
   }
 });
 
+test("mobile session comparison keeps labels left and all values in the right column", async () => {
+  for (const width of [320, 390]) {
+    const context = await browser.newContext({ viewport: { width, height: 900 } });
+    const page = await context.newPage();
+    try {
+      await seedRoutine(page);
+      await page.goto(origin);
+      await openTrackerTab(page, "strength");
+      await page.evaluate(() => {
+        data.routineWeeks = { "2026-12-07": { Tuesday: ["upper-a"] } };
+        data.sessions = [
+          { date: "2026-12-01", day: "Monday", workout: "upper-a", exercise: "Bench Press", sets: [[25, 8], [25, 8], [25, 8]] },
+          { date: "2026-12-08", day: "Monday", workout: "upper-a", exercise: "Bench Press", sets: [[30, 12], [30, 12], [30, 12]] },
+          { date: "2026-12-07", day: "Monday", workout: "upper-a", exercise: "Lat Pulldown (Wide Grip)", sets: [[40, 8]] },
+          { date: "2026-12-08", day: "Monday", workout: "upper-a", exercise: "Lat Pulldown (Wide Grip)", sets: [[45, 10]] },
+        ];
+        render();
+      });
+      await page.locator('[data-workspace="strength"][data-view="insights"]').click();
+      await selectStrengthAnalytics(page, width, "comparison");
+      await page.locator("#comparisonWorkout").selectOption("Monday");
+      await page.locator("#comparisonDate").fill("2026-12-08");
+      const row = page.locator("#weeklyComparisonRows tr").first();
+      assert.equal(await row.locator("td > .comparison-value").count(), 4);
+      assert.equal(await row.locator(".comparison-change .comparison-increase").count(), 2);
+      const layout = await row.evaluate((row) => [...row.cells].map((cell) => {
+        const value = cell.querySelector(".comparison-value"), bounds = cell.getBoundingClientRect(), content = value.getBoundingClientRect();
+        return { x: content.x - bounds.x, right: content.right - bounds.right, width: bounds.width,
+          children: [...value.children].map((child) => child.getBoundingClientRect().x - content.x) };
+      }));
+      layout.forEach(({ x, right, width, children }) => {
+        assert.ok(x >= width * .35);
+        assert.ok(right <= 1);
+        children.forEach((offset) => assert.ok(offset >= -1));
+      });
+      assert.equal(await row.locator(".comparison-sets").first().locator(".comparison-side").textContent(), "1 Dec 2026");
+      assert.equal(await row.locator(".comparison-change .comparison-increase").first().textContent(), "+5 kg");
+    } finally { await context.close(); }
+  }
+});
+
 test("tracking workspaces isolate graphs from loggers and history and analytics uses a mobile dropdown", async () => {
   for (const width of [390, 1280]) {
     const context = await browser.newContext({ viewport: { width, height: 900 } });
@@ -1668,7 +2066,7 @@ test("tracking workspaces isolate graphs from loggers and history and analytics 
       const mobileSelect = page.locator(".analytics-tabs .native-menu-select");
       if (width === 390) {
         assert.equal(await mobileSelect.isVisible(), true);
-        assert.deepEqual(await mobileSelect.locator("option").allTextContents(), ["Overview", "Exercises", "Comparison", "Progression", "Records"]);
+        assert.deepEqual(await mobileSelect.locator("option").allTextContents(), ["Comparison", "Exercises", "Overview", "Progression", "Records"]);
         assert.equal(await page.locator('[data-analytics-view="overview"]').isVisible(), false);
       } else assert.equal(await mobileSelect.isVisible(), false);
       await selectStrengthAnalytics(page, width, "exercises");
@@ -1885,7 +2283,8 @@ test("ingredient catalog scales grams and milliliters, supports optional macros 
     await page.goto(origin);
     await page.locator('[data-mobile-page="meals"]').click();
     const frame = page.frameLocator("#mealPlansPage");
-    assert.equal(await frame.locator("#manage-ingredients").isVisible(), false);
+    await frame.locator("#edit-diets").waitFor({ state: "visible" });
+    assert.equal(await frame.locator("#edit-diets").isVisible(), true);
     await createDietPhaseForIngredients(page);
     await openDietsManage(page, "manage-ingredients");
     await page.locator("#nutritionIngredientName").fill("Oats");
@@ -2023,7 +2422,6 @@ test("nutrition label bounds remain editable and visible across the catalog, mea
     const frame = page.frameLocator("#mealPlansPage");
     assert.equal(await frame.getByRole("button", { name: "Edit Ingredients" }).count(), 0);
     await createDietPhaseForIngredients(page);
-    assert.equal(await frame.locator("#manage-native option[value=manage-ingredients]").textContent(), "Edit Ingredients");
     await openDietsManage(page, "manage-ingredients");
     await page.getByRole("tab", { name: "Edit Ingredients" }).waitFor({ state: "visible" });
     assert.equal(await page.getByRole("tab", { name: "Edit Ingredients" }).isVisible(), true);
@@ -2163,6 +2561,7 @@ test("mobile workout cards add sets and preserve done state without horizontal s
     await page.locator('[data-mobile-page="tracking"]').click();
     await page.locator("#day").selectOption("Monday");
     const row = page.locator("#workoutRows tr").first();
+    assert.equal(await row.locator('input[type="number"]').first().evaluate((input) => getComputedStyle(input).appearance), "auto");
     await row.locator('input[type="number"]').first().fill("55");
     await row.locator('input[type="number"]').nth(1).fill("10");
     assert.equal(await row.locator('[data-workout-done]').first().isChecked(), true);
@@ -2342,9 +2741,8 @@ test("routine week cards and diet macro summaries render their expandable screen
     await meals.locator("#meal-daily-summary").waitFor();
     assert.equal(await meals.locator("#meal-daily-summary .macro-grid > div").count(), 4);
     assert.equal(await meals.locator("#meal-daily-summary .macro-grid > div").first().evaluate((element) => getComputedStyle(element).borderTopColor), "rgb(239, 68, 68)");
-    assert.deepEqual(await meals.locator("#manage-native option").allTextContents(), ["Edit Diet Phases", "Edit Ingredients", "Edit Meal Plans"]);
-    assert.deepEqual(await meals.locator("#manage-options button").allTextContents(), ["Edit Diet Phases", "Edit Ingredients", "Edit Meal Plans"]);
-    assert.equal(await meals.locator("#manage-native").evaluate((select) => select.selectedIndex), -1);
+    assert.equal(await meals.locator("#edit-diets").textContent(), "Edit Diets");
+    assert.equal(await meals.locator("#manage-native").count(), 0);
     const meal = meals.locator("#phase-meals .meal-card").first();
     assert.equal(await meal.getAttribute("data-expanded"), "false");
     assert.equal(await meal.locator(".meal-icon svg").getAttribute("viewBox"), "0 0 24 24");
@@ -2418,7 +2816,7 @@ test("desktop overview and workout logger show cards, sparklines and set progres
     assert.equal(await page.locator('[data-workspace="strength"][data-view="loggers"]').isVisible(), true);
     await page.locator("#day").selectOption("Monday");
     await page.evaluate(() => {
-      const date = today(), prior = new Date(); prior.setDate(prior.getDate() - 7);
+      const date = document.getElementById("sessionDate").value, prior = new Date(`${date}T12:00:00Z`); prior.setUTCDate(prior.getUTCDate() - 7);
       data.sessions = [
         { date: prior.toLocaleDateString("en-CA"), day: "Monday", exercise: "Bench Press", sets: [[30, 10], [30, 9], [30, 8]] },
         { date, day: "Monday", exercise: "Bench Press", sets: [[30, 12], [30, 11], [30, 8]], done: [true, true, true] },

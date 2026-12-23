@@ -189,6 +189,62 @@ test("weekly routine overrides are isolated, allow double days and validate uniq
   assert.equal(context.routineTitle({ day: "Friday", title: "Thursday · Lower B" }), "Lower B");
 });
 
+test("moved workouts retain their identity for comparisons and legacy logs", () => {
+  const routine = [{ day: "Monday", title: "Upper A", exercises: [{ name: "Bench Press" }] },
+    { day: "Tuesday", title: "Lower A", exercises: [{ name: "Squat" }] }];
+  const previous = [context.data.routine, context.data.routineSplit, context.data.routineWeeks];
+  try {
+    context.data.routine = routine; context.data.routineSplit = "upper-lower";
+    context.data.routineWeeks = { "2026-12-07": { Tuesday: ["upper-a", "lower-a"] } };
+    const upper = { date: "2026-12-08", day: "Tuesday", workout: "upper-a", exercise: "Bench Press" };
+    const lower = { date: "2026-12-08", day: "Tuesday", workout: "lower-a", exercise: "Squat" };
+    assert.equal(context.sessionMatchesDay(upper, "Monday", "2026-12-08"), true);
+    assert.equal(context.sessionMatchesDay(upper, "Tuesday", "2026-12-08"), false);
+    assert.equal(context.sessionMatchesDay(lower, "Tuesday", "2026-12-08"), true);
+    assert.equal(context.sessionMatchesDay({ ...upper, workout: undefined }, "Monday", "2026-12-08"), true);
+    assert.equal(context.sessionMatchesDay({ ...lower, workout: undefined }, "Tuesday", "2026-12-08"), true);
+    context.data.routineWeeks = { "2026-12-07": { Tuesday: ["upper-a"] } };
+    assert.equal(context.routineForDate("2026-12-08")[0].day, "Tuesday::upper-a");
+    assert.equal(context.sessionMatchesDay(upper, "Monday", "2026-12-08"), true);
+    assert.equal(context.sessionMatchesDay(upper, "Tuesday", "2026-12-08"), false);
+  } finally { [context.data.routine, context.data.routineSplit, context.data.routineWeeks] = previous; }
+});
+
+test("custom routine workout IDs stay stable when moved and legacy saved IDs still match", () => {
+  const routine = [{ day: "Monday", title: "Upper A", exercises: [{ name: "Bench Press" }] },
+    { day: "Tuesday", title: "Lower A", exercises: [{ name: "Squat" }] }];
+  const previous = [context.data.routine, context.data.routineSplit, context.data.routineWeeks];
+  try {
+    context.data.routine = routine; context.data.routineSplit = "custom";
+    context.data.routineWeeks = { "2026-12-21": { Tuesday: ["Monday"], Wednesday: ["Tuesday"] } };
+    const moved = context.routineForDate("2026-12-23")[1];
+    assert.equal(moved.day, "Wednesday::Tuesday");
+    assert.equal(context.routineDayId(moved, "custom"), "Tuesday");
+    for (const workout of ["Tuesday", "Wednesday::Tuesday", "Wednesday", undefined]) {
+      const session = { date: "2026-12-23", day: "Wednesday", workout, exercise: "Squat" };
+      assert.equal(context.sessionMatchesDay(session, "Tuesday", "2026-12-23"), true);
+    }
+  } finally { [context.data.routine, context.data.routineSplit, context.data.routineWeeks] = previous; }
+});
+
+test("named custom splits migrate to upper-lower and correct colliding weekday workout IDs", () => {
+  const routine = [
+    { day: "Monday", title: "Monday – Upper A", exercises: [{ name: "Bench Press" }] },
+    { day: "Tuesday", title: "Tuesday – Lower A", exercises: [{ name: "Squat" }] },
+    { day: "Thursday", title: "Thursday – Upper B", exercises: [] },
+    { day: "Friday", title: "Friday – Lower B", exercises: [] },
+  ];
+  const value = { routine, routineSplit: "custom", routineWeeks: { "2026-12-21": { Tuesday: ["Monday"], Wednesday: ["Tuesday"] } },
+    sessions: [{ date: "2026-12-22", day: "Tuesday", workout: "Tuesday", exercise: "Bench Press" },
+      { date: "2026-12-23", day: "Wednesday", workout: "Wednesday::Tuesday", exercise: "Squat" }] };
+  assert.equal(context.migrateRoutineSplit(value), true);
+  assert.equal(value.routineSplit, "upper-lower");
+  assert.deepEqual(Array.from(value.routine, (day) => day.id), ["upper-a", "lower-a", "upper-b", "lower-b"]);
+  assert.deepEqual(Array.from(value.routineWeeks["2026-12-21"].Tuesday), ["upper-a"]);
+  assert.deepEqual(Array.from(value.sessions, (session) => session.workout), ["upper-a", "lower-a"]);
+  assert.equal(context.migrateRoutineSplit(value), false);
+});
+
 test("step stats ignore missing days and calculate daily totals and seven-day averages", () => {
   const stats = context.stepStats([{ date: "2026-12-18", steps: 7000 }, { date: "2026-12-19", steps: 9000 }], "2026-12-19", 7);
   assert.equal(stats.total, 16000);

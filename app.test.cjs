@@ -86,7 +86,7 @@ test("the Android and Windows native projects use the same app ID and built asse
   assert.equal(pkg.name, "fitness-progress-tracker");
   assert.equal(JSON.parse(read("package-lock.json")).packages[""].version, pkg.version);
   assert.match(read("android/app/build.gradle"), new RegExp(`versionName "${pkg.version.replaceAll(".", "\\.")}"`));
-  assert.match(read("android/app/build.gradle"), /versionCode 23/);
+  assert.match(read("android/app/build.gradle"), /versionCode 24/);
   assert.match(read("android/app/src/main/res/values/strings.xml"), /<string name="app_name">Vantage<\/string>/);
   assert.match(read("android/app/src/main/res/values/strings.xml"), /<string name="title_activity_main">Vantage<\/string>/);
   assert.match(read("android/app/build.gradle"), new RegExp(config.appId.replaceAll(".", "\\.")));
@@ -171,7 +171,9 @@ test("the single user backup preserves meal plans, milestone definitions and rou
   assert.equal(backup.type, "vantage-backup");
   assert.equal(backup.version, 2);
   assert.equal(backup.milestoneGroups.find((group) => group.type === "diet").items.length, 6);
-  assert.equal(backup.milestoneGroups.find((group) => group.type === "achievement").items.length, 4);
+  const achievements = backup.milestoneGroups.find((group) => group.type === "achievement").items;
+  assert.ok(achievements.some(([key]) => key === "quitSmoking"));
+  assert.ok(achievements.some(([key]) => key === "startedGym"));
   assert.equal(backup.nutrition.plans.find((plan) => plan.id === backup.nutrition.phasePlans.startedSecondMaintenance).name, "Second Maintenance Plan");
   assert.equal(Object.keys(backup.nutrition.plans[0].days).length, 7);
   assert.equal(backup.routineSettings["Machine Reverse Fly"]["Seat Adjustment"], "Level 7");

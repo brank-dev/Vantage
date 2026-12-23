@@ -664,6 +664,11 @@
         .history-scroll table tr, .weekly-average-table tr, .comparison-table tr { display: block; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--control-bg); }
         .history-scroll table td, .weekly-average-table td, .comparison-table td { display: grid; grid-template-columns: minmax(90px, .8fr) minmax(0, 1.2fr); gap: 8px; padding: 6px 0; border: 0; overflow-wrap: anywhere; }
         .history-scroll table td::before, .weekly-average-table td::before, .comparison-table td::before { content: attr(data-label); color: var(--muted); }
+        .comparison-table td::before { grid-column: 1; grid-row: 1; }
+        .comparison-table td > .comparison-value { grid-column: 2; grid-row: 1; min-width: 0; }
+        .comparison-table td.comparison-sets, .comparison-table td.comparison-change { min-width: 0; }
+        .comparison-table td[colspan] { grid-template-columns: 1fr; }
+        .comparison-table td[colspan]::before { display: none; }
         .history-set { display: block; }
         .history-set + .history-set::before { content: ""; }
         .history-sets { grid-column: 2; min-width: 0; }
@@ -746,6 +751,9 @@
         justify-content: space-between;
         gap: 8px;
       }
+      .overload-set-group { display: grid; gap: 6px; }
+      .overload-set-group > strong { font-size: 13px; }
+      .overload-set-group .overload-set-label { color: var(--muted); }
       .overload-track {
         height: 4px;
         margin-top: 5px;
@@ -1304,7 +1312,7 @@
         .workout-table .workout-set-label { font-size: 12px; color: var(--text); }
         .workout-table td input[type="number"] { padding: 8px; text-align: center; background: var(--control-bg); border-color: var(--line); }
         .workout-table td input[type="number"]::-webkit-inner-spin-button, .workout-table td input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-        .workout-table td input[type="number"] { -moz-appearance: textfield; }
+        .workout-table td input[type="number"] { appearance: auto; -moz-appearance: textfield; }
         .workout-input-wrap { position: relative; min-width: 0; }
         .workout-input-wrap[data-unit]::after { content: attr(data-unit); position: absolute; right: 8px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--muted); font-size: 11px; }
         .workout-input-wrap[data-unit] input { padding-right: 26px; }
@@ -1315,7 +1323,7 @@
         .workout-table .workout-add-cell { padding-bottom: 12px; }
         .workout-table .workout-row-progress-cell, .workout-row-title, .workout-row-target { display: none; }
         .workout-table .workout-add { color: var(--red-dark); }
-        .workout-table tr[data-unilateral="true"] td:not(:first-child):not(.workout-add-cell):not(.workout-row-progress-cell) { display: block; }
+        .workout-table tr[data-expanded="true"][data-unilateral="true"] td:not(:first-child):not(.workout-add-cell):not(.workout-row-progress-cell):not([data-empty-set="true"]) { display: block; }
         .workout-table tr[data-unilateral="true"] .workout-columns { display: none; }
         .workout-table tr[data-unilateral="true"] td[data-empty-set="true"] { display: none; }
         .workout-table tr[data-unilateral="true"] td:not(:first-child) > .workout-set-label { display: block; margin: 6px 0; }
@@ -1476,7 +1484,7 @@
         .workout-table .workout-set-change[data-change="down"] { color: #f87171; }
         .workout-table td input[type="number"] { width: 60px; padding: 7px 5px; text-align: center; }
         .workout-table td input[type="number"]::-webkit-inner-spin-button, .workout-table td input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-        .workout-table td input[type="number"] { -moz-appearance: textfield; }
+        .workout-table td input[type="number"] { appearance: auto; -moz-appearance: textfield; }
         .workout-table .workout-add-cell { display: table-cell; width: 130px; text-align: center; }
         .workout-table .workout-add { padding: 3px 5px; border: 0; background: transparent; font-size: 11px; color: var(--muted); }
         .workout-actions { justify-content: flex-end; }
@@ -1699,7 +1707,7 @@
         </div>
         <div class="panel" id="sessionComparisonPanel" data-workspace-group="strength" data-group="insights" data-wide data-order data-analytics-panel="comparison" style="--workspace-order: 2">
           <h2>Session Comparison</h2>
-          <div class="controls"><label>Workout <select id="comparisonWorkout"></select></label><label>Session date <input id="comparisonDate" type="date" list="comparisonDates"></label><datalist id="comparisonDates"></datalist></div>
+          <div class="controls"><label>Workout <select id="comparisonWorkout"></select></label><label>Session date <input id="comparisonDate" type="date"></label></div>
           <p class="note" id="weeklyComparisonStatus"></p>
           <div class="scroll">
             <table class="comparison-table">
@@ -2179,9 +2187,9 @@
           <p class="note" id="nutritionPhaseRequired" role="status" hidden>Create a diet phase before making a meal plan so you can assign the plan to it.</p>
           <button type="button" id="createDietPhase" hidden>Create Diet Phase</button>
           <div class="controls nutrition-phase-controls">
-            <label>Diet Phase <select id="nutritionPhase"></select></label>
-            <label>Existing Plan <select id="nutritionAssignPlan"></select></label>
-            <button type="button" id="nutritionAssign">Assign Plan</button>
+            <label>Diet Phase <select id="nutritionPhase" data-dropdown-order="source"></select></label>
+            <label>Copy To Diet Phase <select id="nutritionAssignPlan" data-dropdown-order="source"></select></label>
+            <button type="button" id="nutritionAssign">Copy Plan</button>
           </div>
           <p class="note" id="nutritionAssignmentStatus" role="status"></p>
           <form id="nutritionPlanForm" class="nutrition-editor">
@@ -2310,6 +2318,7 @@
             <div class="controls">
               <label>Workout Day <select id="routineDaySelect"></select></label>
               <label>Exercise in This Day <select id="routineExerciseSelect"></select></label>
+              <div class="controls" role="group" aria-label="Exercise order"><button type="button" id="routineExerciseUp">Move Up</button><button type="button" id="routineExerciseDown">Move Down</button></div>
               <label>Predefined Exercise <select id="routineCatalogExercise"></select></label>
               <label>Exercise Name <input id="routineExerciseName" maxlength="100" /></label>
               <label>Sets <input id="routineExerciseSets" type="number" min="1" step="1" /></label>
@@ -2561,6 +2570,8 @@
       padding: 9px 11px;
       font: 14px system-ui, Segoe UI, sans-serif;
     }
+    #editRoutine { display: inline-flex; align-items: center; gap: 6px; }
+    #editRoutine svg { width: 16px; height: 16px; }
     .routine-empty { padding: 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
     .routine-empty h2 { font-size: 23px; margin: 0 0 3px; }
     .routine-empty p { color: var(--muted); margin: 0 0 16px; font-size: 14px; }
@@ -2721,7 +2732,7 @@
     <div class="wrap">
       <div class="header-top">
         <h1 id="routineTitle">Routine</h1>
-        <button type="button" id="editRoutine">Edit Routine</button>
+        <button type="button" id="editRoutine"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1 12-12-3-3L5 16l-1 4Z"/></svg>Edit Routine</button>
         <label id="routineWeekLabel">Week <input type="date" id="routineViewWeek" /></label>
       </div>
       <div class="routine-week"><button type="button" id="routinePreviousWeek" aria-label="Previous week">‹</button><strong id="routineWeekRange"></strong><button type="button" id="routineNextWeek" aria-label="Next week">›</button></div>
@@ -3080,7 +3091,7 @@
       selected = tabs.findIndex((tab) => tab.dataset.weekday === today);
 
     if (selected >= 0) show(selected);
-    else if (tabs.some((tab) => tab.dataset.weekday)) showRest(today);
+    else if (tabs.some((tab) => tab.dataset.weekday)) show(tabs.findIndex((tab) => tab.dataset.weekday));
     window.parent.setupResponsiveMenus?.(document);
     })();
   </script>
@@ -3120,13 +3131,6 @@
       .manage-menu { position: relative; }
       .manage-menu > button { display: flex; align-items: center; gap: 6px; }
       .manage-menu > button svg { width: 16px; height: 16px; }
-      .manage-options { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; display: grid; gap: 6px; width: 190px; padding: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
-      .manage-menu select { width: 100%; min-height: 38px; padding: 8px; border: 1px solid #4a4a4a; border-radius: 8px; background: #242424; color: var(--text); font: inherit; }
-      .manage-menu select[data-empty="true"] { color: transparent; }
-      .manage-menu select option { color: var(--text); background: #242424; }
-      .manage-menu:has(select[data-empty="true"])::after { content: "Manage"; position: absolute; left: 9px; top: 9px; pointer-events: none; color: var(--text); }
-      .manage-menu #manage-toggle { display: none; }
-      .manage-options button { text-align: left; }
       .meal-week { display: grid; grid-template-columns: 34px minmax(0, 1fr) 34px; gap: 8px; align-items: center; text-align: center; margin: 12px 0; }
       .meal-week strong { font-size: 15px; }
       .meal-week button { min-height: 34px; padding: 4px; }
@@ -3271,7 +3275,7 @@
     </style>
 <main>
       <header>
-        <div class="meal-page-header"><h1 id="meal-title" hidden>Diets</h1><div class="manage-menu" id="meal-manage" hidden><select id="manage-native" aria-label="Manage"><option value="manage-diet-phases">Edit Diet Phases</option><option value="manage-ingredients">Edit Ingredients</option><option value="edit-meal-plans">Edit Meal Plans</option></select><button type="button" id="manage-toggle" aria-expanded="false" aria-controls="manage-options"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1 12-12-3-3L5 16l-1 4Z"/></svg>Manage <span aria-hidden="true">⌄</span></button><div class="manage-options" id="manage-options" hidden><button type="button" id="manage-diet-phases">Edit Diet Phases</button><button type="button" id="manage-ingredients">Edit Ingredients</button><button type="button" id="edit-meal-plans">Edit Meal Plans</button></div></div></div>
+        <div class="meal-page-header"><h1 id="meal-title">Diets</h1><div class="manage-menu" id="meal-manage"><button type="button" id="edit-diets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1 12-12-3-3L5 16l-1 4Z"/></svg>Edit Diets</button></div></div>
         <div class="meal-week"><button type="button" id="mealPreviousWeek" aria-label="Previous week">‹</button><strong id="mealWeekRange"></strong><button type="button" id="mealNextWeek" aria-label="Next week">›</button></div>
         <div class="meal-navigation">
         <nav id="meal-plan-days" class="days" aria-label="Days of the week" hidden>
@@ -3287,7 +3291,7 @@
       </header>
 
       <section id="meal-plan-content" aria-labelledby="plan-title">
-        <div class="meal-plan-title" id="meal-plan-title" hidden><div><h2 id="meal-page-title">Meal Plans</h2><p class="intro" id="meal-page-intro">Choose a diet phase and day to view your meal plan.</p></div><nav id="phase-buttons" class="days phases" aria-label="Diet phases" data-responsive-menu data-menu-title="Diet Phases" data-menu-label="Phases" data-menu-always data-menu-collapsed="true" hidden></nav></div>
+        <div class="meal-plan-title" id="meal-plan-title" hidden><div><h2 id="meal-page-title">Meal Plans</h2><p class="intro" id="meal-page-intro">Choose a diet phase and day to view your meal plan.</p></div><nav id="phase-buttons" class="days phases" aria-label="Diet phases" data-responsive-menu data-menu-title="Diet Phases" data-menu-label="Phases" data-menu-order="source" data-menu-always data-menu-collapsed="true" hidden></nav></div>
         <div class="panel daily-summary" id="meal-daily-summary" hidden></div>
         <div class="plan-heading" id="meal-plan-heading" hidden>
           <p id="selected-day" aria-live="polite">Meal plan</p>
@@ -3485,7 +3489,8 @@
         const status = document.getElementById("phase-plan-status");
         const empty = !mealState.phases.length;
         const flexible = plan?.scheduleMode === "choose";
-        document.querySelector("header").hidden = empty;
+        document.querySelector("header").hidden = false;
+        document.querySelector(".meal-week").hidden = empty;
         const pageTitle = document.getElementById("meal-page-title");
         const intro = document.getElementById("meal-page-intro");
         pageTitle.hidden = empty;
@@ -3495,8 +3500,6 @@
         document.getElementById("meal-plan-content").setAttribute("aria-labelledby", plan ? "meal-page-title" : "plan-title");
         document.getElementById("meal-plan-heading").hidden = empty || !!plan;
         document.getElementById("meal-empty-box").hidden = !empty;
-        document.getElementById("edit-meal-plans").hidden = empty;
-        document.getElementById("manage-ingredients").hidden = empty;
         document.getElementById("phase-buttons").hidden = empty;
         document.getElementById("meal-plan-days").hidden = !plan || flexible;
         document.getElementById("flexible-plan").hidden = !flexible;
@@ -3511,8 +3514,8 @@
         const expandedMeal = nearbyMeal(items);
         renderMealWeek();
         renderDailySummary(items.length ? entry : null);
-        document.getElementById("meal-title").hidden = empty;
-        document.getElementById("meal-manage").hidden = empty;
+        document.getElementById("meal-title").hidden = false;
+        document.getElementById("meal-manage").hidden = false;
         document.getElementById("meal-plan-title").hidden = empty;
         document.getElementById("meal-list-heading").hidden = !items.length;
         document.getElementById("meal-list-heading").querySelector("h2").textContent = selectedWeekday === new Date().getDay() ? "Today's Meals" : `${days[selectedWeekday]}'s Meals`;
@@ -3595,25 +3598,8 @@
           selectedPhase = state.current || state.phases[0]?.key || "";
         renderPhasePlan();
       };
-      document.getElementById("edit-meal-plans").onclick = () => window.parent.openNutritionPhase?.(selectedPhase);
-      document.getElementById("manage-diet-phases").onclick = () => window.parent.openDietPhases?.();
+      document.getElementById("edit-diets").onclick = () => window.parent.openDietPhases?.();
       document.getElementById("create-diet-phase").onclick = () => window.parent.openDietPhases?.();
-      document.getElementById("manage-ingredients").onclick = () => window.parent.openNutritionIngredients?.();
-      document.getElementById("manage-toggle").onclick = () => {
-        const button = document.getElementById("manage-toggle"), options = document.getElementById("manage-options");
-        options.hidden = !options.hidden; button.setAttribute("aria-expanded", String(!options.hidden));
-      };
-      const manageNative = document.getElementById("manage-native");
-      const resetManageNative = () => { manageNative.selectedIndex = -1; manageNative.dataset.empty = "true"; };
-      resetManageNative();
-      manageNative.onchange = (event) => {
-        if (event.target.value) document.getElementById(event.target.value).click();
-        resetManageNative();
-      };
-      document.addEventListener("click", (event) => {
-        if (event.target.closest(".manage-menu")) return;
-        document.getElementById("manage-options").hidden = true; document.getElementById("manage-toggle").setAttribute("aria-expanded", "false");
-      });
       document.getElementById("mealPreviousWeek").onclick = () => { selectedWeek.setDate(selectedWeek.getDate() - 7); renderMealWeek(); };
       document.getElementById("mealNextWeek").onclick = () => { selectedWeek.setDate(selectedWeek.getDate() + 7); renderMealWeek(); };
       document.getElementById("choose-daily-plan").onclick = () => window.parent.jumpToWorkspace?.("nutrition", "loggers");
@@ -3796,6 +3782,7 @@
           const nativeSelect = root.createElement("select");
           nativeSelect.className = "native-menu-select";
           nativeSelect.setAttribute("aria-label", element.dataset.menuTitle || "Navigation");
+          if (element.dataset.menuOrder) nativeSelect.dataset.dropdownOrder = element.dataset.menuOrder;
           toggle.after(nativeSelect);
           const syncNative = () => {
             const buttons = [...items.querySelectorAll("button")].filter((button) => !button.hidden);
@@ -3806,6 +3793,7 @@
               option.textContent = button.textContent.trim();
               nativeSelect.append(option);
             });
+            if (typeof sortDropdown === "function") sortDropdown(nativeSelect);
             const selected = buttons.findIndex((button) => button.getAttribute("aria-pressed") === "true" ||
               button.getAttribute("aria-selected") === "true" || button.classList.contains("active"));
             if (selected >= 0) nativeSelect.value = String(selected);
@@ -4002,7 +3990,7 @@
         const selected = select.value;
         select.replaceChildren();
         nutritionOption(select, "", "Choose a predefined exercise");
-        exerciseCatalog.forEach((exercise) => nutritionOption(select, exercise.id || exercise.name, exercise.name));
+        [...exerciseCatalog].sort((a, b) => a.name.localeCompare(b.name)).forEach((exercise) => nutritionOption(select, exercise.id || exercise.name, exercise.name));
         if ([...select.options].some((option) => option.value === selected)) select.value = selected;
       }
       const splitLabels = {
@@ -4043,20 +4031,21 @@
       function routineForDate(date, routine = data.routine || [], split = data.routineSplit, weeks = data.routineWeeks || {}) {
         const override = weeks[routineWeekStart(date)];
         if (!override) return routine;
-        const byId = new Map(routine.map((day) => [routineDayId(day, split), day]));
+        const byId = new Map(routine.flatMap((day) => [[routineDayId(day, split), day], [day.day, day]]));
         return routineWeekdays.flatMap((weekday) => {
           const ids = override[weekday] || [];
           return ids.filter((id) => byId.has(id)).map((id) => {
             const day = byId.get(id);
-            return { ...day, day: ids.length > 1 ? `${weekday}::${id}` : weekday, scheduleDay: weekday };
+            return { ...day, day: ids.length > 1 || day.day !== weekday ? `${weekday}::${id}` : weekday, scheduleDay: weekday };
           });
         });
       }
       function routineWeekAssignments(date) {
         const routine = data.routine || [];
         const override = data.routineWeeks?.[routineWeekStart(date)];
-        if (override) return Object.fromEntries(routineWeekdays.map((day) => [day, (override[day] || []).filter((id) =>
-          routine.some((item) => routineDayId(item, data.routineSplit) === id))]));
+        if (override) return Object.fromEntries(routineWeekdays.map((day) => [day, (override[day] || []).map((id) =>
+          routine.find((item) => routineDayId(item, data.routineSplit) === id || item.day === id))
+          .filter(Boolean).map((item) => routineDayId(item, data.routineSplit))]));
         return Object.fromEntries(routineWeekdays.map((day) => [day, routine.filter((item) => item.day === day)
           .map((item) => routineDayId(item, data.routineSplit))]));
       }
@@ -4077,8 +4066,10 @@
           day.title?.endsWith(` - ${part}`)) || "";
       }
       function routineDayId(day, split) {
+        if (day?.id) return day.id;
+        if (day?.day?.includes("::")) return day.day.split("::").slice(1).join("::");
         const part = routineDayPart(day, split);
-        return day?.id || (part ? routinePartId(part) : day?.day) || "";
+        return (part ? routinePartId(part) : day?.day) || "";
       }
       function routineDayLabel(day, split) {
         const part = routineDayPart(day, split);
@@ -4127,17 +4118,68 @@
         return sessions.map((session) => !session.workout && days.has(session.day)
           ? { ...session, workout: days.get(session.day) } : session);
       }
+      function routineSessionId(session, routine, split, weeks) {
+        const stored = session?.workout;
+        const normalized = stored?.includes("::") ? stored.split("::").slice(1).join("::") : stored;
+        const day = routineWeekday(session?.day);
+        const original = routine.find((item) => routineDayId(item, split) === normalized || item.day === normalized);
+        if (normalized && !routineWeekdays.includes(normalized) && !original) return normalized;
+        if (!day) return normalized || "";
+        const historical = routineForDate(session.date, routine, split, weeks).filter((item) => routineWeekday(item.day) === day);
+        const exact = historical.find((item) => item.day === session.day);
+        const contains = (item) => item?.exercises.some((exercise) =>
+          (exercise.trackerExercise || exercise.name) === session.exercise);
+        const matching = historical.filter(contains);
+        if (original) {
+          if (normalized === day && matching.length === 1 && !contains(original)) return routineDayId(matching[0], split);
+          return routineDayId(original, split);
+        }
+        if (matching.length === 1) return routineDayId(matching[0], split);
+        if (exact) return routineDayId(exact, split);
+        if (historical.length === 1) return routineDayId(historical[0], split);
+        const fallback = routine.find((item) => item.day === day);
+        return fallback ? routineDayId(fallback, split) : normalized || "";
+      }
+      function sessionWorkoutId(session) {
+        return routineSessionId(session, data.routine || [], data.routineSplit, data.routineWeeks || {});
+      }
+      function migrateRoutineSplit(value) {
+        const routine = value.routine || [];
+        let split = value.routineSplit || "custom";
+        const parts = splitLabels["upper-lower"];
+        const names = routine.map((day) => routineDayPart(day, "upper-lower"));
+        if (split === "custom" && routine.length === parts.length &&
+            names.every((name) => parts.includes(name)) && new Set(names).size === parts.length &&
+            new Set(routine.map((day) => day.day)).size === parts.length && routine.every((day) => routineWeekdays.includes(day.day)))
+          split = "upper-lower";
+        if (split !== "upper-lower") return false;
+        const ids = new Map(routine.map((day, index) => [day.day, names[index] ? routinePartId(names[index]) : routineDayId(day, split)]));
+        const canonical = (id) => {
+          const value = id?.includes("::") ? id.split("::").slice(1).join("::") : id;
+          return ids.get(value) || value;
+        };
+        const nextRoutine = routine.map((day, index) => names[index] ? { ...day, part: names[index], id: ids.get(day.day) } : day);
+        const weeks = value.routineWeeks || {};
+        const nextWeeks = Object.fromEntries(Object.entries(weeks).map(([week, days]) => [week,
+          Object.fromEntries(Object.entries(days).map(([day, assignments]) => [day, assignments.map(canonical)]))]));
+        const sessions = (value.sessions || []).map((session) => {
+          const id = routineSessionId(session, nextRoutine, split, nextWeeks);
+          return id && id !== session.workout ? { ...session, workout: canonical(id) } : session;
+        });
+        const changed = value.routineSplit !== split || JSON.stringify(routine) !== JSON.stringify(nextRoutine) ||
+          JSON.stringify(weeks) !== JSON.stringify(nextWeeks) || JSON.stringify(value.sessions || []) !== JSON.stringify(sessions);
+        if (changed) {
+          value.routineSplit = split; value.routine = nextRoutine; value.routineWeeks = nextWeeks;
+          if (value.sessions) value.sessions = sessions;
+        }
+        return changed;
+      }
       function sessionMatchesDay(session, day, date = $("sessionDate")?.value) {
-        const routineDay = routineForDate(date).find((item) => item.day === day) || (data.routine || []).find((item) => item.day === day);
-        if (session.workout && routineDay) return session.workout === routineDayId(routineDay, data.routineSplit);
-        if (routineDay && session.date && data.routineWeeks?.[routineWeekStart(session.date)]) {
-          const historical = routineForDate(session.date).find((item) => item.day === session.day);
-          return !!historical && routineDayId(historical, data.routineSplit) === routineDayId(routineDay, data.routineSplit);
-        }
-        if (routineDay && routineDay.scheduleDay) {
-          const original = (data.routine || []).find((item) => item.day === session.day);
-          return !!original && routineDayId(original, data.routineSplit) === routineDayId(routineDay, data.routineSplit);
-        }
+        if (!session || !day) return false;
+        const routineDay = (data.routine || []).find((item) => item.day === day) ||
+          routineForDate(date).find((item) => item.day === day);
+        if (routineDay) return sessionWorkoutId(session) === routineDayId(routineDay, data.routineSplit);
+        if (day.includes("::")) return sessionWorkoutId(session) === day.split("::")[1];
         return session.day === routineWeekday(day);
       }
       const chartDefaults = {
@@ -4598,11 +4640,11 @@
         });
         return latest;
       }
-      function renderWorkoutDays() {
+      function renderWorkoutDays(preferred = $("day").value, matchDate = false) {
         const select = $("day");
-        const selected = select.value;
         select.replaceChildren();
-        routineForDate($("sessionDate").value).forEach((day) => {
+        const scheduled = routineForDate($("sessionDate").value);
+        scheduled.forEach((day) => {
           const option = document.createElement("option");
           option.value = day.day; option.textContent = routineDayLabel(day, data.routineSplit); select.append(option);
         });
@@ -4610,12 +4652,17 @@
         $("createWorkoutRoutine").hidden = !!(data.routine || []).length;
         $("moveWorkout").hidden = !select.options.length;
         $("workoutDateLabel").hidden = !(data.routine || []).length;
-        if ([...select.options].some((option) => option.value === selected)) select.value = selected;
-        else {
-          const weekday = parseMilestoneDate($("sessionDate").value)?.toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" });
-          if ([...select.options].some((option) => routineWeekday(option.value) === weekday))
-            select.value = [...select.options].find((option) => routineWeekday(option.value) === weekday).value;
-        }
+        const weekday = parseMilestoneDate($("sessionDate").value)?.toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" });
+        const matching = scheduled.filter((day) => routineWeekday(day.day) === weekday);
+        const base = (data.routine || []).find((day) => day.day === preferred);
+        const preferredId = preferred?.includes("::") ? preferred.split("::").slice(1).join("::") :
+          base ? routineDayId(base, data.routineSplit) : preferred;
+        const equivalent = (day) => day.day === preferred || routineDayId(day, data.routineSplit) === preferredId;
+        const exact = scheduled.find((day) => day.day === preferred);
+        const selected = (matchDate ? matching.find(equivalent) || matching[0] :
+          exact || matching.find(equivalent) || matching[0] || scheduled.find(equivalent))?.day;
+        if (selected) select.value = selected;
+        else if (matchDate) select.selectedIndex = -1;
       }
       function renderRoutineTemplate() {
         const template = $("routineTemplate").content;
@@ -4752,9 +4799,9 @@
         const daySelect = $("routineDaySelect");
         const selected = daySelect.value;
         daySelect.replaceChildren();
-        nutritionOption(daySelect, "", "Choose a day");
         (data.routine || []).forEach((day) => nutritionOption(daySelect, day.day, routineDayLabel(day, data.routineSplit)));
         if ([...daySelect.options].some((option) => option.value === selected)) daySelect.value = selected;
+        else if (daySelect.options.length) daySelect.value = (data.routine || [])[0].day;
         renderRoutineDaySettings();
         renderRoutineWeek();
       }
@@ -4841,6 +4888,9 @@
         $("routineExerciseRecordMax").checked = !!exercise?.recordMax;
         $("routineExerciseUnilateral").checked = !!exercise?.unilateral;
         $("routineDeleteExercise").disabled = !exercise;
+        const index = day?.exercises.indexOf(exercise) ?? -1;
+        $("routineExerciseUp").disabled = index <= 0;
+        $("routineExerciseDown").disabled = index < 0 || index >= day.exercises.length - 1;
       }
       const strengthGroupColors = { Upper: chartDefaults.upper, Lower: chartDefaults.lower, Core: chartDefaults.core };
       function strengthGroupsForMuscles(muscles) {
@@ -4932,7 +4982,8 @@
       }
       const exercisesMigrated = migrateExerciseNames(data);
       const bodyWeightMigrated = migrateBodyWeightToPounds(data);
-      if (exercisesMigrated || bodyWeightMigrated) save();
+      const routineMigrated = migrateRoutineSplit(data);
+      if (exercisesMigrated || bodyWeightMigrated || routineMigrated) save();
       const num = (x) => (x === "" || x == null ? null : Number(x));
       const fmt = (x) => (x == null ? "—" : Number(x).toFixed(1));
       const weightUnit = () => data.settings?.weightUnit || "kg";
@@ -7144,45 +7195,107 @@
       let comparisonWorkoutExplicit = false;
       let comparisonDateExplicit = false;
       let comparisonLoggerKey = "";
-      function comparisonWorkouts() {
+      function comparisonWorkouts(date) {
         const routine = data.routine || [];
-        const workouts = new Map(routine.map((day) => [day.day, { day: day.day, label: routineDayLabel(day, data.routineSplit), routine: day }]));
+        const scheduled = routineForDate(date);
+        const workouts = new Map(scheduled.map((day) => {
+          const original = routine.find((item) => routineDayId(item, data.routineSplit) === routineDayId(day, data.routineSplit));
+          const key = original?.day || day.day;
+          return [key, { day: key, label: routineDayLabel(day, data.routineSplit), routine: day }];
+        }));
+        const scheduledWeekdays = new Set(scheduled.map((day) => routineWeekday(day.day)));
         data.sessions.forEach((session) => {
-          if (!session?.day || workouts.has(session.day) || routine.some((day) => sessionMatchesDay(session, day.day, session.date))) return;
+          if (!session?.day || workouts.has(session.day) || scheduledWeekdays.has(routineWeekday(session.day)) ||
+              routine.some((day) => sessionMatchesDay(session, day.day, session.date))) return;
           workouts.set(session.day, { day: session.day, label: session.day, routine: null });
         });
         return workouts;
       }
+      function comparisonRoutineDay(day, date) {
+        return (data.routine || []).find((item) => item.day === day) ||
+          routineForDate(date).find((item) => item.day === day);
+      }
+      function comparisonLoggerDay(day, date) {
+        const effective = routineForDate(date).find((item) => item.day === day);
+        if (effective) {
+          const original = (data.routine || []).find((item) => routineDayId(item, data.routineSplit) === routineDayId(effective, data.routineSplit));
+          if (original) return original.day;
+        }
+        return day;
+      }
       function comparisonExercises(day, date) {
-        const routine = workoutDayExercises(day, date);
+        const routine = comparisonRoutineDay(day, date)?.exercises.map((exercise) => exercise.trackerExercise || exercise.name) || [];
         if (routine.length) return routine;
         return [...new Set(data.sessions.filter((session) => session?.date === date &&
           (sessionMatchesDay(session, day, date) || session.day === day)).map((session) => session.exercise))];
       }
+      function comparisonWorkoutDate(day, reference) {
+        const anchor = parseMilestoneDate(reference) || milestoneToday();
+        const routine = data.routine || [];
+        const base = routine.find((item) => item.day === day);
+        const id = base ? routineDayId(base, data.routineSplit) : day.includes("::") ? day.split("::").slice(1).join("::") : day;
+        const anchorKey = anchor.toISOString().slice(0, 10);
+        if (data.sessions.some((session) => session.date === anchorKey && sessionMatchesDay(session, day, anchorKey))) return anchorKey;
+        if (routine.some((item) => routineDayId(item, data.routineSplit) === id)) {
+          const matches = (date) => routineForDate(date).some((item) => routineDayId(item, data.routineSplit) === id &&
+            routineWeekday(item.day) === parseMilestoneDate(date).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" }));
+          for (let offset = 0; offset <= 28; offset++) {
+            for (const direction of offset ? [-1, 1] : [0]) {
+              const date = new Date(anchor); date.setUTCDate(date.getUTCDate() + offset * direction);
+              const key = date.toISOString().slice(0, 10);
+              if (matches(key)) return key;
+            }
+          }
+        }
+        const sessions = data.sessions.filter((session) => sessionMatchesDay(session, day, session.date) && parseMilestoneDate(session.date))
+          .map((session) => session.date).sort((a, b) =>
+            Math.abs(parseMilestoneDate(a) - anchor) - Math.abs(parseMilestoneDate(b) - anchor) || b.localeCompare(a));
+        return sessions[0] || "";
+      }
+      function comparisonWorkoutForDate(date, preferred) {
+        const parsed = parseMilestoneDate(date);
+        if (!parsed) return "";
+        const weekday = parsed.toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" });
+        const options = comparisonWorkouts(date);
+        const scheduled = [...options.values()].filter((option) => option.routine && routineWeekday(option.routine.day) === weekday);
+        if (scheduled.some((option) => option.day === preferred)) return preferred;
+        if (scheduled.length) return scheduled[0].day;
+        const saved = data.sessions.filter((session) => session.date === date && routineWeekday(session.day) === weekday);
+        return [...options.values()].find((option) => saved.some((session) => sessionMatchesDay(session, option.day, date)))?.day || "";
+      }
       function syncComparisonControls() {
-        const workout = $("comparisonWorkout"), date = $("comparisonDate"), dates = $("comparisonDates");
-        const options = comparisonWorkouts();
+        const workout = $("comparisonWorkout"), date = $("comparisonDate");
         const loggerKey = `${$("sessionDate").value}|${$("day").value}`;
         if (comparisonLoggerKey && comparisonLoggerKey !== loggerKey) {
           if (!comparisonWorkoutExplicit) { workout.value = ""; comparisonWorkout = ""; }
           if (!comparisonDateExplicit) { date.value = ""; comparisonDate = ""; }
         }
         comparisonLoggerKey = loggerKey;
-        const selected = workout.value || comparisonWorkout || $("day").value;
-        workout.replaceChildren();
-        options.forEach(({ day, label }) => { const option = document.createElement("option"); option.value = day; option.textContent = label; workout.append(option); });
-        if (options.has(selected)) workout.value = selected;
+        const selected = workout.value || comparisonWorkout || (comparisonDateExplicit ? "" : comparisonLoggerDay($("day").value, $("sessionDate").value));
+        const initialDate = date.value || comparisonDate || $("sessionDate").value || today();
+        let options = comparisonWorkouts(initialDate);
+        const renderOptions = (value) => {
+          workout.replaceChildren();
+          options.forEach(({ day, label }) => { const option = document.createElement("option"); option.value = day; option.textContent = label; workout.append(option); });
+          if (options.has(value)) workout.value = value;
+          else if (comparisonDateExplicit && !value) workout.selectedIndex = -1;
+        };
+        renderOptions(selected);
         comparisonWorkout = workout.value;
         const available = [...new Set(data.sessions.filter((session) => session &&
           parseMilestoneDate(session.date || "") && session.date <= today() && sessionMatchesDay(session, workout.value, session.date))
           .map((session) => session.date))].sort().reverse();
-        dates.replaceChildren();
-        available.forEach((value) => { const option = document.createElement("option"); option.value = value; option.label = dateLabel(value); dates.append(option); });
         const selectedDate = date.value || comparisonDate;
         if (selectedDate && parseMilestoneDate(selectedDate)) date.value = selectedDate;
-        else date.value = (workout.value === $("day").value && ($("sessionDate").value && $("sessionDate").value !== today() || available.includes($("sessionDate").value)) && $("sessionDate").value) ||
-          available[0] || (workout.value === $("day").value && $("sessionDate").value) || today();
+        else date.value = (options.has(workout.value) && data.routineWeeks?.[routineWeekStart($("sessionDate").value)] && $("sessionDate").value) ||
+          (workout.value === comparisonLoggerDay($("day").value, $("sessionDate").value) && ($("sessionDate").value && $("sessionDate").value !== today() || available.includes($("sessionDate").value)) && $("sessionDate").value) ||
+          available[0] || (workout.value === comparisonLoggerDay($("day").value, $("sessionDate").value) && $("sessionDate").value) || today();
         comparisonDate = date.value;
+        if (date.value !== initialDate) {
+          options = comparisonWorkouts(date.value);
+          renderOptions(workout.value);
+          comparisonWorkout = workout.value;
+        }
       }
       function comparisonSetCell(exercise, sets, mixed) {
         const cell = document.createElement("td");
@@ -7214,6 +7327,11 @@
         else if (list.children.length) cell.append(list);
         return cell;
       }
+      function comparisonValue(cell) {
+        const value = document.createElement("div"); value.className = "comparison-value";
+        value.append(...cell.childNodes); cell.append(value);
+        return cell;
+      }
       function updateWeeklyComparison() {
         syncComparisonControls();
         const date = $("comparisonDate").value;
@@ -7229,7 +7347,7 @@
         if (!day) {
           $("weeklyCurrentHeader").textContent = "Current";
           $("weeklyPreviousHeader").textContent = "Previous";
-          $("weeklyComparisonStatus").textContent = (data.routine || []).length ? "No workouts scheduled for this week." : "Create a routine to compare workouts.";
+          $("weeklyComparisonStatus").textContent = (data.routine || []).length ? "No workouts scheduled for this day." : "Create a routine to compare workouts.";
           return;
         }
 
@@ -7239,14 +7357,14 @@
         const previousDate = previousDates.length === 1 ? previousDates[0] : null;
         $("weeklyCurrentHeader").textContent = `Current (${dateLabel(date)})`;
         $("weeklyPreviousHeader").textContent = previousDate ? `Previous (${dateLabel(previousDate)})` : "Previous";
-        const currentSets = date === $("sessionDate").value && day === $("day").value ? getWorkoutSets() : new Map(
+        const currentSets = date === $("sessionDate").value && day === comparisonLoggerDay($("day").value, date) ? getWorkoutSets() : new Map(
           data.sessions.filter((session) => session.date === date && sessionMatchesDay(session, day, date))
             .map((session) => [session.exercise, session.sets]));
         exercises.forEach((exercise) => {
           const tr = document.createElement("tr");
           const name = document.createElement("td");
           name.textContent = exercise;
-          tr.append(name);
+          tr.append(comparisonValue(name));
           const previous = previousByExercise.get(exercise);
           const previousSets = previous?.sets;
           const sets = currentSets.get(exercise);
@@ -7256,8 +7374,8 @@
           if (previous && previousDates.length > 1) {
             const label = document.createElement("small"); label.className = "comparison-side"; label.textContent = dateLabel(previous.date); previousCell.prepend(label);
           }
-          tr.append(previousCell, comparisonSetCell(exercise, sets, mixed(sets)));
-          tr.append(comparisonChange(exercise, previousSets, sets));
+          tr.append(comparisonValue(previousCell), comparisonValue(comparisonSetCell(exercise, sets, mixed(sets))));
+          tr.append(comparisonValue(comparisonChange(exercise, previousSets, sets)));
           rows.append(tr);
         });
         if (!exercises.length) {
@@ -7269,8 +7387,8 @@
           : "No earlier saved sessions found for these exercises.";
       }
       function routineTarget(day, exercise) {
-        const custom = (routineForDate($("sessionDate").value).find((item) => item.day === day) ||
-          (data.routine || []).find((item) => item.day === day))?.exercises.find((item) =>
+        const custom = ((data.routine || []).find((item) => item.day === day) ||
+          routineForDate($("sessionDate").value).find((item) => item.day === day))?.exercises.find((item) =>
           (item.trackerExercise || item.name || "").toLowerCase() === exercise.toLowerCase() || item.name.toLowerCase() === exercise.toLowerCase());
         if (custom) return custom.sets > 0 && custom.min > 0 && custom.max >= custom.min
           ? { sets: custom.sets, min: custom.min, max: custom.max, unit: custom.unit || "reps", qualifier: custom.qualifier ? ` ${custom.qualifier}` : "" }
@@ -7295,16 +7413,16 @@
           qualifier: qualifier ? ` ${qualifier[0]}` : "",
         };
       }
-      function assessOverload(exercise, target, sets) {
+      function assessOverload(exercise, target, sets, unilateral = sets?.some(workoutSides)) {
         const weightless = bodyweightExercises.has(exercise) || timeOnlyExercises.has(exercise);
         const optionalWeight = optionalWeightExercises.has(exercise);
-        const entries = workoutSetEntries(sets).map(([weight, value]) => ({
+        const entries = (unilateral ? (sets || []).flatMap((set) => workoutSides(set) ? workoutSideEntries(set) : [set || [null, null], [null, null]]) : workoutSetEntries(sets)).map(([weight, value]) => ({
           weight: weight == null && optionalWeight ? 0 : weight,
           value,
           entered: weight != null || value != null,
         }));
         const lastEntered = entries.reduce((last, entry, index) => entry.entered ? index : last, -1);
-        const shown = Array.from({ length: Math.max(target.sets, lastEntered + 1) },
+        const shown = Array.from({ length: Math.max(target.sets * (unilateral ? 2 : 1), unilateral && lastEntered >= 0 ? Math.ceil((lastEntered + 1) / 2) * 2 : lastEntered + 1) },
           (_, index) => entries[index] || { weight: null, value: null, entered: false });
         const complete = (entry) =>
           Number.isFinite(entry.value) && entry.value > 0 &&
@@ -7312,11 +7430,12 @@
         const completed = shown.filter(complete);
         const weights = weightless ? [] : [...new Set(completed.map((entry) => entry.weight))];
         const mixed = weights.length > 1;
-        const completeSets = shown.slice(0, target.sets).every(complete) &&
-          shown.every((entry, index) => index < target.sets || !entry.entered || complete(entry));
+        const prescribed = target.sets * (unilateral ? 2 : 1);
+        const completeSets = shown.slice(0, prescribed).every(complete) &&
+          shown.every((entry, index) => index < prescribed || !entry.entered || complete(entry));
         const allAtTop = completeSets && shown.filter((entry) => entry.entered)
           .every((entry) => entry.value >= target.max);
-        return { weightless, optionalWeight, shown, complete, weights, mixed, completeSets, allAtTop };
+        return { weightless, optionalWeight, shown, complete, weights, mixed, completeSets, allAtTop, unilateral };
       }
       function renderProgressiveOverload() {
         const date = today(), day = $("day").value;
@@ -7376,8 +7495,8 @@
             category = "other"; cards.push({ card, category, exercise });
             return;
           }
-          const { weightless, optionalWeight, shown, complete, weights, mixed, completeSets, allAtTop } =
-            assessOverload(exercise, target, latest.sets);
+          const { weightless, optionalWeight, shown, complete, weights, mixed, completeSets, allAtTop, unilateral } =
+            assessOverload(exercise, target, latest.sets, latest.unilateral === true || latest.sets.some(workoutSides));
           const weightLabel = (weight) => optionalWeight
             ? weight === 0 ? "Bodyweight" : `${weightText(weight)} added`
             : weightText(weight);
@@ -7405,7 +7524,9 @@
             const label = document.createElement("div");
             label.className = "overload-set-label";
             const name = document.createElement("span");
-            name.textContent = `Set ${index + 1}${mixed && complete(entry) ? ` (${weightLabel(entry.weight)})` : ""}`;
+            const number = unilateral ? Math.floor(index / 2) + 1 : index + 1;
+            const side = unilateral ? (index % 2 ? "Right" : "Left") : "";
+            name.textContent = `${side || `Set ${number}`}${mixed && complete(entry) ? ` (${weightLabel(entry.weight)})` : ""}`;
             const count = document.createElement("span");
             count.textContent = Number.isFinite(entry.value) && entry.value > 0
               ? `${entry.value}/${target.max}${!weightless && !Number.isFinite(entry.weight) ? " (weight missing)" : ""}`
@@ -7415,7 +7536,7 @@
             track.className = "overload-track";
             const value = Number.isFinite(entry.value) && entry.value > 0 ? entry.value : 0;
             track.setAttribute("role", "progressbar");
-            track.setAttribute("aria-label", `${exercise} set ${index + 1}`);
+            track.setAttribute("aria-label", `${exercise} set ${number}${side ? ` ${side.toLowerCase()}` : ""}`);
             track.setAttribute("aria-valuemin", "0");
             track.setAttribute("aria-valuemax", String(target.max));
             track.setAttribute("aria-valuenow", String(Math.min(value, target.max)));
@@ -7427,6 +7548,13 @@
             fill.style.width = `${Math.min(value / target.max, 1) * 100}%`;
             track.append(fill);
             set.append(label, track);
+            if (unilateral && index % 2 === 0) {
+              const group = document.createElement("div"); group.className = "overload-set-group";
+              const heading = document.createElement("strong"); heading.textContent = `Set ${number}`;
+              group.append(heading, set); setList.append(group);
+              return;
+            }
+            if (unilateral) { setList.lastElementChild.append(set); return; }
             setList.append(set);
           });
           card.append(setList);
@@ -7673,6 +7801,37 @@
         option.textContent = label;
         select.append(option);
       }
+      function sortDropdown(select) {
+        if (select.dataset.dropdownOrder === "source") return;
+        const options = [...select.options];
+        const placeholders = options.filter((option) => !option.value);
+        const custom = (option) => option.value === "custom" || option.textContent.trim() === "Custom";
+        const weekday = (option) => {
+          const label = option.textContent.trim();
+          const day = routineWeekdays.find((name) => label === name || label.startsWith(`${name} · `) || label.startsWith(`${name} - `));
+          return day ? routineWeekdays.indexOf(day) : -1;
+        };
+        const sorted = [...options.filter((option) => option.value)].sort((a, b) => {
+          if (custom(a) !== custom(b)) return custom(a) ? -1 : 1;
+          const first = weekday(a), second = weekday(b);
+          if (first !== second && (first < 0 || second < 0)) return first < 0 ? 1 : -1;
+          if (first !== second) return first - second;
+          return a.textContent.localeCompare(b.textContent, undefined, { sensitivity: "base", numeric: true });
+        });
+        const ordered = [...placeholders, ...sorted];
+        if (ordered.every((option, index) => option === options[index])) return;
+        const selected = select.value, index = select.selectedIndex;
+        select.append(...ordered);
+        if (index >= 0 && options[index]) select.value = selected;
+        else select.selectedIndex = -1;
+      }
+      function setupDropdownSorting() {
+        document.querySelectorAll("select").forEach(sortDropdown);
+        const observer = new MutationObserver((changes) => {
+          new Set(changes.map((change) => change.target).filter((target) => target.matches("select"))).forEach(sortDropdown);
+        });
+        observer.observe(document, { childList: true, subtree: true });
+      }
       function nutritionPhaseOptions() {
         const select = $("nutritionPhase");
         const selected = select.value;
@@ -7685,7 +7844,7 @@
         $("nutritionAssignPlan").disabled = !phases.length;
         $("nutritionAssign").disabled = !phases.length;
         select.replaceChildren();
-        nutritionOption(select, "", "Choose a Diet Phase");
+        if (!phases.length) nutritionOption(select, "", "Choose a Diet Phase");
         phases.forEach(([key, name]) => {
           const start = data.milestones?.[key];
           const end = data.milestoneEndDates?.[key];
@@ -7832,9 +7991,12 @@
         const selected = select.value;
         select.replaceChildren();
         nutritionOption(select, "", "Choose a Day");
+        select.options[0].hidden = true;
+        select.options[0].disabled = true;
         nutritionDays.filter((day) => day !== $("nutritionPlanDay").value)
           .forEach((day) => nutritionOption(select, day, day));
         if (nutritionDays.includes(selected) && selected !== $("nutritionPlanDay").value) select.value = selected;
+        else select.value = "";
         select.disabled = !nutritionEditor;
         $("nutritionCopyToDay").disabled = !nutritionEditor || !select.value;
       }
@@ -8059,15 +8221,19 @@
         if (plan?.id === builtInNutritionId || shared) nutritionEditor.id = "new";
         nutritionEditorDirty = false;
         nutritionPlanFields();
+        nutritionAssignmentOptions();
         $("nutritionAssignmentStatus").textContent = plan ? `Editing ${plan.name}. Saving overwrites only this phase’s plan.` : "No plan saved for this phase yet.";
       }
       function nutritionAssignmentOptions() {
         const select = $("nutritionAssignPlan");
-        const selected = select.value;
+        const selected = select.value, phase = $("nutritionPhase").value;
         select.replaceChildren();
-        nutritionOption(select, "", "Choose a saved plan");
-        data.nutrition.plans.forEach((plan) => nutritionOption(select, plan.id, plan.name));
+        nutritionOption(select, "", "Choose a diet phase");
+        const phases = milestoneGroups.find((group) => group.type === "diet").items;
+        phases.filter(([key]) => key !== phase).forEach(([key, name]) => nutritionOption(select, key, name));
         if ([...select.options].some((option) => option.value === selected)) select.value = selected;
+        $("nutritionAssign").disabled = !phase || !nutritionPlanById(data.nutrition.phasePlans[phase]) || select.options.length < 2;
+        select.disabled = !phase || select.options.length < 2;
       }
       function nutritionDayOptions() {
         const select = $("nutritionDayPlan");
@@ -8647,7 +8813,7 @@
           ? `Multiple saved entries exist for ${[...duplicates].join(", ")}. The last stored entry is shown; saving will ask before replacing them.`
           : names.some((n) => existingByExercise.has(n))
             ? "Existing session loaded; saving updates it."
-            : !day ? ((data.routine || []).length ? "No workouts scheduled for this week." : "Create a routine to start logging workouts.")
+            : !day ? ((data.routine || []).length ? "No workouts scheduled for this day." : "Create a routine to start logging workouts.")
               : !names.length ? "Add exercises to this workout day in your routine." : "";
         $("workoutStatus").textContent = [
           sessionStatus,
@@ -10291,8 +10457,16 @@
       limitHistoryHeight("nutritionHistory");
       limitHistoryHeight("stepsHistory");
       limitVisibleItems($("plateauExercises"), 10);
-      $("day").onchange = loadSession;
-      $("sessionDate").onchange = () => { renderWorkoutDays(); loadSession(); };
+      $("day").onchange = () => {
+        const day = $("day").value;
+        const closest = day && comparisonWorkoutDate(day, $("sessionDate").value || today());
+        if (closest) {
+          $("sessionDate").value = closest;
+          renderWorkoutDays(day);
+        }
+        loadSession();
+      };
+      $("sessionDate").onchange = () => { renderWorkoutDays($("day").value, true); loadSession(); };
       $("createWorkoutRoutine").onclick = () => openRoutineEditor();
       $("moveWorkout").onclick = () => openRoutineEditor($("day").value, true);
       $("workoutRows").addEventListener("input", updateWeeklyComparison);
@@ -10300,8 +10474,21 @@
       $("workoutRows").addEventListener("change", saveWorkoutDraft);
       $("exerciseSelect").onchange = strength;
       $("metric").onchange = strength;
-      $("comparisonWorkout").onchange = () => { comparisonWorkoutExplicit = true; comparisonWorkout = $("comparisonWorkout").value; comparisonDate = ""; $("comparisonDate").value = ""; comparisonDateExplicit = false; updateWeeklyComparison(); };
-      $("comparisonDate").onchange = () => { comparisonDateExplicit = true; comparisonDate = $("comparisonDate").value; updateWeeklyComparison(); };
+      $("comparisonWorkout").onchange = () => {
+        comparisonWorkoutExplicit = true; comparisonWorkout = $("comparisonWorkout").value;
+        const closest = comparisonWorkoutDate(comparisonWorkout, $("comparisonDate").value || today());
+        if (closest) {
+          comparisonDate = closest; $("comparisonDate").value = closest; comparisonDateExplicit = true;
+        } else if (!comparisonDateExplicit) { comparisonDate = ""; $("comparisonDate").value = ""; }
+        updateWeeklyComparison();
+      };
+      $("comparisonDate").onchange = () => {
+        comparisonDateExplicit = true; comparisonDate = $("comparisonDate").value;
+        comparisonWorkout = comparisonWorkoutForDate(comparisonDate, $("comparisonWorkout").value);
+        $("comparisonWorkout").value = comparisonWorkout;
+        comparisonWorkoutExplicit = true;
+        updateWeeklyComparison();
+      };
       $("analyticsRange").onchange = () => { analyticsRange = $("analyticsRange").value; renderAnalyticsOverview(); };
       $("recordRange").onchange = () => { recordRange = $("recordRange").value; renderPersonalRecords(); };
       document.querySelectorAll("[data-analytics-view]").forEach((button) => button.addEventListener("click", () => setAnalyticsView(button.dataset.analyticsView)));
@@ -10464,22 +10651,25 @@
       };
       $("nutritionPlanDay").dataset.previous = nutritionDays[0];
       $("nutritionAssign").onclick = () => {
-        const phase = $("nutritionPhase").value, id = $("nutritionAssignPlan").value;
-        if (!phase || !id) return;
+        const phase = $("nutritionPhase").value, target = $("nutritionAssignPlan").value;
+        const id = data.nutrition.phasePlans[phase];
+        if (!phase || !target || phase === target || !id) return;
         if (nutritionEditorDirty && !confirm("Discard unsaved meal plan edits?")) return;
         const plan = nutritionPlanById(id);
         if (!plan) return;
+        const targetName = milestoneGroups.find((group) => group.type === "diet").items.find(([key]) => key === target)?.[1];
+        if (data.nutrition.phasePlans[target] && !confirm(`Replace ${targetName}'s plan with ${plan.name}?`)) return;
         const previous = data.nutrition.phasePlans;
-        data.nutrition.phasePlans = { ...previous, [phase]: id };
+        data.nutrition.phasePlans = { ...previous, [target]: id };
         try { save(); } catch (error) {
           data.nutrition.phasePlans = previous;
-          $("nutritionPlanStatus").textContent = "Could not assign plan: " + error.message;
+          $("nutritionPlanStatus").textContent = "Could not copy plan: " + error.message;
           return;
         }
         nutritionEditorDirty = false;
         nutritionSelectPhase(phase);
         refreshMealPlansPage();
-        $("nutritionPlanStatus").textContent = `${plan.name} assigned.`;
+        $("nutritionPlanStatus").textContent = `${plan.name} copied to ${targetName}. No duplicate plan was created.`;
       };
       $("nutritionDeletePlan").onclick = () => {
         const phase = $("nutritionPhase").value, id = data.nutrition.phasePlans[phase];
@@ -11011,6 +11201,24 @@
       $("routineDaySelect").onchange = renderRoutineDaySettings;
       $("routineSplit").onchange = renderRoutineSplitDays;
       $("routineExerciseSelect").onchange = renderRoutineExerciseSettings;
+      function moveRoutineExercise(direction) {
+        const day = (data.routine || []).find((item) => item.day === $("routineDaySelect").value);
+        const name = $("routineExerciseSelect").value, index = day?.exercises.findIndex((exercise) => exercise.name === name) ?? -1;
+        if (index < 0 || index + direction < 0 || index + direction >= day.exercises.length) return;
+        const previous = data.routine;
+        data.routine = structuredClone(previous);
+        const exercises = data.routine.find((item) => item.day === day.day).exercises;
+        [exercises[index], exercises[index + direction]] = [exercises[index + direction], exercises[index]];
+        try { save(); } catch (error) {
+          data.routine = previous; $("routineSettingsStatus").textContent = "Could not reorder exercise: " + error.message; return;
+        }
+        refreshRoutineData(); refreshRoutinePage(); renderRoutineSettings();
+        $("routineDaySelect").value = day.day; renderRoutineDaySettings();
+        $("routineExerciseSelect").value = name; renderRoutineExerciseSettings();
+        $("routineSettingsStatus").textContent = `Exercise moved ${direction < 0 ? "up" : "down"}.`;
+      }
+      $("routineExerciseUp").onclick = () => moveRoutineExercise(-1);
+      $("routineExerciseDown").onclick = () => moveRoutineExercise(1);
       $("routineCatalogExercise").onchange = () => {
         const exercise = exerciseCatalog.find((item) => (item.id || item.name) === $("routineCatalogExercise").value);
         if (!exercise) return;
@@ -11032,6 +11240,7 @@
         $("routineExercisePrimary").value = (exercise.primaryMuscles || []).join(", ");
         $("routineExerciseDescription").value = exercise.description || "";
         $("routineExerciseRecordMax").checked = !!exercise.recordMax;
+        $("routineExerciseUnilateral").checked = !!exercise.unilateral;
       };
       $("routineSaveSplit").onclick = () => {
         const split = $("routineSplit").value;
@@ -11236,6 +11445,7 @@
           data.routine = routineDefinition;
           data.routineSplit = routineSplit;
           data.routineWeeks = routineWeeks;
+          migrateRoutineSplit(data);
           data.exerciseModes = exerciseModes;
           data.legacyStrengthMuscles = legacyStrength;
           data.milestones ||= {};
@@ -11276,6 +11486,7 @@
       };
       let overviewDay = today();
       let maintenanceDay = today();
+      setupDropdownSorting();
       mealPlansPage.addEventListener("load", () => refreshMealPlansPage(true));
       setInterval(() => {
         if (automaticStepsEnabled) syncAutomaticSteps().catch((error) => {
