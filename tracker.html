@@ -1691,7 +1691,7 @@
             <div class="analytics-heading"><div><h2>Strength Analytics</h2><p class="note">Monitor performance and progression</p></div><select id="analyticsRange" aria-label="Analytics period"><option value="30">Last 30 days</option><option value="7">Last 7 days</option><option value="all">All time</option></select></div>
             <div class="analytics-summary" id="analyticsSummary"></div>
           </div>
-          <nav class="analytics-tabs" aria-label="Strength analytics views" data-responsive-menu data-menu-title="Strength Analytics Views" data-menu-label="Analytics" data-menu-mobile>
+          <nav class="analytics-tabs" aria-label="Strength analytics views" data-responsive-menu data-menu-title="Strength Analytics Views" data-menu-label="Analytics" data-menu-order="source" data-menu-mobile>
             <button type="button" data-analytics-view="overview" aria-pressed="true">Overview</button>
             <button type="button" data-analytics-view="exercises" aria-pressed="false">Exercises</button>
             <button type="button" data-analytics-view="comparison" aria-pressed="false">Comparison</button>
@@ -5599,7 +5599,7 @@
       function nutritionEmptyPlan(phase, name) {
         return { id: "new", name: nutritionPhasePlanName(phase, name), days: {} };
       }
-      function nutritionMigrate(value) {
+      function nutritionMigrate(value, groups = milestoneGroups) {
         const result = value || { plans: [], phasePlans: {}, daily: [] };
         result.plans ||= [];
         result.phasePlans ||= {};
@@ -5607,6 +5607,14 @@
         result.ingredients ||= [];
         result.customMacros ||= [];
         if (!Array.isArray(result.macros)) result.macros = [...nutritionDefaultMacros];
+        const phases = groups?.find((group) => group.type === "diet")?.items || [];
+        phases.forEach(([key, name]) => {
+          if (result.phasePlans[key]) return;
+          const canonical = result.plans.find((plan) => plan.id === `phase-${key}`);
+          const named = result.plans.filter((plan) => typeof plan?.name === "string" && plan.name.trim().toLowerCase() === nutritionPhasePlanName(key, name).toLowerCase());
+          const plan = canonical || (named.length === 1 ? named[0] : null);
+          if (plan && !Object.values(result.phasePlans).includes(plan.id)) result.phasePlans[key] = plan.id;
+        });
         Object.keys(result.phasePlans).forEach((key) => {
           if (result.phasePlans[key] === builtInNutritionId) {
             const plan = result.plans.find((item) => item.id === `phase-${key}`);
@@ -11471,6 +11479,8 @@
           routinePage.contentWindow?.refreshRoutineSettings?.();
           render();
           refreshMealPlansPage(true);
+          const planCount = data.nutrition.plans.length, assignments = Object.keys(data.nutrition.phasePlans).length;
+          $("backupStatus").textContent = `Backup imported. ${planCount} meal plan${planCount === 1 ? "" : "s"}; ${assignments} diet-phase assignment${assignments === 1 ? "" : "s"}.`;
           $("muscleForm").reset();
           $("muscleDate").value = today();
           $("muscleStatus").textContent = "";

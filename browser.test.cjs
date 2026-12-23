@@ -464,6 +464,31 @@ test("copying a meal plan between phases reuses the plan and later edits stay ph
   } finally { await context.close(); }
 });
 
+test("import restores First Lean Bulk plans and reports their phase assignment", async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  page.on("dialog", (dialog) => dialog.accept());
+  try {
+    await page.route(`${origin}/`, (route) => route.fulfill({ path: path.join(__dirname, "tracker.html"), contentType: "text/html" }));
+    await page.goto(origin);
+    const backup = JSON.parse(fs.readFileSync(path.join(__dirname, "vantage-backup.json"), "utf8"));
+    backup.nutrition.plans = [{ id: "phase-startedLeanBulk", name: "First Lean Bulk Plan", days: {
+      Monday: { items: [{ id: "meal-lean", name: "Lean Breakfast", ingredientRows: [], totals: { calories: 400 } }] },
+    } }];
+    backup.nutrition.phasePlans = {};
+    await page.locator("#showSettings").click();
+    await page.locator("#import").setInputFiles({ name: "vantage-backup.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(backup)) });
+    await page.waitForFunction(() => document.getElementById("backupStatus").textContent.includes("Backup imported"));
+    assert.match(await page.locator("#backupStatus").textContent(), /1 meal plan; 1 diet-phase assignment/);
+    assert.equal(await page.evaluate(() => data.nutrition.phasePlans.startedLeanBulk), "phase-startedLeanBulk");
+    assert.equal(await page.evaluate(() => JSON.parse(backupContent()).nutrition.plans[0].days.Monday.items[0].name), "Lean Breakfast");
+    await page.locator("#showMealPlans").click();
+    await openDietsManage(page, "edit-meal-plans");
+    await page.locator("#nutritionPhase").selectOption("startedLeanBulk");
+    assert.equal(await page.locator('[data-meal-name]').inputValue(), "Lean Breakfast");
+  } finally { await context.close(); }
+});
+
 test("weight units persist and Current Weight only labels an available trend", async () => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await context.newPage();
@@ -2066,7 +2091,7 @@ test("tracking workspaces isolate graphs from loggers and history and analytics 
       const mobileSelect = page.locator(".analytics-tabs .native-menu-select");
       if (width === 390) {
         assert.equal(await mobileSelect.isVisible(), true);
-        assert.deepEqual(await mobileSelect.locator("option").allTextContents(), ["Comparison", "Exercises", "Overview", "Progression", "Records"]);
+        assert.deepEqual(await mobileSelect.locator("option").allTextContents(), ["Overview", "Exercises", "Comparison", "Progression", "Records"]);
         assert.equal(await page.locator('[data-analytics-view="overview"]').isVisible(), false);
       } else assert.equal(await mobileSelect.isVisible(), false);
       await selectStrengthAnalytics(page, width, "exercises");

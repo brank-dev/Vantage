@@ -829,6 +829,19 @@ test("legacy plan assignments migrate only when an explicit plan exists and new 
   assert.equal(migrated.phasePlans.startedCut, undefined);
   const explicit = context.nutritionMigrate({ plans: [{ id: "phase-startedCut" }], phasePlans: { startedCut: "builtin" }, daily: [] });
   assert.equal(explicit.phasePlans.startedCut, "phase-startedCut");
+});
+
+test("meal plan imports recover missing phase assignments from canonical IDs or unique phase names", () => {
+  const groups = [{ type: "diet", items: [["startedLeanBulk", "First Lean Bulk"], ["startedCut", "First Cut"], ["other", "Other Phase"]] }];
+  const nutrition = { plans: [{ id: "phase-startedLeanBulk", name: "My Plan" }, { id: "saved-cut", name: "First Cut Plan" },
+    { id: "shared", name: "Other Plan" }], phasePlans: { startedCut: "shared" }, daily: [] };
+  const migrated = context.nutritionMigrate(nutrition, groups);
+  assert.equal(migrated.phasePlans.startedLeanBulk, "phase-startedLeanBulk");
+  assert.equal(migrated.phasePlans.startedCut, "shared");
+  assert.equal(migrated.phasePlans.other, undefined);
+  assert.equal(migrated.plans.length, 3);
+  const unassigned = context.nutritionMigrate({ plans: [{ id: "saved-cut", name: "First Cut Plan" }], phasePlans: {}, daily: [] }, groups);
+  assert.equal(unassigned.phasePlans.startedCut, "saved-cut");
   assert.equal(context.nutritionPhasePlanName("startedSecondMaintenance", "Second Maintenance Phase"), "Second Maintenance Plan");
   assert.equal(context.nutritionPhasePlanName("startedCut", "First Cut"), "First Cut Plan");
   assert.equal(context.nutritionEmptyPlan("startedCut", "First Cut").name, "First Cut Plan");
