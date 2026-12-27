@@ -32,10 +32,12 @@ const element = (id) => {
   if (!elements.has(id)) elements.set(id, new Element());
   return elements.get(id);
 };
+let confirmation = true, confirmationMessage = "", saveError = null;
 const context = vm.createContext({
   window: {},
   document: { createElement: (name) => tag(name), createElementNS: (_, name) => tag(name), getElementById: element },
   $: element,
+  confirm: (message) => { confirmationMessage = message; return confirmation; },
   structuredClone,
   dateSort: (a, b) => a.date.localeCompare(b.date),
   fmt: (value) => value == null ? "—" : Number(value).toFixed(1),
@@ -45,7 +47,7 @@ const context = vm.createContext({
     routine: JSON.parse(fs.readFileSync(path.join(__dirname, "vantage-backup.json"), "utf8")).routine },
   milestoneToday: () => new Date("2026-12-19T00:00:00Z"),
   today: () => "2026-12-19",
-  save: () => {},
+  save: () => { if (saveError) throw saveError; },
   bodyweightExercises: new Set(["Reverse Crunches"]),
   timeOnlyExercises: new Set(["Planks"]),
   weightedTimeExercises: new Set(["Farmer's Carries"]),
@@ -57,6 +59,7 @@ const context = vm.createContext({
 vm.runInContext([
   section("      let dayExercises =", "      let bodyweightExercises ="),
   section("      function workoutKey(", "      function workoutSetDone("),
+  section("      function workoutSetDone(", "      function previousWorkoutWeight("),
   section("      const weightUnit =", "      function applyWeightUnitLabels("),
   section("      const base =", "      let data;"),
   section("      function routineWeekStart(", "      function routinePartId("),
@@ -79,6 +82,7 @@ vm.runInContext([
   section("      function overallStrengthProgress(", "      function calculateTimeOnWeight("),
   section("      function exerciseMetric(", "      function appendHistoryRow("),
   section("      function averageWeeklyWeightChange(", "      function renderOverview("),
+  section("      function renderOverviewWorkout(", "      function renderOverview("),
 ].join("\n"), context);
 
 const today = "2026-12-19";
@@ -924,7 +928,7 @@ test("maintenance estimates use calorie averages and weekly weight trend, exclud
   assert.equal(result.calorieDays, 8);
   assert.equal(result.weightSpan, 27);
   assert.equal(result.intake, 2637.5);
-  assert.equal(Math.round(result.estimate), 2767);
+  assert.equal(result.estimate, null);
   const filtered = context.maintenanceWindow(logs, weights, "2026-12-28", "phase", "7000-8000", phase);
   assert.equal(filtered.calorieDays, 7);
   assert.equal(filtered.intake, 2300);
@@ -940,9 +944,9 @@ test("maintenance history needs enough data and does not invent estimates for mi
   const phase = { start: "2026-12-01" };
   const history = context.maintenanceHistory(logs, weights, "2026-12-28", "phase", "all", phase);
   assert.equal(history.current.intake, 2300);
-  assert.equal(history.current.estimate, 2569.230769230769);
-  assert.equal(history.points.length, 3);
-  assert.equal(history.points.at(-1).date, "2026-12-28");
+  assert.equal(history.current.estimate, null);
+  assert.equal(history.points.length, 1);
+  assert.equal(history.points.at(-1).date, "2026-12-14");
   assert.equal(context.maintenanceHistory([], weights, "2026-12-28", "phase", "all", phase).points.length, 0);
   assert.equal(context.maintenanceWindow(logs.slice(0, 6), weights, "2026-12-28", "phase", "all", phase).estimate, null);
   assert.equal(context.maintenanceStepTarget(7000), "7k");
@@ -961,18 +965,33 @@ test("maintenance 7-day option and current phase use distinct boundaries and min
   assert.equal(current.intake, 2300);
   assert.equal(current.calorieDays, 7);
   assert.equal(current.weightDays, 2);
-  assert.equal(current.estimate, 2800);
+  assert.equal(Math.round(current.estimate), 2345);
   const weeklyWeights = [{ date: "2026-12-21", weight: 150 }, { date: "2026-12-27", weight: 149 }];
   const weekly = context.maintenanceWindow(logs, weeklyWeights, "2026-12-27", "7");
   assert.equal(weekly.intake, 2300);
   assert.equal(weekly.calorieDays, 6);
   assert.equal(weekly.weightDays, 2);
-  assert.equal(Math.round(weekly.estimate), 2883);
+  assert.equal(Math.round(weekly.estimate), 2339);
   assert.equal(context.maintenanceWindow(logs.slice(0, 2), weights, "2026-12-27", "7").estimate, null);
   assert.equal(context.maintenanceHistory(logs, weights, "2026-12-27", "phase").current.available, false);
   const history = context.maintenanceHistory(logs, weights, "2026-12-27", "phase", "all", phase);
   assert.equal(history.points.length, 1);
   assert.equal(history.points[0].date, "2026-12-27");
+});
+
+test("maintenance dampens short noisy trends and does not reuse stale estimates", () => {
+  const logs = [19, 20, 21, 22, 23, 24].map((day) => ({ date: `2026-12-${day}`, totals: { calories: 2300 }, steps: 8000 }));
+  logs.push({ date: "2026-12-25", totals: { calories: 1600 }, steps: 8000, excluded: [{ id: "meal" }] });
+  const weights = [140.4, 139.9, 139.7, 139.8, 139.7, 139.4, 139.6].map((weight, index) => ({ date: `2026-12-${index + 19}`, weight }));
+  const recent = context.maintenanceWindow(logs, weights, "2026-12-25", "7");
+  assert.equal(recent.intake, 2300);
+  assert.ok(recent.estimate >= 2300 && recent.estimate < 2450);
+  assert.ok(recent.confidence < 0.5);
+  assert.ok(Math.abs(recent.adjustedWeeklyChange) < Math.abs(recent.weeklyChange));
+  const stale = context.maintenanceWindow(logs, weights, "2026-12-30", "7");
+  assert.equal(stale.estimate, null);
+  assert.equal(context.nutritionDataValid({ plans: [], phasePlans: {}, daily: [], maintenanceCalories: 2300 }), true);
+  assert.equal(context.nutritionDataValid({ plans: [], phasePlans: {}, daily: [], maintenanceCalories: 0 }), false);
 });
 
 test("weekly strength insights compare this week's routine exercises with their latest earlier sessions", () => {
@@ -1151,7 +1170,7 @@ test("chart windows use calendar days and keep short ranges unscrollable", () =>
   assert.equal(context.chartDateRange(["2026-12-01", "2026-12-08"]).span, 7);
 });
 
-test("daily nutrition history keeps all rows without row actions and uses the shared scroll limit", () => {
+test("daily nutrition history keeps all rows and adds a delete action within the shared scroll limit", () => {
   const previous = context.data.nutrition;
   try {
     context.data.nutrition = { daily: Array.from({ length: 15 }, (_, index) => ({
@@ -1161,15 +1180,181 @@ test("daily nutrition history keeps all rows without row actions and uses the sh
     context.nutritionHistory();
     const rows = element("nutritionHistory").children;
     assert.equal(rows.length, 15);
-    assert.equal(rows[0].children.length, 7);
+    assert.equal(rows[0].children.length, 8);
     assert.equal(rows[0].children[0].textContent, "15 Dec 2026");
     assert.equal(rows[14].children[0].textContent, "1 Dec 2026");
-    assert.equal(rows[0].children.some((cell) => cell.tag === "button"), false);
+    assert.equal(rows[0].children[7].children[0].textContent, "Delete");
     assert.match(html, /class="scroll history-scroll nutrition-history"[^>]*aria-label="Daily nutrition history"/);
     assert.match(html, /limitHistoryHeight\("nutritionHistory"\)/);
   } finally {
     context.data.nutrition = previous;
   }
+});
+
+test("short weight changes show actual change instead of extrapolating to a week", () => {
+  const weights = [{ date: "2026-12-24", weight: 139.4 }, { date: "2026-12-25", weight: 139.6 }];
+  assert.ok(Math.abs(context.weightChangeSummary(weights).value - 0.2) < 0.000001);
+  assert.equal(context.weightChangeSummary(weights).days, 1);
+  assert.equal(context.weightChangeSummary(weights).weekly, false);
+  assert.equal(context.averageWeeklyWeightChange(weights), null);
+  assert.equal(context.formatStatsChange(context.weightChangeSummary(weights).value, "lb"), "+0.2 lb");
+  assert.equal(context.formatStatsChange(-0.00001, "lb"), "0.0 lb");
+  assert.equal(context.weightChangeSummary([weights[0], weights[0]]).value, null);
+  assert.equal(context.weightChangeSummary([weights[0], { date: "2026-12-25", weight: null }]).value, null);
+  const week = context.weightChangeSummary([{ date: "2026-12-18", weight: 140 }, { date: "2026-12-25", weight: 139 }]);
+  assert.deepEqual({ ...week }, { value: -1, days: 7, weekly: true });
+  assert.equal(context.weightChangeSummary([{ date: "2026-12-18", weight: 140 }, { date: "2026-12-27", weight: 139 }]).value, -7 / 9);
+  assert.equal(context.weightChangeSummary([{ date: "2026-12-25", weight: 139.6 }, { date: "2026-12-24", weight: 139.4 }]).days, 1);
+  const insight = context.weeklyInsightPhase({ key: "startedLeanBulk", start: "2026-12-24" }, weights, "2026-12-25");
+  assert.match(insight.title, /Weight Change/);
+  assert.match(insight.message, /\+0.2 lb across 1 day/);
+  assert.doesNotMatch(insight.message, /lb\/week|1.4/);
+  const goal = context.dietPhaseGoalProgress({ key: "startedLeanBulk", start: "2026-12-24" },
+    { weekly: 0.5 }, weights, "2026-12-25");
+  assert.equal(goal.weekly, null);
+  assert.equal(goal.pace, null);
+  assert.match(context.dietPhaseGoalText(goal), /at least 7 days/);
+});
+
+test("schedule completion requires every prescribed set and exercise, including both unilateral sides", () => {
+  const previous = [context.data.routine, context.data.sessions];
+  const day = { day: "Friday", title: "Friday – Upper A", exercises: [{ name: "Bench Press", sets: 2 }, { name: "Squat", sets: 1 }] };
+  try {
+    context.data.routine = [day];
+    context.data.sessions = [
+      { date: "2026-12-25", day: "Friday", exercise: "Bench Press", sets: [[20, 8], [20, 8]], done: [true, true] },
+      { date: "2026-12-25", day: "Friday", exercise: "Squat", sets: [[40, 8]], done: [true] },
+    ];
+    assert.equal(context.routineWorkoutComplete(day, "2026-12-25"), true);
+    context.data.sessions[1].done = [false];
+    assert.equal(context.routineWorkoutComplete(day, "2026-12-25"), false);
+    context.data.sessions[1].done = [true];
+    context.data.sessions[0].sets = [[20, 8]];
+    assert.equal(context.routineWorkoutComplete(day, "2026-12-25"), false);
+    context.data.sessions[0] = { date: "2026-12-25", day: "Friday", exercise: "Bench Press", unilateral: true,
+      sets: [{ left: [20, 8], right: [20, 8], leftDone: true, rightDone: false }, { left: [20, 8], right: [20, 8] }] };
+    assert.equal(context.routineWorkoutComplete(day, "2026-12-25"), false);
+    context.data.sessions[0].sets[0].rightDone = true;
+    assert.equal(context.routineWorkoutComplete(day, "2026-12-25"), true);
+    context.renderOverviewWorkout(new Date("2026-12-25T00:00:00Z"));
+    assert.equal(element("overviewWorkoutStatus").textContent, "✓ Today's workout completed");
+    assert.equal(element("overviewWorkout").dataset.complete, "true");
+    context.data.sessions = [];
+    context.renderOverviewWorkout(new Date("2026-12-25T00:00:00Z"));
+    assert.equal(element("overviewWorkoutStatus").textContent, "Upper A");
+    assert.equal(element("overviewWorkout").dataset.complete, "false");
+  } finally { [context.data.routine, context.data.sessions] = previous; }
+});
+
+test("history deletion confirms, rolls back failures and preserves nutrition and steps independently", () => {
+  const previous = context.data.nutrition;
+  const row = { date: "2026-12-24", mode: "manual", totals: { calories: 2000 }, note: "Dinner", steps: 0, stepsSource: "automatic", stepsNote: "Walk" };
+  try {
+    context.data.nutrition = { daily: [row] };
+    assert.deepEqual({ ...context.dailyHistoryWithout(row, "nutrition") }, { date: "2026-12-24", mode: "manual", steps: 0, stepsSource: "automatic", stepsNote: "Walk" });
+    assert.deepEqual({ ...context.dailyHistoryWithout(row, "steps") }, { date: "2026-12-24", mode: "manual", totals: { calories: 2000 }, note: "Dinner", stepsSource: "manual" });
+    assert.equal(context.dailyHistoryWithout({ date: "2026-12-24", mode: "manual", totals: { calories: 2000 } }, "nutrition"), null);
+    assert.deepEqual({ ...context.dailyHistoryWithout({ date: "2026-12-24", mode: "manual", steps: 100, stepsSource: "automatic", note: "Walk" }, "steps") },
+      { date: "2026-12-24", mode: "manual", stepsSource: "manual" });
+    let refreshed = false;
+    confirmation = false;
+    context.deleteHistoryRecord("record", [row], [], (value) => { context.data.nutrition.daily = value; }, () => { refreshed = true; }, "historyStatus");
+    assert.equal(context.data.nutrition.daily.length, 1);
+    assert.equal(refreshed, false);
+    assert.match(confirmationMessage, /cannot be undone/);
+    confirmation = true; saveError = Error("storage unavailable");
+    context.deleteHistoryRecord("record", [row], [], (value) => { context.data.nutrition.daily = value; }, () => { refreshed = true; }, "historyStatus");
+    assert.equal(context.data.nutrition.daily.length, 1);
+    assert.equal(refreshed, false);
+    assert.match(element("historyStatus").textContent, /storage unavailable/);
+    saveError = null;
+    context.deleteHistoryRecord("record", [row], [], (value) => { context.data.nutrition.daily = value; }, () => { refreshed = true; }, "historyStatus");
+    assert.equal(context.data.nutrition.daily.length, 0);
+    assert.equal(refreshed, true);
+  } finally { context.data.nutrition = previous; confirmation = true; saveError = null; }
+});
+
+test("meal adjustments solve known ingredient targets and preserve fixed or bounded portions", () => {
+  const catalog = [
+    { id: "chicken", name: "Chicken", amount: 100, unit: "g", totals: { calories: 165, protein: 31, carbs: 0 } },
+    { id: "rice", name: "Rice", amount: 100, unit: "g", totals: { calories: 130, protein: 0, carbs: 28 } },
+  ];
+  const entry = { targets: { calories: 507.5, protein: 46.5, carbs: 56 }, items: [
+    { id: "meal", name: "Lunch", ingredientRows: [
+      { name: "Chicken", ingredientId: "chicken", amount: 100, unit: "g" },
+      { name: "Rice", ingredientId: "rice", amount: 100, unit: "g" },
+    ] },
+  ] };
+  const model = context.nutritionAdjustmentModel(entry, catalog, ["calories", "protein", "carbs"]);
+  const targets = context.nutritionAdjustmentTargets(entry, ["calories", "protein", "carbs"]);
+  assert.equal(model.variables.length, 2);
+  assert.equal(model.totals().calories, 295);
+  const result = context.nutritionAdjustmentSolve(model, targets);
+  assert.equal(result.amounts[0], 150);
+  assert.equal(result.amounts[1], 200);
+  assert.equal(result.totals.calories, 507.5);
+  const fixed = context.nutritionAdjustmentSolve(model, { protein: 62, calories: 460 }, { 1: "keep" });
+  assert.equal(fixed.amounts[1], 100);
+  assert.equal(fixed.amounts[0], 200);
+  const decreased = context.nutritionAdjustmentSolve(model, { protein: 15.5 }, { 0: "decrease" });
+  assert.equal(decreased.amounts[0], 50);
+  const increased = context.nutritionAdjustmentSolve(model, { protein: 15.5 }, { 0: "increase" });
+  assert.equal(increased.amounts[0], 100);
+  const overridden = context.nutritionAdjustmentSolve(model, { protein: 31 }, { 0: "keep" }, { 0: 120 });
+  assert.equal(overridden.amounts[0], 120);
+  const whole = context.nutritionAdjustmentSolve(model, { protein: 31.3 }, { 1: "keep" });
+  assert.equal(Number.isInteger(whole.amounts[0]), true);
+  const decimal = context.nutritionAdjustmentModel({ items: [{ id: "meal", ingredientRows: [
+    { name: "Chicken", ingredientId: "chicken", amount: 100.4, unit: "g" },
+  ] }] }, catalog, ["protein"]);
+  assert.equal(context.nutritionAdjustmentSolve(decimal, { protein: 31 }, { 0: "keep" }).amounts[0], 100);
+  assert.equal(context.nutritionAdjustmentMatched("calories", 500, 500.5), true);
+  assert.equal(context.nutritionAdjustmentMatched("protein", 50, 51), false);
+});
+
+test("meal adjustments do not silently treat unknown nutrition or manual totals as adjustable", () => {
+  const catalog = [{ id: "chicken", name: "Chicken", amount: 100, unit: "g", totals: { calories: 165 } }];
+  const entry = { items: [
+    { id: "meal", name: "Lunch", totals: { calories: 215 }, ingredientRows: [
+      { name: "Chicken", ingredientId: "chicken", amount: 100, unit: "g" },
+      { name: "Custom sauce", amount: 20, unit: "g" },
+    ] },
+    { id: "manual", name: "Snack", totals: { calories: 50, protein: 5 }, ingredientRows: [] },
+  ] };
+  const model = context.nutritionAdjustmentModel(entry, catalog, ["calories", "protein"]);
+  assert.equal(model.variables.length, 1);
+  assert.equal(model.fixed.calories, 100);
+  assert.equal(model.totals().calories, 265);
+  assert.equal(model.unknown.has("protein"), true);
+  assert.equal(model.totals().protein, null);
+  const result = context.nutritionAdjustmentSolve(model, { calories: 347.5, protein: 50 });
+  assert.equal(result.amounts[0], 150);
+  assert.equal(result.totals.calories, 347.5);
+  assert.equal(result.totals.protein, null);
+  catalog[0].totals.protein = "<31";
+  entry.items[0].totals.protein = 31;
+  const estimated = context.nutritionAdjustmentModel(entry, catalog, ["protein"]);
+  assert.equal(estimated.estimated.has("protein"), true);
+  assert.equal(estimated.unknown.has("protein"), false);
+});
+
+test("daily energy separates estimated step burn from activity already included in maintenance", () => {
+  const projection = context.dailyEnergyProjection({ calories: 2200, steps: 10000, baselineSteps: 5000,
+    maintenance: 2400, weight: 150, goalWeekly: -1, goalWeight: 140 });
+  assert.equal(projection.stepBurn, 400);
+  assert.deepEqual(Array.from(projection.stepRange), [300, 500]);
+  assert.equal(projection.adjustment, 200);
+  assert.equal(projection.adjustedMaintenance, 2600);
+  assert.equal(projection.balance, -400);
+  assert.equal(projection.weekly, -0.8);
+  assert.ok(Math.abs(projection.goalDifference - 0.2) < 0.000001);
+  assert.equal(projection.weeksToGoal, 12.5);
+  assert.equal(context.dailyEnergyProjection({ calories: 2200, steps: 10000, baselineSteps: 10000,
+    maintenance: 2400, weight: 150 }).balance, -200);
+  assert.equal(context.dailyEnergyProjection({ calories: 2200, steps: 10000, weight: 150 }).balance, null);
+  assert.equal(context.dailyEnergyProjection({ steps: 10000 }).stepBurn, 400);
+  assert.equal(context.dailyEnergyProjection({ calories: 2200, steps: 10000, baselineSteps: 10000, maintenance: 2400,
+    weight: 150, goalWeight: 140 }).weeksToGoal, 25);
 });
 
 test("weekly routine volume uses equal scales and separate light grey indirect segments", () => {

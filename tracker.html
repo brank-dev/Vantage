@@ -261,6 +261,10 @@
       .analytics-tabs button[aria-pressed="true"] { color: #fff; background: var(--red-dark); border-color: var(--accent); }
       .analytics-tabs > .responsive-menu-items { flex: 1; min-width: 0; }
       .analytics-tabs > .native-menu-select { width: 100%; }
+      @media (max-width: 760px) {
+        .analytics-tabs { margin: 10px 8px 4px; padding: 8px 0; }
+        .analytics-tabs > .native-menu-select { min-height: 44px; }
+      }
       .analytics-panel { grid-column: 1 / -1; }
       [data-workspace-group][hidden], [data-analytics-panel][hidden] { display: none !important; }
       .analytics-overview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
@@ -579,6 +583,9 @@
       .history-scroll th {
         background: var(--panel);
       }
+      .history-actions { white-space: nowrap; }
+      .history-actions button { padding: 6px 10px; }
+      .history-delete-status:empty { display: none; }
       table {
         border-collapse: collapse;
         width: 100%;
@@ -685,6 +692,7 @@
       .overview-stat-link:hover { border-color: var(--red-dark); }
       .overview-stat-link:focus-visible { outline: 2px solid var(--red-dark); outline-offset: 2px; }
       .overview-workout:hover, .overview-workout:focus-visible { border-color: var(--red-dark); }
+      #overviewWorkout[data-complete="true"] #overviewWorkoutStatus { color: #4ade80; }
       .form {
         display: flex;
         gap: 12px;
@@ -1040,6 +1048,31 @@
       .nutrition-exclusions { display: grid; gap: 7px; margin: 12px 0; }
       .nutrition-exclusions label { display: flex; align-items: center; gap: 8px; }
       .nutrition-exclusions input { margin: 0; }
+      .nutrition-adjust { margin: 14px 0; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--control-bg); }
+      .nutrition-adjust[hidden] { display: none; }
+      .nutrition-adjust h3 { margin: 0 0 8px; }
+      .nutrition-adjust .controls { margin: 10px 0; }
+      .nutrition-adjust-list { display: grid; gap: 8px; margin: 12px 0; }
+      .nutrition-adjust-row { display: grid; grid-template-columns: minmax(120px, 1fr) minmax(120px, 1fr) minmax(100px, .8fr); align-items: end; gap: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
+      .nutrition-adjust-row strong, .nutrition-adjust-row small { display: block; overflow-wrap: anywhere; }
+      .nutrition-adjust-row small { margin-top: 3px; color: var(--muted); }
+      .nutrition-adjust-row label { margin: 0; min-width: 0; }
+      .nutrition-adjust-row select, .nutrition-adjust-row input { width: 100%; min-width: 0; }
+      .nutrition-adjust-totals { display: grid; gap: 6px; }
+      .nutrition-adjust-totals > div { display: grid; grid-template-columns: minmax(80px, 1fr) minmax(0, 2fr); gap: 8px; }
+      .nutrition-adjust-totals span { overflow-wrap: anywhere; }
+      .nutrition-adjust-totals [data-tone="good"] { color: #4ade80; }
+      .nutrition-adjust-totals [data-tone="warn"] { color: #eab749; }
+      .energy-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
+      .energy-controls label { display: grid; gap: 4px; min-width: 0; }
+      .energy-controls input { width: 100%; min-width: 0; max-width: none; }
+      .energy-results { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      @media (max-width: 600px) {
+        .nutrition-adjust-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+        .nutrition-adjust-row > div { grid-column: 1 / -1; }
+        .energy-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .energy-results { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
       .maintenance-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
       .maintenance-stat { padding: 14px; background: var(--control-bg); border-radius: 8px; }
       .maintenance-stat span { display: block; color: var(--muted); font-size: 13px; }
@@ -1608,9 +1641,9 @@
         </div>
         <div class="stats">
           <button type="button" class="stat overview-stat-link" id="overviewWeightCard"><span class="overview-stat-heading"><small>Current Weight</small><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v18M5 7h14M7 7l-4 7h8L7 7m10 0-4 7h8l-4-7M8 21h8"/></svg></span><strong id="overviewWeight">—</strong><svg class="overview-sparkline" id="overviewWeightSparkline" viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"></svg><small id="overviewWeightDate"></small><small id="overviewWeightTrendLabel" hidden>Last 7 days</small><svg class="card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
-          <button type="button" class="stat overview-workout" id="overviewWorkout"><span class="overview-stat-heading"><small>Workout</small><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6v12M3 9v6M18 6v12m3-9v6M6 12h12"/></svg></span><strong id="overviewWorkoutStatus">—</strong><small id="overviewWorkoutNext">Next workout</small><svg class="card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+          <button type="button" class="stat overview-workout" id="overviewWorkout"><span class="overview-stat-heading"><small>Schedule</small><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6v12M3 9v6M18 6v12m3-9v6M6 12h12"/></svg></span><strong id="overviewWorkoutStatus">—</strong><small id="overviewWorkoutNext">Next workout</small><svg class="card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
           <button type="button" class="stat overview-stat-link" id="overviewStrengthCard"><span class="overview-stat-heading"><small>Strength Trend</small><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m3 17 6-6 4 4 8-8m-6 0h6v6"/></svg></span><strong id="overviewTrend">—</strong><svg class="overview-sparkline" id="overviewStrengthSparkline" viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"></svg><small>Since first session</small><svg class="card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
-          <button type="button" class="stat overview-stat-link" id="overviewWeeklyCard"><span class="overview-stat-heading"><small><span class="mobile-label">Weekly Change</span><span class="desktop-label">Weekly Weight Change</span></small><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 15l4-4 4 2 2-4"/></svg></span><strong id="overviewWeeklyWeightChange">—</strong><small id="overviewWeightPeriod"></small><svg class="card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+          <button type="button" class="stat overview-stat-link" id="overviewWeeklyCard"><span class="overview-stat-heading"><small><span class="mobile-label" id="overviewWeeklyMobileLabel">Weekly Change</span><span class="desktop-label" id="overviewWeeklyDesktopLabel">Weekly Weight Change</span></small><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 15l4-4 4 2 2-4"/></svg></span><strong id="overviewWeeklyWeightChange">—</strong><small id="overviewWeightPeriod"></small><svg class="card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
         </div>
         <div class="panel" id="overviewDietPanel">
           <div class="overview-phase-title"><h2>Current Diet Phase</h2><button type="button" id="overviewDietLink" aria-label="View diet phases"><svg class="card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button></div>
@@ -1814,11 +1847,13 @@
                   <th>Day</th>
                   <th>Exercise</th>
                   <th>Sets</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody id="history"></tbody>
             </table>
           </div>
+          <p class="note history-delete-status" id="strengthHistoryStatus" role="status"></p>
         </div>
       </section>
       <section id="body" class="hidden">
@@ -1871,11 +1906,13 @@
                     <th>Day</th>
                     <th>Weight (lb)</th>
                     <th>Navel (cm)</th>
+                    <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody id="bodyRows"></tbody>
               </table>
             </div>
+            <p class="note history-delete-status" id="bodyHistoryStatus" role="status"></p>
           </div>
           <div class="grid" data-workspace-group="body" data-group="insights" data-wide>
             <div class="panel" data-workspace-group="body" data-group="insights">
@@ -1971,11 +2008,13 @@
                     <th>Right thigh (cm)</th>
                     <th>Left calf (cm)</th>
                     <th>Right calf (cm)</th>
+                    <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody id="muscleRows"></tbody>
               </table>
             </div>
+            <p class="note history-delete-status" id="muscleHistoryStatus" role="status"></p>
           </div>
           <details class="panel dashboard-muscle-charts" data-workspace-group="body" data-group="insights" data-wide>
             <summary>View individual measurement charts</summary>
@@ -2050,6 +2089,7 @@
             <div class="controls nutrition-actions">
               <button type="submit" class="primary">Save Day</button>
               <button type="button" id="nutritionDayClear">Clear Form</button>
+              <button type="button" id="nutritionEnergyLink">Calories &amp; Steps</button>
             </div>
             <p class="note" id="nutritionDayStatus" role="status"></p>
           </form>
@@ -2059,14 +2099,27 @@
           <h2>Nutrition History</h2>
           <div class="scroll history-scroll nutrition-history" tabindex="0" role="region" aria-label="Daily nutrition history">
             <table>
-              <thead><tr id="nutritionHistoryHead"><th>Date</th><th>Calories</th><th>Protein</th><th>Carbs</th><th>Fat</th><th>Fibre</th><th>Source / Note</th></tr></thead>
+              <thead><tr id="nutritionHistoryHead"><th>Date</th><th>Calories</th><th>Protein</th><th>Carbs</th><th>Fat</th><th>Fibre</th><th>Source / Note</th><th>Actions</th></tr></thead>
               <tbody id="nutritionHistory"></tbody>
             </table>
           </div>
+          <p class="note history-delete-status" id="nutritionHistoryStatus" role="status"></p>
         </div>
         <div class="panel dashboard-wide" data-workspace-group="nutrition" data-group="insights">
           <div class="dashboard-heading"><div><h2>Nutrition Overview</h2><p class="note" id="nutritionDashboardPhase"></p></div><select id="nutritionDashboardRange" aria-label="Nutrition period"><option value="phase">Current Phase</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="all">All Time</option></select></div>
           <div class="dashboard-cards" id="nutritionDashboardCards"></div>
+        </div>
+        <div class="panel dashboard-wide" id="dailyEnergyPanel" data-workspace-group="nutrition" data-group="insights">
+          <h2>Daily Calories &amp; Steps</h2>
+          <p class="note">See what today’s calories and steps could mean for your weight goal. Change the numbers to explore; nothing is saved.</p>
+          <div class="energy-controls">
+            <label>Daily calories (kcal) <input id="energyCalories" type="number" min="0" step="1" /></label>
+            <label>Steps <input id="energySteps" type="number" min="0" step="1" /></label>
+          </div>
+          <p class="note" id="energySources"></p>
+          <div class="dashboard-cards energy-results" id="energyResults"></div>
+          <p class="note" id="energyGoal" role="status"></p>
+          <p class="note">Step burn is a rough estimate and varies with pace and body weight. Your usual steps are already included in maintenance; only extra or fewer steps change the estimate.</p>
         </div>
         <div class="dashboard-grid" data-workspace-group="nutrition" data-group="insights">
           <div class="panel"><h2>Calorie Intake</h2><p class="note">Daily intake compared with calorie target</p><div class="chart" id="nutritionIntakeChartContainer" hidden><canvas id="nutritionIntakeChart" role="img" aria-label="Daily calorie intake and target"></canvas></div><p class="note" id="nutritionIntakeStatus"></p><div class="dashboard-legend"><span><i style="--dashboard-color:#ef4444"></i>Intake</span><span><i class="line" style="--dashboard-color:#60a5fa"></i>Target</span></div></div>
@@ -2086,7 +2139,12 @@
           <div id="maintenanceEmpty" class="dashboard-chart-empty"><p>Collecting more data<br><span class="dashboard-note">Your first estimate is available when there is enough data.</span></p></div>
           <div class="chart maintenance-chart" id="maintenanceChartContainer" hidden><canvas id="maintenanceChart" role="img" aria-label="Estimated maintenance calorie history"></canvas></div>
           <p class="note" id="maintenanceStatus" role="status"></p>
-          <p class="note">This is an approximation, not a prescription. Current Phase needs 7 complete calorie days and weight readings spanning 7 days; the 7-day option needs 3 days and readings spanning 2 days. Partial days are excluded.</p>
+          <p class="note">Uses complete calorie days and a smoothed weight trend; short or sparse windows are preliminary and do not extrapolate one-day changes. A 7-day view needs at least 3 complete calorie days and weight readings spanning 5 days; a phase needs 7 complete days and 7 days of weight readings. Partial days are excluded.</p>
+          <form id="maintenanceBaselineForm" class="controls">
+            <label>Known maintenance (kcal/day, optional) <input id="maintenanceBaseline" type="number" min="1" step="1" /></label>
+            <button type="submit">Save Baseline</button><button type="button" id="maintenanceBaselineClear">Clear</button>
+          </form>
+          <p class="note" id="maintenanceBaselineStatus" role="status"></p>
         </div>
         <div class="panel dashboard-wide" data-workspace-group="nutrition" data-group="insights">
           <div class="dashboard-heading"><h2>Weekly Nutrition Summary</h2><button type="button" id="nutritionWeeklyToggle">View all</button></div>
@@ -2114,6 +2172,7 @@
             <button type="submit">Save Step Goal</button>
           </form>
           <p class="note" id="stepsGoalStatus" role="status"></p>
+          <button type="button" id="stepsEnergyLink">Calories &amp; Steps</button>
         </div>
         <div class="panel dashboard-wide" data-workspace-group="steps" data-group="insights">
           <div class="dashboard-heading"><div><h2>Activity Overview</h2><p class="note" id="stepsDashboardDate"></p></div><select id="stepsWindow" aria-label="Steps period"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="phase">Current Phase</option><option value="all">All Time</option></select></div>
@@ -2142,10 +2201,11 @@
           <h2>Steps History</h2>
           <div class="scroll history-scroll" tabindex="0" role="region" aria-label="Daily steps history">
             <table>
-              <thead><tr><th>Date</th><th>Steps</th><th>Source / Note</th></tr></thead>
+              <thead><tr><th>Date</th><th>Steps</th><th>Source / Note</th><th>Actions</th></tr></thead>
               <tbody id="stepsHistory"></tbody>
             </table>
           </div>
+          <p class="note history-delete-status" id="stepsHistoryStatus" role="status"></p>
         </div>
       </section>
       <section id="milestones" class="hidden">
@@ -2214,10 +2274,19 @@
             <p id="nutritionPlanTotals" aria-live="polite"></p>
             <div class="controls nutrition-actions">
               <button type="submit" id="nutritionPlanSave" class="primary">Save Plan</button>
+              <button type="button" id="nutritionAdjustOpen">Adjust For Me</button>
               <button type="button" id="nutritionDeletePlan">Delete Plan</button>
             </div>
             <p class="note" id="nutritionPlanStatus" role="status"></p>
           </form>
+          <section class="nutrition-adjust" id="nutritionAdjustPanel" aria-labelledby="nutritionAdjustTitle" hidden>
+            <h3 id="nutritionAdjustTitle">Adjust Portions For Me</h3>
+            <p class="note">Preview portions for this plan day. Keep an ingredient fixed or allow only an increase or decrease, then recalculate. Custom ingredients and manual totals stay fixed; unknown nutrition is identified below.</p>
+            <div class="nutrition-adjust-list" id="nutritionAdjustRows"></div>
+            <div class="nutrition-adjust-totals" id="nutritionAdjustTotals" aria-live="polite"></div>
+            <p class="note" id="nutritionAdjustStatus" role="status"></p>
+            <div class="controls"><button type="button" id="nutritionAdjustRecalculate">Recalculate</button><button type="button" id="nutritionAdjustApply" class="primary">Use These Portions</button><button type="button" id="nutritionAdjustCancel">Cancel</button></div>
+          </section>
         </div>
         <div class="panel" id="dietPhasesPanel" data-editor-panel="meals" role="tabpanel" aria-labelledby="manageDietPhases" hidden>
           <h2>Diet Phases</h2>
@@ -5153,7 +5222,7 @@
         if (!baseline || !latest) return { available: false, message: "Log a weight measurement to start tracking this phase’s goals." };
         const change = latest.weight - baseline.weight;
         const days = (parseMilestoneDate(latest.date) - parseMilestoneDate(baseline.date)) / 86400000;
-        const weekly = days > 0 ? change * 7 / days : null;
+        const weekly = baseline.date >= start && days >= 7 ? change * 7 / days : null;
         const target = goals.targetWeight ?? (goals.change != null ? baseline.weight + goals.change : null);
         const desired = target == null ? null : target - baseline.weight;
         const remaining = target == null ? null : target - latest.weight;
@@ -5170,7 +5239,7 @@
             Math.abs(difference) <= (weeklyUnit === "percent" ? 0.05 : 0.1) ? "On track" : !direction ? "Off track" : difference < 0 ? "Behind pace" : "Ahead of pace";
         }
         const reached = desired != null && (desired === 0 ? Math.abs(change) < 0.05 : change / desired >= 1);
-        return { available: true, baseline, latest, change, weekly, weeklyUnit, weeklyPercent, target, remaining, percent, goalWeekly, goalWeeklyValue: goals.weekly ?? null, pace, reached };
+        return { available: true, baseline, latest, change, days, weekly, weeklyUnit, weeklyPercent, target, remaining, percent, goalWeekly, goalWeeklyValue: goals.weekly ?? null, pace, reached };
       }
       function dietPhaseGoalText(result) {
         if (!result.available) return result.message;
@@ -5183,7 +5252,7 @@
         if (result.goalWeekly != null) {
           const percent = result.weeklyUnit === "percent";
           parts.push(`Weekly goal: ${formatDietWeekly(percent ? result.goalWeeklyValue : displayWeight(result.goalWeekly, "lb"), result.weeklyUnit)}`);
-          parts.push(result.weekly == null ? "Log weight on two different days to compare your weekly pace." :
+          parts.push(result.weekly == null ? "Log weight at least 7 days apart within this phase to compare your weekly pace." :
             `${result.pace}: ${formatDietWeekly(percent ? result.weeklyPercent : displayWeight(result.weekly, "lb"), result.weeklyUnit)}`);
         } else if (result.target != null) parts.push(`Change so far: ${formatStatsChange(result.change, "lb")}`);
         return parts.join(" · ");
@@ -5453,6 +5522,9 @@
       let nutritionEditorPhase = "";
       let nutritionExcluded = [];
       let nutritionIngredientEditing = null;
+      let nutritionAdjustment = null;
+      let energyDate = "";
+      let maintenanceBaselineEditing = false;
       function nutritionMacroKey(label) {
         return `custom-${label.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
       }
@@ -5571,6 +5643,7 @@
         if (!value || typeof value !== "object" || Array.isArray(value) ||
             !nutritionCustomMacrosValid(value.customMacros) || !nutritionIngredientsValid(value.ingredients, value.customMacros || []) ||
             (value.stepGoal != null && (!Number.isInteger(value.stepGoal) || value.stepGoal <= 0)) ||
+            (value.maintenanceCalories != null && (!Number.isInteger(value.maintenanceCalories) || value.maintenanceCalories <= 0)) ||
             (value.macros != null && (!Array.isArray(value.macros) || value.macros.some((key) =>
               !nutritionDefinitions(value).slice(1).some((metric) => metric.key === key)) || new Set(value.macros).size !== value.macros.length)) ||
             !Array.isArray(value.plans) || !value.plans.every((plan) => nutritionPlanValid(plan, value.customMacros || [])) ||
@@ -5772,6 +5845,128 @@
         if (!entry || (!entry.meals && !nutritionHasTotals(entry.totals))) return [];
         return [{ id: "legacy-meals", name: "Meal plan", ingredients: entry.meals || "", totals: entry.totals || {} }];
       }
+      function nutritionAdjustmentModel(entry, catalog, metrics) {
+        const variables = [], fixed = {}, unknown = new Set(), estimated = new Set();
+        metrics.forEach((key) => { fixed[key] = 0; });
+        const known = (value) => (Number.isFinite(value) && value >= 0) || nutritionMetricLimit(value) != null;
+        const valueOf = (value) => nutritionMetricLimit(value) ?? value;
+        (entry?.items || []).forEach((meal) => {
+          const rows = nutritionIngredientRows(meal), adjustable = new Set();
+          const info = rows.map((row, index) => {
+            const ingredient = nutritionIngredientLookup(row, catalog);
+            const valid = ingredient && Number.isFinite(ingredient.amount) && ingredient.amount > 0 &&
+              (row.unit || "g") === nutritionIngredientUnit(ingredient) && Number.isFinite(row.amount) && row.amount >= 0;
+            if (valid) adjustable.add(index);
+            return { row, ingredient, valid, index };
+          });
+          const start = variables.length;
+          info.forEach(({ row, ingredient, valid, index }) => {
+            if (!valid) return;
+            variables.push({ meal: meal.name || "Meal", mealId: meal.id, index, name: row.name || ingredient.name, ingredient,
+              unit: row.unit || "g", amount: row.amount, constraint: "adjust" });
+          });
+          metrics.forEach((key) => {
+            const adjustableTotal = info.filter(({ valid }) => valid).reduce((sum, { row, ingredient }) =>
+              sum + (known(ingredient.totals?.[key]) ? valueOf(ingredient.totals[key]) / ingredient.amount * row.amount : 0), 0);
+            let fixedTotal = 0, complete = true;
+            info.filter(({ index }) => !adjustable.has(index)).forEach(({ row, ingredient }) => {
+              if (ingredient && Number.isFinite(ingredient.amount) && ingredient.amount > 0 &&
+                  (row.unit || "g") === nutritionIngredientUnit(ingredient) && Number.isFinite(row.amount) && row.amount >= 0 && known(ingredient.totals?.[key])) {
+                fixedTotal += valueOf(ingredient.totals[key]) / ingredient.amount * row.amount;
+                if (nutritionMetricLimit(ingredient.totals[key]) != null) estimated.add(key);
+              }
+              else if (row.amount == null && !row.name) return;
+              else complete = false;
+            });
+            if (info.some(({ valid, ingredient }) => valid && !known(ingredient.totals?.[key]))) unknown.add(key);
+            if (info.some(({ valid, ingredient }) => valid && nutritionMetricLimit(ingredient.totals?.[key]) != null)) estimated.add(key);
+            if (!complete) {
+              if (known(meal.totals?.[key]) && valueOf(meal.totals[key]) >= adjustableTotal) {
+                fixedTotal = valueOf(meal.totals[key]) - adjustableTotal;
+                if (nutritionMetricLimit(meal.totals[key]) != null) estimated.add(key);
+              }
+              else unknown.add(key);
+            } else if (!adjustable.size && known(meal.totals?.[key])) {
+              fixedTotal = valueOf(meal.totals[key]);
+              if (nutritionMetricLimit(meal.totals[key]) != null) estimated.add(key);
+            }
+            if (Number.isFinite(fixedTotal)) fixed[key] += fixedTotal;
+          });
+          if (variables.length === start && !info.length) return;
+        });
+        const coefficients = (variable, key) => known(variable.ingredient.totals?.[key])
+          ? valueOf(variable.ingredient.totals[key]) / variable.ingredient.amount : 0;
+        const totals = (amounts = variables.map((item) => item.amount)) => Object.fromEntries(metrics.map((key) =>
+          [key, unknown.has(key) ? null : fixed[key] + variables.reduce((sum, variable, index) => sum + coefficients(variable, key) * amounts[index], 0)]));
+        return { variables, fixed, unknown, estimated, totals, coefficients };
+      }
+      function nutritionAdjustmentSolve(model, targets, choices = {}, overrides = {}) {
+        const variables = model.variables, current = variables.map((variable) => variable.amount);
+        const amounts = current.slice(), scales = current.map((amount) => Math.max(1, amount));
+        const bounds = variables.map((variable, index) => {
+          const choice = choices[index] || "adjust";
+          if (choice === "keep") {
+            const fixed = overrides[index] ?? (variable.unit === "g" ? Math.round(current[index]) : current[index]);
+            return [fixed, fixed];
+          }
+          if (choice === "increase") return [variable.unit === "g" ? Math.ceil(current[index]) : current[index], Infinity];
+          if (choice === "decrease") return [0, variable.unit === "g" ? Math.floor(current[index]) : current[index]];
+          return [0, Infinity];
+        });
+        bounds.forEach(([min, max], index) => { amounts[index] = Math.min(max, Math.max(min, current[index])); });
+        const keys = Object.keys(targets).filter((key) => Number.isFinite(targets[key]) && targets[key] >= 0 &&
+          !model.unknown.has(key) && variables.some((variable) => model.coefficients(variable, key) > 0));
+        const errors = () => model.totals(amounts);
+        const objective = (values) => keys.reduce((sum, key) => {
+          const scale = Math.max(1, targets[key]);
+          return sum + ((values[key] - targets[key]) / scale) ** 2;
+        }, 0);
+        for (let iteration = 0; iteration < 1200; iteration++) {
+          let largest = 0;
+          variables.forEach((variable, index) => {
+            const [min, max] = bounds[index];
+            if (min === max) return;
+            let numerator = 0, denominator = 0;
+            const values = errors();
+            keys.forEach((key) => {
+              const coefficient = model.coefficients(variable, key), target = targets[key], scale = Math.max(1, target);
+              if (!coefficient) return;
+              numerator += coefficient * (target - (values[key] - coefficient * amounts[index])) / scale ** 2;
+              denominator += coefficient ** 2 / scale ** 2;
+            });
+            const regularization = 0.00001 / scales[index] ** 2;
+            numerator += regularization * current[index]; denominator += regularization;
+            if (!denominator) return;
+            const next = Math.min(max, Math.max(min, numerator / denominator));
+            largest = Math.max(largest, Math.abs(next - amounts[index]) / scales[index]);
+            amounts[index] = next;
+          });
+          if (largest < 0.000001) break;
+        }
+        variables.forEach((variable, index) => {
+          const step = variable.unit === "g" ? 1 : nutritionPortionUnits.includes(variable.unit) ? 0.25 : 0.1;
+          const [min, max] = bounds[index];
+          if (min === max) { amounts[index] = min; return; }
+          const low = Math.max(min, Math.floor((amounts[index] + 1e-8) / step) * step);
+          const high = Math.min(max, Math.ceil((amounts[index] - 1e-8) / step) * step);
+          const candidates = [...new Set([low, high])].filter((value) => value >= min && value <= max);
+          let best = candidates[0] ?? min, score = Infinity;
+          candidates.forEach((value) => {
+            amounts[index] = value;
+            const next = objective(errors());
+            if (next < score) { best = value; score = next; }
+          });
+          amounts[index] = Number(best.toFixed(4));
+        });
+        return { amounts, totals: model.totals(amounts) };
+      }
+      function nutritionAdjustmentTargets(entry, metrics) {
+        return Object.fromEntries(metrics.filter((key) => Number.isFinite(entry?.targets?.[key]) && entry.targets[key] >= 0)
+          .map((key) => [key, entry.targets[key]]));
+      }
+      function nutritionAdjustmentMatched(key, target, value) {
+        return value != null && Math.abs(value - target) <= (key === "calories" ? 1 : 0.5);
+      }
       function nutritionMealTotals(entry, excluded = []) {
         if (!Array.isArray(entry?.items)) {
           return entry?.totals ? { ...entry.totals } : {};
@@ -5841,6 +6036,59 @@
         const nutrition = nutritionHasTotals(row.totals) || !!row.planId || !!row.meals?.length || !!row.excluded?.length;
         return nutrition || (!!row.note && row.steps == null);
       }
+      function dailyHistoryWithout(row, type) {
+        const next = { ...row };
+        if (type === "nutrition") {
+          ["totals", "planId", "planName", "planDay", "meals", "excluded", "note"].forEach((key) => delete next[key]);
+        } else {
+          if (!nutritionRecord(row)) delete next.note;
+          ["steps", "stepsSource", "stepsNote"].forEach((key) => delete next[key]);
+          // Keep a manual marker so automatic tracking cannot restore a deleted day.
+          next.stepsSource = "manual";
+        }
+        return next.steps != null || next.stepsSource || nutritionRecord(next) ? next : null;
+      }
+      function deleteDailyHistory(row, type) {
+        const rows = data.nutrition.daily, next = dailyHistoryWithout(row, type);
+        deleteHistoryRecord(`${type === "nutrition" ? "Nutrition" : "Steps"} record for ${row.date}`, rows,
+          [...rows.filter((item) => item !== row), ...(next ? [next] : [])],
+          (value) => { data.nutrition.daily = value; }, () => {
+            if (type === "nutrition") {
+              if ($("nutritionDayDate").value === row.date) nutritionLoadDay(row.date);
+              renderNutrition();
+            } else {
+              if ($("stepsDayDate").value === row.date) loadStepsDay(row.date);
+              renderStepsHistory(); renderSteps();
+            }
+            renderMaintenanceCalories(); renderOverview();
+          }, `${type}HistoryStatus`);
+      }
+      function historyDeleteButton(label, action) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = "Delete";
+        button.setAttribute("aria-label", `Delete ${label}`);
+        button.onclick = action;
+        return button;
+      }
+      function historyActions(label, action) {
+        const cell = document.createElement("td");
+        cell.className = "history-actions";
+        cell.dataset.label = "Actions";
+        cell.append(historyDeleteButton(label, action));
+        return cell;
+      }
+      function deleteHistoryRecord(label, previous, next, commit, refresh, status) {
+        if (!confirm(`Are you sure you want to delete ${label.charAt(0).toLowerCase() + label.slice(1)}? This cannot be undone.`)) return;
+        commit(next);
+        try { save(); } catch (error) {
+          commit(previous);
+          $(status).textContent = `Could not delete ${label}: ${error.message}`;
+          return;
+        }
+        refresh();
+        $(status).textContent = `${label} deleted.`;
+      }
       function saveStepsRecord(date, steps, note) {
         if (!parseMilestoneDate(date) || date > today()) throw Error("Choose a valid date through today.");
         if (!nutritionValue(steps, true)) throw Error("Enter a non-negative whole number of steps.");
@@ -5889,7 +6137,6 @@
           calorieDays: 0, weightDays: 0, weightSpan: 0, weeklyChange: null };
         if (!phaseMode) start.setUTCDate(start.getUTCDate() - Number(days) + 1);
         const startKey = start.toISOString().slice(0, 10);
-        const windowDays = Math.round((end - start) / 86400000) + 1;
         const byDate = new Map();
         logs.forEach((row) => {
           if (row && parseMilestoneDate(row.date || "") && row.date >= startKey && row.date <= endKey)
@@ -5905,26 +6152,19 @@
             weightByDate.set(row.date, row.weight);
         });
         const weights = [...weightByDate].sort(([a], [b]) => a.localeCompare(b));
-        const average = (rows) => ({
-          value: rows.reduce((sum, [, weight]) => sum + weight, 0) / rows.length,
-          date: rows.reduce((sum, [date]) => sum + parseMilestoneDate(date).getTime(), 0) / rows.length,
-        });
-        const averagingDays = windowDays < 14 ? 3 : 7;
-        const firstWeekEnd = new Date(start); firstWeekEnd.setUTCDate(firstWeekEnd.getUTCDate() + averagingDays - 1);
-        const lastWeekStart = new Date(end); lastWeekStart.setUTCDate(lastWeekStart.getUTCDate() - averagingDays + 1);
-        const firstWeek = weights.filter(([date]) => parseMilestoneDate(date) <= firstWeekEnd);
-        const lastWeek = weights.filter(([date]) => parseMilestoneDate(date) >= lastWeekStart);
-        const first = average(firstWeek.length ? firstWeek : weights.slice(0, 1));
-        const last = average(lastWeek.length ? lastWeek : weights.slice(-1));
-        const span = weights.length > 1 ? (last.date - first.date) / 86400000 : 0;
-        const weeklyChange = span > 0 ? (last.value - first.value) * 7 / span : null;
+        const span = weights.length > 1 ? (parseMilestoneDate(weights.at(-1)[0]) - parseMilestoneDate(weights[0][0])) / 86400000 : 0;
         const intake = calories.length ? calories.reduce((sum, row) => sum + row.totals.calories, 0) / calories.length : null;
         const minimumCalories = phaseMode ? 7 : 3;
-        const minimumSpan = phaseMode ? 7 : 2;
-        const estimate = calories.length >= minimumCalories && span >= minimumSpan && weeklyChange != null
-          ? intake - weeklyChange * 500 : null;
+        const minimumSpan = phaseMode ? 7 : 5;
+        const trend = weights.length > 1 ? measurementTrend(weights.map(([date, weight]) => ({ date, weight })), "weight", startKey, endKey) : null;
+        const recentCalories = calories.filter((row) => (end - parseMilestoneDate(row.date)) / 86400000 <= 6);
+        const confidence = Math.min(1, Math.max(0, (span - 3) / 11)) *
+          Math.min(1, weights.length / 7) * Math.min(1, recentCalories.length / 7);
+        const adjustedWeeklyChange = trend == null ? null : trend * confidence;
+        const estimate = calories.length >= minimumCalories && span >= minimumSpan && trend != null && recentCalories.length >= 3
+          ? intake - adjustedWeeklyChange * 500 : null;
         return { date: endKey, available: true, start: startKey, intake, estimate: estimate != null && estimate > 0 ? estimate : null,
-          calorieDays: calories.length, weightDays: weights.length, weightSpan: span, weeklyChange };
+          calorieDays: calories.length, weightDays: weights.length, weightSpan: span, weeklyChange: trend, adjustedWeeklyChange, confidence };
       }
       function maintenanceHistory(logs, measurements, todayKey, days = "phase", activity = "all", phase = null) {
         const today = parseMilestoneDate(todayKey);
@@ -5953,6 +6193,99 @@
       function maintenanceStepTarget(steps = data.nutrition?.stepGoal) {
         if (steps == null) return "—";
         return steps >= 1000 ? `${Number((steps / 1000).toFixed(1))}k` : String(steps);
+      }
+      function dailyEnergyProjection({ calories, steps, baselineSteps = 0, maintenance, weight, goalWeekly, goalWeight }) {
+        const valid = (value) => Number.isFinite(value) && value >= 0;
+        const validSteps = (value) => Number.isInteger(value) && value >= 0;
+        const weightFactor = Number.isFinite(weight) && weight > 0 ? weight / 150 : 1;
+        const perStep = 0.04 * weightFactor;
+        const stepBurn = validSteps(steps) ? steps * perStep : null;
+        const stepRange = validSteps(steps) ? [steps * 0.03 * weightFactor, steps * 0.05 * weightFactor] : null;
+        const adjustment = validSteps(steps) && validSteps(baselineSteps) ? (steps - baselineSteps) * perStep : null;
+        const adjustedMaintenance = Number.isFinite(maintenance) && maintenance > 0 && adjustment != null ? maintenance + adjustment : null;
+        const balance = valid(calories) && adjustedMaintenance != null ? calories - adjustedMaintenance : null;
+        const weekly = balance == null ? null : balance * 7 / 3500;
+        const goalDifference = weekly != null && Number.isFinite(goalWeekly) ? weekly - goalWeekly : null;
+        const remaining = Number.isFinite(goalWeight) && Number.isFinite(weight) && weight > 0 ? goalWeight - weight : null;
+        const weeksToGoal = remaining != null && weekly != null && Math.abs(weekly) >= 0.01 && remaining * weekly > 0
+          ? Math.abs(remaining / weekly) : remaining != null && Math.abs(remaining) < 0.05 ? 0 : null;
+        return { stepBurn, stepRange, adjustment, adjustedMaintenance, balance, weekly, goalDifference, remaining, weeksToGoal };
+      }
+      function dailyEnergyDefaults(date) {
+        const row = (data.nutrition?.daily || []).find((item) => item.date === date);
+        const plan = row?.planId ? nutritionPlanById(row.planId) : nutritionAutomaticPlan(date);
+        const entry = nutritionResolveEntry(nutritionPlanDay(plan, nutritionDayForDate(date)));
+        const planned = entry ? nutritionDayTotals(entry) : {};
+        let calories = null, source = "Enter calories to explore a scenario.";
+        if (Number.isFinite(row?.totals?.calories)) {
+          calories = row.totals.calories; source = row.excluded?.length ? "Logged calories (partial day; enter a full-day estimate if needed)." : "Logged daily calories.";
+        } else if (Number.isFinite(planned.calories)) {
+          calories = planned.calories; source = "Planned meal calories (not logged).";
+        } else if (Number.isFinite(entry?.targets?.calories)) {
+          calories = entry.targets.calories; source = "Meal-plan calorie target (not logged).";
+        }
+        const phase = nutritionPhaseForDate(date);
+        const phaseHistory = maintenanceHistory(data.nutrition?.daily || [], data.body, date, "phase", "all", phase);
+        const seven = maintenanceHistory(data.nutrition?.daily || [], data.body, date, "7");
+        const point = [phaseHistory.points.at(-1), seven.points.at(-1)].filter((item) => item &&
+          (parseMilestoneDate(date) - parseMilestoneDate(item.date)) / 86400000 <= 6).sort((a, b) => b.confidence - a.confidence)[0] || null;
+        const recent = (data.nutrition?.daily || []).filter((item) => parseMilestoneDate(item.date || "") && item.date <= date &&
+          (parseMilestoneDate(date) - parseMilestoneDate(item.date)) / 86400000 < 7 && Number.isFinite(item.steps));
+        const baselineRows = point ? (data.nutrition?.daily || []).filter((item) => item.date >= point.start && item.date <= point.date &&
+          Number.isFinite(item.steps)) : recent;
+        const averageSteps = baselineRows.length ? Math.round(baselineRows.reduce((sum, item) => sum + item.steps, 0) / baselineRows.length) : null;
+        const weight = [...data.body].filter((item) => parseMilestoneDate(item.date || "") && item.date <= date &&
+          Number.isFinite(item.weight) && item.weight > 0).sort(dateSort).at(-1)?.weight ?? null;
+        const goal = dailyStepGoal();
+        const knownMaintenance = data.nutrition?.maintenanceCalories;
+        return { calories, source, steps: goal ?? (Number.isFinite(row?.steps) ? row.steps : null), goal,
+          loggedSteps: Number.isFinite(row?.steps) ? row.steps : null, maintenance: knownMaintenance ?? point?.estimate ?? null,
+          baselineSteps: averageSteps ?? goal ?? 0, baselineKnown: averageSteps != null, weight, phase, point, knownMaintenance };
+      }
+      function renderDailyEnergy(reset = false) {
+        const date = today();
+        if (!parseMilestoneDate(date)) return;
+        if (reset || energyDate !== date) {
+          energyDate = date;
+          const defaults = dailyEnergyDefaults(date);
+          $("energyCalories").value = defaults.calories ?? "";
+          $("energySteps").value = defaults.steps ?? "";
+          $("energySources").dataset.calories = defaults.source;
+        }
+        const defaults = dailyEnergyDefaults(date), value = (id) => nutritionNumber($(id).value);
+        const invalid = (value("energyCalories") != null && (!Number.isFinite(value("energyCalories")) || value("energyCalories") < 0)) ||
+          (value("energySteps") != null && (!Number.isInteger(value("energySteps")) || value("energySteps") < 0));
+        const phase = defaults.phase, goals = phase ? dietPhaseGoalsForPhase(phase, data.dietPhaseGoals?.[phase.key]) : null;
+        const kind = dietPhaseGoalKind(phase);
+        const goalWeekly = goals?.weekly == null ? null : goals.weeklyUnit === "percent"
+          ? defaults.weight ? goals.weekly / 100 * defaults.weight : null : goals.weekly;
+        const projection = dailyEnergyProjection({ calories: value("energyCalories"), steps: value("energySteps"),
+          baselineSteps: defaults.baselineSteps, maintenance: defaults.maintenance, weight: defaults.weight,
+          goalWeekly, goalWeight: kind === "cut" || kind === "bulk" ? goals?.targetWeight : null });
+        const text = (number, unit = "kcal") => number == null ? "—" : `${Math.round(number).toLocaleString("en-GB")} ${unit}`;
+        const signed = (number) => formatStatsChange(number, "lb");
+        $("energySources").textContent = [$("energySources").dataset.calories,
+          defaults.maintenance == null ? "Set a known maintenance baseline below to see weight impact." :
+            `Maintenance: ${text(defaults.maintenance)}/day${defaults.knownMaintenance ? " (your saved baseline)" : " (estimate from your logs)"}.`,
+          defaults.baselineKnown ? `Usual steps: ${text(defaults.baselineSteps, "steps")}.` : defaults.goal ? `Uses your ${text(defaults.goal, "steps")} step goal as the usual activity baseline.` : "",
+          invalid ? "Enter non-negative calories and whole steps." : ""].filter(Boolean).join(" ");
+        dashboardCards($("energyResults"), [
+          ["Daily step goal", defaults.goal == null ? "—" : text(defaults.goal, "steps"), defaults.loggedSteps == null ? "No steps logged for this date" : `Logged: ${text(defaults.loggedSteps, "steps")}`],
+          ["Estimated step burn", text(projection.stepBurn), projection.stepRange ? `Rough range: ${text(projection.stepRange[0])}–${text(projection.stepRange[1])}` : "Enter steps"],
+          ["Estimated weekly weight change", signed(projection.weekly), projection.weekly == null ? "Needs a maintenance baseline" : projection.balance < 0 ? `${text(Math.abs(projection.balance))} below maintenance/day` : projection.balance > 0 ? `${text(projection.balance)} above maintenance/day` : "At maintenance"],
+        ]);
+        const goalParts = [];
+        if (phase) goalParts.push(`Current phase: ${phase.name}.`);
+        if (goalWeekly != null) goalParts.push(`Weekly goal: ${signed(goalWeekly)}/week.`);
+        if (projection.goalDifference != null) goalParts.push(`Difference from weekly goal: ${signed(projection.goalDifference)}/week.`);
+        if (projection.remaining != null) {
+          goalParts.push(`Goal weight: ${bodyWeightText(goals.targetWeight)}; ${bodyWeightText(Math.abs(projection.remaining))} ${projection.remaining > 0 ? "to gain" : "to lose"}.`);
+          if (projection.weeksToGoal === 0) goalParts.push("Goal weight reached.");
+          else if (projection.weeksToGoal != null) goalParts.push(`At this pace: about ${Math.ceil(projection.weeksToGoal)} week${Math.ceil(projection.weeksToGoal) === 1 ? "" : "s"}.`);
+          else if (projection.weekly != null) goalParts.push("This scenario is not moving toward the goal.");
+        } else if (!goalWeekly && kind !== "maintenance") goalParts.push("Set a weekly or target weight goal in Diet Phases to compare.");
+        if (kind === "maintenance") goalParts.push("Maintenance phases track stability without a weight target.");
+        $("energyGoal").textContent = goalParts.join(" ") || "Set a diet phase to compare this scenario with your weight goals.";
       }
       data.nutrition = nutritionMigrate(data.nutrition);
       nutritionConfigure();
@@ -6080,9 +6413,11 @@
         const navel = endpoints("navel");
         const change = (pair, metric) => pair.first && pair.last ? pair.last[metric] - pair.first[metric] : null;
         const weightChange = change(weight, "weight");
+        const weightSummary = weightChangeSummary([weight.first, weight.last].filter(Boolean));
         return {
           start, end, days, weight, navel, weightChange, navelChange: change(navel, "navel"),
-          weeklyWeightChange: weightChange != null && days > 0 ? weightChange * 7 / days : null,
+          weeklyWeightChange: days >= 7 && weightSummary.weekly ? weightChange * 7 / days : null,
+          weightReadingDays: weightSummary.days,
           averageCalories: dietPhaseAverageCalories(startValue, endValue, nutritionLogs),
           strength: dietPhaseStrengthChange(startValue, endValue, sessions, measurements),
         };
@@ -6115,7 +6450,7 @@
         const duration = [Math.floor(result.days / 7) ? `${Math.floor(result.days / 7)}w` : "",
           result.days % 7 ? `${result.days % 7}d` : ""].filter(Boolean).join(" ") || "0d";
         const weekly = result.weeklyWeightChange;
-        const weeklyLabel = weekly == null || Math.abs(weekly) < 0.005 ? "Average weekly change"
+        const weeklyLabel = weekly == null ? "Average weekly change" : Math.abs(weekly) < 0.005 ? "Average weekly change"
           : weekly < 0 ? "Average weekly loss" : "Average weekly gain";
         const calories = result.averageCalories;
         const strength = result.strength;
@@ -6145,6 +6480,8 @@
           list.append(item);
         });
         const notes = [];
+        if (result.weightChange != null && result.weeklyWeightChange == null)
+          notes.push(`Weekly weight change unavailable: ${result.weightReadingDays || 0} day${result.weightReadingDays === 1 ? "" : "s"} between readings; both the phase and readings need at least 7 days.`);
         const endpointNotes = (pair, metric) => {
           const exact = (reading, boundary) => reading?.date === boundary.toISOString().slice(0, 10);
           if (!pair.first && !pair.last) return `No ${metric} measurements within 7 days of the phase boundaries.`;
@@ -7888,7 +8225,7 @@
         const head = $("nutritionHistoryHead");
         if (head) {
           head.replaceChildren();
-          ["Date", ...nutritionMetrics.map((key) => nutritionMetricLabels[key]), "Source / Note"].forEach((value) => {
+          ["Date", ...nutritionMetrics.map((key) => nutritionMetricLabels[key]), "Source / Note", "Actions"].forEach((value) => {
             const th = document.createElement("th"); th.textContent = value; head.append(th);
           });
         }
@@ -7963,6 +8300,8 @@
         });
       }
       function nutritionPlanFields() {
+        nutritionAdjustment = null;
+        $("nutritionAdjustPanel").hidden = true;
         $("nutritionPlanName").value = nutritionEditor?.name || "";
         $("nutritionPlanName").disabled = !nutritionEditor;
         $("nutritionPlanSchedule").value = nutritionEditor?.scheduleMode || "scheduled";
@@ -7972,6 +8311,7 @@
         $("nutritionNewPlan").disabled = !nutritionEditor;
         $("nutritionCopyDay").disabled = !nutritionEditor;
         $("nutritionAddMeal").disabled = !nutritionEditor;
+        $("nutritionAdjustOpen").disabled = !nutritionEditor;
         nutritionCopyTargetOptions();
         const entry = nutritionResolveEntry(nutritionPlanDay(nutritionEditor, $("nutritionPlanDay").value));
         $("nutritionDeletePlan").disabled = !nutritionEditor || !data.nutrition.phasePlans[$("nutritionPhase").value];
@@ -8167,6 +8507,105 @@
         $("nutritionPlanTotals").textContent = `Daily total: ${nutritionMetrics.map((key) =>
           `${nutritionMetricLabels[key]} ${nutritionFormat(totals[key], key)}`).join(" · ")}`;
       }
+      function nutritionAdjustClose() {
+        nutritionAdjustment = null;
+        $("nutritionAdjustPanel").hidden = true;
+      }
+      function nutritionAdjustPreview() {
+        const state = nutritionAdjustment;
+        const container = $("nutritionAdjustTotals"); container.replaceChildren();
+        const current = state.model.totals(), suggested = state.model.totals(state.amounts);
+        Object.entries(state.targets).forEach(([key, target]) => {
+          const row = document.createElement("div"), label = document.createElement("strong"), value = document.createElement("span");
+          label.textContent = nutritionMetricLabels[key] || key;
+          const available = !state.model.unknown.has(key);
+          const difference = suggested[key] == null ? null : suggested[key] - target;
+          value.textContent = !available ? "Unknown ingredient nutrition; target cannot be verified." :
+            `Current ${nutritionFormat(current[key], key)} → Suggested ${nutritionFormat(suggested[key], key)} / ${nutritionFormat(target, key)} target` +
+            (difference == null ? "" : ` (${Math.abs(difference) <= 0.05 ? "on target" : `${difference > 0 ? "+" : ""}${nutritionFormat(difference, key)}`})`);
+          value.dataset.tone = available && !state.model.estimated.has(key) && nutritionAdjustmentMatched(key, target, suggested[key]) ? "good" : "warn";
+          row.append(label, value); container.append(row);
+        });
+        const unavailable = Object.keys(state.targets).filter((key) => state.model.unknown.has(key)).map((key) => nutritionMetricLabels[key] || key);
+        const estimated = Object.keys(state.targets).filter((key) => state.model.estimated.has(key) && !state.model.unknown.has(key)).map((key) => nutritionMetricLabels[key] || key);
+        const mismatched = Object.entries(state.targets).filter(([key, target]) => !state.model.unknown.has(key) &&
+          !nutritionAdjustmentMatched(key, target, suggested[key])).map(([key]) => nutritionMetricLabels[key] || key);
+        $("nutritionAdjustStatus").textContent = state.invalid ? "Enter a non-negative portion; grams must be whole numbers." :
+          !Object.keys(state.targets).length ? "Set at least one daily target in this plan day before adjusting portions." :
+            !state.model.variables.length ? "No adjustable saved ingredients with a known portion and matching unit were found. Custom ingredients and manual totals stay fixed." :
+              [unavailable.length ? `Not enough ingredient data to verify ${unavailable.join(", ")}.` : "",
+                estimated.length ? `Uses upper bounds as estimates for ${estimated.join(", ")}.` : "",
+                mismatched.length ? `Closest suggestion is still outside the target for ${mismatched.join(", ")}. Try changing your constraints or targets.` :
+                  unavailable.length ? "The remaining known targets are met." : "All known targets are met."].filter(Boolean).join(" ");
+        $("nutritionAdjustApply").disabled = state.invalid || !state.model.variables.length || !Object.keys(state.targets).length;
+      }
+      function nutritionAdjustCalculate() {
+        const state = nutritionAdjustment;
+        if (!state) return;
+        const result = nutritionAdjustmentSolve(state.model, state.targets, state.choices, state.overrides);
+        state.amounts = result.amounts; state.invalid = false;
+        [...$("nutritionAdjustRows").children].forEach((row, index) => {
+          const input = row.querySelector("input");
+          if (input) input.value = state.amounts[index];
+        });
+        nutritionAdjustPreview();
+      }
+      function nutritionAdjustOpen() {
+        if (!nutritionEditor || nutritionCapturePlanDay() === false) return;
+        const entry = nutritionPlanDay(nutritionEditor, $("nutritionPlanDay").value);
+        const model = nutritionAdjustmentModel(entry, data.nutrition.ingredients, Object.keys(nutritionMetricLabels));
+        const targets = nutritionAdjustmentTargets(entry, nutritionMetrics);
+        nutritionAdjustment = { entry, model, targets, choices: {}, overrides: {}, amounts: model.variables.map((row) => row.amount), invalid: false };
+        const rows = $("nutritionAdjustRows"); rows.replaceChildren();
+        model.variables.forEach((variable, index) => {
+          const row = document.createElement("div"); row.className = "nutrition-adjust-row";
+          const title = document.createElement("div"), name = document.createElement("strong"), detail = document.createElement("small");
+          name.textContent = variable.name; detail.textContent = `${variable.meal} · Current ${nutritionPortionText(variable.amount, variable.unit)} ${variable.unit}`;
+          title.append(name, detail);
+          const choiceLabel = document.createElement("label"), choice = document.createElement("select");
+          choiceLabel.textContent = "Adjustment";
+          [["adjust", "Adjust freely"], ["keep", "Keep current portion"], ["increase", "Only increase"], ["decrease", "Only decrease"]]
+            .forEach(([value, label]) => nutritionOption(choice, value, label));
+          choice.onchange = () => {
+            nutritionAdjustment.choices[index] = choice.value; delete nutritionAdjustment.overrides[index];
+            nutritionAdjustCalculate();
+          };
+          choiceLabel.append(choice);
+          const amountLabel = document.createElement("label"), amount = document.createElement("input");
+          amountLabel.textContent = `Suggested (${variable.unit})`;
+          amount.type = "number"; amount.min = "0"; amount.step = variable.unit === "g" ? "1" : "any"; amount.value = variable.amount;
+          amount.oninput = () => {
+            const value = nutritionNumber(amount.value);
+            if (!Number.isFinite(value) || value < 0 || (variable.unit === "g" && !Number.isInteger(value))) {
+              nutritionAdjustment.invalid = true; nutritionAdjustPreview(); return;
+            }
+            nutritionAdjustment.invalid = false;
+            nutritionAdjustment.amounts[index] = value; nutritionAdjustment.overrides[index] = value;
+            nutritionAdjustment.choices[index] = "keep"; choice.value = "keep";
+            nutritionAdjustPreview();
+          };
+          amountLabel.append(amount); row.append(title, choiceLabel, amountLabel); rows.append(row);
+        });
+        $("nutritionAdjustPanel").hidden = false;
+        nutritionAdjustCalculate();
+        $("nutritionAdjustPanel").scrollIntoView({ block: "nearest" });
+      }
+      function nutritionAdjustApply() {
+        const state = nutritionAdjustment;
+        if (!state || state.invalid || !state.model.variables.length || !Object.keys(state.targets).length) return;
+        state.model.variables.forEach((variable, index) => {
+          const card = [...$("nutritionPlanMeals").children].find((item) => item.dataset.mealId === variable.mealId);
+          const rows = [...(card?.querySelectorAll(".ingredient-row") || [])].filter((row) =>
+            row.querySelector("[data-meal-ingredient-name]").value.trim() || row.querySelector("[data-meal-ingredient-amount]").value !== "");
+          const input = rows[variable.index]?.querySelector("[data-meal-ingredient-amount]");
+          if (input) input.value = state.amounts[index];
+        });
+        nutritionEditorDirty = true;
+        nutritionPlanTotals();
+        nutritionCapturePlanDay();
+        nutritionAdjustClose();
+        $("nutritionPlanStatus").textContent = "Suggested portions applied to this day. Review them and click Save Plan to keep them.";
+      }
       function nutritionCapturePlanDay() {
         if (!nutritionEditor) return;
         const day = $("nutritionPlanDay").value;
@@ -8348,7 +8787,7 @@
         const head = $("nutritionHistoryHead");
         if (head) {
           head.replaceChildren();
-          ["Date", ...nutritionMetrics.map((key) => nutritionMetricLabels[key]), "Source / Note"].forEach((value) => {
+          ["Date", ...nutritionMetrics.map((key) => nutritionMetricLabels[key]), "Source / Note", "Actions"].forEach((value) => {
             const th = document.createElement("th"); th.textContent = value; head.append(th);
           });
         }
@@ -8365,6 +8804,7 @@
             td.textContent = value;
             tr.append(td);
           });
+          tr.append(historyActions(`nutrition record for ${row.date}`, () => deleteDailyHistory(row, "nutrition")));
           list.append(tr);
         });
         const summary = nutritionSummary(rows, milestoneToday().toISOString().slice(0, 10));
@@ -8378,6 +8818,7 @@
           const source = row.stepsSource === "automatic" ? "Automatic" : "Manual";
           [dateLabel(row.date), nutritionFormat(row.steps, "steps"), [source, row.stepsNote || (!nutritionRecord(row) ? row.note : "")].filter(Boolean).join(" · ")]
             .forEach((value) => { const td = document.createElement("td"); td.textContent = value; tr.append(td); });
+          tr.append(historyActions(`steps record for ${row.date}`, () => deleteDailyHistory(row, "steps")));
           list.append(tr);
         });
       }
@@ -8510,13 +8951,18 @@
         const history = maintenanceHistory(data.nutrition?.daily || [], data.body, todayKey, days, activity);
         const current = history.current;
         const latest = history.points.at(-1);
+        const recent = latest && (parseMilestoneDate(todayKey) - parseMilestoneDate(latest.date)) / 86400000 <= 6 ? latest : null;
+        if (!maintenanceBaselineEditing) $("maintenanceBaseline").value = data.nutrition?.maintenanceCalories ?? "";
         $("maintenanceCurrent").textContent = maintenanceCalories(current?.intake);
         $("maintenanceSteps").textContent = maintenanceStepTarget();
-        $("maintenanceEstimate").textContent = maintenanceCalories(latest?.estimate);
+        $("maintenanceEstimate").textContent = maintenanceCalories(recent?.estimate);
         $("maintenanceEmpty").hidden = !!history.points.length;
         const messages = [];
         if (latest) messages.push(`Latest estimate: ${maintenanceCalories(latest.estimate)} (${dateLabel(latest.date)}).`);
         if (history.points.length === 1) messages.push("Preliminary estimate · 1 data point");
+        if (recent && recent.confidence < 0.7) messages.push("Preliminary: short or sparse weight and calorie data; the weight trend is damped to avoid overreacting to daily fluctuations.");
+        if (latest && !recent) messages.push("The latest estimate is historical; no recent complete calorie and weight data is available.");
+        if (data.nutrition?.maintenanceCalories) messages.push(`Your saved baseline: ${maintenanceCalories(data.nutrition.maintenanceCalories)}; used in Daily Calories & Steps.`);
         if (current?.available === false) {
           messages.push("No active diet phase. Set phase dates in Meal Plans > Diet Phases or choose 7 days.");
         } else if (!history.points.length) {
@@ -8540,8 +8986,11 @@
           backgroundColor: colorAlpha(chartColor("maintenance"), 0.12), fill: true,
         }], false, (context) => {
           const point = history.points[context.dataIndex];
+          const short = point.weightSpan < 7;
           return [dateLabel(point.date), `Estimated maintenance: ${maintenanceCalories(point.estimate)}`,
-            `Average intake: ${maintenanceCalories(point.intake)}`, `Weight trend: ${formatStatsChange(point.weeklyChange, "lb/week")}`,
+            `Average intake: ${maintenanceCalories(point.intake)}`, short ? `Weight change: ${formatStatsChange(point.weeklyChange * point.weightSpan / 7, "lb")} (${point.weightSpan} days)` :
+              `Measured weight trend: ${formatStatsChange(point.weeklyChange, "lb/week")}`,
+            short ? "Short-window trend is damped for the estimate." : `Trend used: ${formatStatsChange(point.adjustedWeeklyChange, "lb/week")}`,
             `${point.calorieDays} calorie days · ${point.weightDays} weight readings`];
         }, {
           x: { callback: (value) => chartTickLabel(value, labels) },
@@ -8576,12 +9025,13 @@
         const targets = dashboardNutritionTargets(rows);
         const average = dashboardNutritionAverage(rows, "calories"), protein = dashboardNutritionAverage(rows, "protein");
         const adherence = dashboardNutritionAdherence(rows, targets);
-        const maintenance = maintenanceHistory(data.nutrition.daily, data.body, todayKey, "phase").points.at(-1);
+        const phaseMaintenance = maintenanceHistory(data.nutrition.daily, data.body, todayKey, "phase").points.at(-1);
+        const maintenance = phaseMaintenance && (parseMilestoneDate(todayKey) - parseMilestoneDate(phaseMaintenance.date)) / 86400000 <= 6 ? phaseMaintenance : null;
         $("nutritionDashboardPhase").textContent = dashboardPhase(phase);
         dashboardCards($("nutritionDashboardCards"), [
           ["Average Calories", average == null ? "—" : `${dashboardNumber(average, 0)} kcal/day`, targets.calories ? `Target: ${dashboardNumber(targets.calories, 0)} kcal` : "No calorie target set"],
           ["Average Protein", protein == null ? "—" : `${dashboardNumber(protein, 0)} g/day`, targets.protein ? `Target: ${dashboardNumber(targets.protein, 0)} g` : "No protein target set"],
-          ["Estimated TDEE", maintenance ? `${dashboardNumber(maintenance.estimate, 0)} kcal/day` : "—", maintenance ? "Preliminary estimate" : "Collecting more data"],
+          ["Estimated TDEE", maintenance ? `${dashboardNumber(maintenance.estimate, 0)} kcal/day` : "—", maintenance ? maintenance.confidence < 0.7 ? "Preliminary estimate" : "Based on recent logs" : "Collecting more data"],
           ["Calorie Adherence", adherence == null ? "—" : `${adherence}%`, adherence == null ? "No target to compare" : adherence >= 90 ? "Within target range" : "Outside target range", adherence == null ? "" : adherence >= 90 ? "good" : "warn"],
         ]);
         const intakeRows = rows.filter((row) => Number.isFinite(row.totals?.calories) && !row.excluded?.length);
@@ -8627,6 +9077,7 @@
         nutritionHistory();
         renderMaintenanceCalories();
         renderNutritionDashboard();
+        renderDailyEnergy();
         renderSteps();
         renderStepsHistory();
       }
@@ -9182,7 +9633,7 @@
             remove.textContent = "Delete";
             remove.setAttribute("aria-label", `Delete ${entry.exercise} one-rep max from ${entry.date}`);
             remove.onclick = () => {
-              if (!confirm(`Delete the ${entry.exercise} one-rep max from ${entry.date}?`)) return;
+              if (!confirm(`Are you sure you want to delete the ${entry.exercise} one-rep max from ${entry.date}? This cannot be undone.`)) return;
               const previous = data.oneRepMaxes;
               data.oneRepMaxes = previous.filter((_, i) => i !== index);
               try {
@@ -9516,6 +9967,11 @@
         });
         sets.append(values);
         tr.append(sets);
+        tr.append(historyActions(`${s.exercise} session from ${s.date}`, () => {
+          const rows = data.sessions;
+          deleteHistoryRecord(`${s.exercise} session from ${s.date}`, rows, rows.filter((row) => row !== s),
+            (value) => { data.sessions = value; }, render, "strengthHistoryStatus");
+        }));
         $("history").append(tr);
       }
       function avg(a) {
@@ -9557,16 +10013,27 @@
           : rows.filter((row) => !start || parseMilestoneDate(row.date) >= start);
       }
       function averageWeeklyWeightChange(weights) {
-        if (weights.length < 2) return null;
-        const first = weights[0], last = weights.at(-1);
+        const summary = weightChangeSummary(weights);
+        return summary.weekly ? summary.value : null;
+      }
+      function weightChangeSummary(weights) {
+        const byDate = new Map();
+        weights.forEach((row) => {
+          if (row && parseMilestoneDate(row.date || "") && Number.isFinite(row.weight) && row.weight > 0)
+            byDate.set(row.date, row);
+        });
+        const entries = [...byDate.values()].sort(dateSort);
+        if (entries.length < 2) return { value: null, days: 0, weekly: false };
+        const first = entries[0], last = entries.at(-1);
         const days = (parseMilestoneDate(last.date) - parseMilestoneDate(first.date)) / 86400000;
-        return days > 0 ? (last.weight - first.weight) * 7 / days : null;
+        const change = last.weight - first.weight, weekly = days >= 7;
+        return { value: weekly ? change * 7 / days : change, days, weekly };
       }
       function formatStatsChange(value, unit) {
         if (value == null) return "—";
         if (unit === "lb" || unit === "lb/week") { value = displayWeight(value, "lb"); unit = unit === "lb/week" ? `${bodyUnit()}/week` : bodyUnit(); }
         const rounded = Number(value.toFixed(1));
-        return `${rounded > 0 ? "+" : ""}${rounded.toFixed(1)} ${unit}`;
+        return `${rounded > 0 ? "+" : ""}${(Object.is(rounded, -0) ? 0 : rounded).toFixed(1)} ${unit}`;
       }
       const dashboardMuscleGroups = [
         ["arms", "Upper arms", "leftUpperArm", "rightUpperArm"], ["forearms", "Forearms", "leftForearm", "rightForearm"],
@@ -9719,22 +10186,24 @@
               Number.isFinite(row.weight) && row.weight > 0) byDate.set(row.date, row);
         });
         const weights = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
-        const rate = averageWeeklyWeightChange(weights);
+        const summary = weightChangeSummary(weights), rate = summary.value;
         const kind = dietPhaseGoalKind(phase) || "maintenance";
         const label = kind === "cut" ? "Cut" : phase.key === "startedLeanBulk" ? "Lean bulk" :
           kind === "bulk" ? "Bulk" : "Maintenance";
         if (rate == null) return { title: label, message: "Log weight on at least two different days in this phase to see whether you're on track." };
         const period = (today - from) / 86400000 >= 20 ? "over the last three weeks" : "since the start of this phase";
-        const amount = Math.abs(rate).toFixed(1);
+        const amount = bodyWeightText(Math.abs(rate));
+        if (!summary.weekly) return { title: `${label} — Weight Change`,
+          message: `Weight changed ${formatStatsChange(rate, "lb")} across ${summary.days} day${summary.days === 1 ? "" : "s"} ${period}. Log readings at least 7 days apart to see a weekly trend.` };
         if (kind === "maintenance") return Math.abs(rate) <= 0.5
           ? { title: "Maintenance On Track", message: `Your average body weight has remained relatively stable ${period}.` }
-          : { title: "Maintenance — Check Trend", message: `Average body weight is trending ${rate < 0 ? "down" : "up"} ${amount} lb/week ${period}; review intake and activity if you want to maintain.` };
+          : { title: "Maintenance — Check Trend", message: `Average body weight is trending ${rate < 0 ? "down" : "up"} ${amount}/week ${period}; review intake and activity if you want to maintain.` };
         const direction = kind === "cut" ? -1 : 1;
         if (Math.abs(rate) < 0.25) return { title: `${label} — Weight Stable`,
           message: `Average body weight is roughly stable ${period}; review intake if you want to ${kind === "cut" ? "lose" : "gain"} weight.` };
         return rate * direction > 0
-          ? { title: `${label} On Track`, message: `Average body weight is trending ${rate < 0 ? "down" : "up"} ${amount} lb/week ${period}.` }
-          : { title: `${label} — Check Trend`, message: `Average body weight is trending ${rate < 0 ? "down" : "up"} ${amount} lb/week ${period}; that is opposite to your ${kind} goal.` };
+          ? { title: `${label} On Track`, message: `Average body weight is trending ${rate < 0 ? "down" : "up"} ${amount}/week ${period}.` }
+          : { title: `${label} — Check Trend`, message: `Average body weight is trending ${rate < 0 ? "down" : "up"} ${amount}/week ${period}; that is opposite to your ${kind} goal.` };
       }
       function weeklyInsightOpportunity(ready) {
         return { title: ready.length ? `${ready.length} exercise${ready.length === 1 ? "" : "s"} ready to progress` : "Progression Opportunity",
@@ -9760,8 +10229,9 @@
         const flagged = plateaus.filter((result) => result.status === "potential").length;
         const progressing = plateaus.filter((result) => result.status === "progressing").length;
         const phaseWeights = measurements.filter((row) => Number.isFinite(row.weight) && row.date >= (phase?.start?.toISOString?.().slice(0, 10) || "") && row.date <= todayKey);
-        const phaseRate = averageWeeklyWeightChange(phaseWeights);
-        insights[0].push(phaseRate == null ? "" : formatStatsChange(phaseRate, "lb/week"));
+        const phaseSummary = weightChangeSummary(phaseWeights);
+        insights[0].push(phaseSummary.value == null ? "" : formatStatsChange(phaseSummary.value, phaseSummary.weekly ? "lb/week" : "lb"),
+          phaseSummary.value != null && !phaseSummary.weekly ? `${phaseSummary.days} day${phaseSummary.days === 1 ? "" : "s"} · current phase` : "");
         insights[1].push(`${ready.length} exercise${ready.length === 1 ? "" : "s"}`, "Upper rep targets reached.");
         insights[2].push(`${records} record${records === 1 ? "" : "s"}`, "This week");
         insights[3].push(`${progressing} progressing`, `${flagged} potential plateau${flagged === 1 ? "" : "s"}`);
@@ -9900,8 +10370,11 @@
         if (!latest) return { labels, actual, projected, ranges, trend: null };
         const recentStart = new Date(today); recentStart.setUTCDate(recentStart.getUTCDate() - 7);
         const recentKey = recentStart.toISOString().slice(0, 10);
+        const recent = valid.filter((row) => row.date >= recentKey);
         const trend = measurementTrend(valid, metric, recentKey, todayKey);
-        if (trend == null) return { labels, actual, projected, ranges, trend: null };
+        const trendDays = recent.length > 1 ? (parseMilestoneDate(recent.at(-1).date) - parseMilestoneDate(recent[0].date)) / 86400000 : 0;
+        const recentChange = recent.length > 1 ? recent.at(-1)[metric] - recent[0][metric] : null;
+        if (trend == null) return { labels, actual, projected, ranges, trend: null, trendDays, recentChange };
         const anchor = labels.indexOf(latest.date);
         projected[anchor] = latest[metric];
         let previousDate = latest.date;
@@ -9914,7 +10387,7 @@
           projected[index] = Number(value.toFixed(2));
           previousDate = date;
         }
-        return { labels, actual, projected, ranges, trend };
+        return { labels, actual, projected, ranges, trend, trendDays, recentChange };
       }
       function phaseChartPlugin(projection, todayKey) {
         const position = (chart, date) => {
@@ -10000,14 +10473,40 @@
         const weekday = routineWeekdays[(todayDate.getUTCDay() + 6) % 7];
         const todayKey = todayDate.toISOString().slice(0, 10);
         const routine = routineForDate(todayKey);
-        const todayWorkout = routine.find((day) => routineWeekday(day.day) === weekday);
+        const todayWorkouts = routine.filter((day) => routineWeekday(day.day) === weekday);
         const next = Array.from({ length: 7 }, (_, index) => {
           const date = new Date(todayDate); date.setUTCDate(date.getUTCDate() + index + 1);
           const key = date.toISOString().slice(0, 10), name = routineWeekdays[(date.getUTCDay() + 6) % 7];
           return routineForDate(key).filter((day) => routineWeekday(day.day) === name).map((day) => ({ day, name }))[0];
         }).find(Boolean);
-        $("overviewWorkoutStatus").textContent = todayWorkout ? routineTitle(todayWorkout) || "Workout Day" : (data.routine || []).length ? "Rest Day" : "No routine";
-        $("overviewWorkoutNext").textContent = next ? `Next workout: ${routineTitle(next.day) || "Workout"} · ${next.name}` : (data.routine || []).length ? "No upcoming workouts" : "Create a routine";
+        const completed = todayWorkouts.filter((day) => routineWorkoutComplete(day, todayKey));
+        const allComplete = todayWorkouts.length > 0 && completed.length === todayWorkouts.length;
+        $("overviewWorkout").dataset.complete = String(allComplete);
+        $("overviewWorkoutStatus").textContent = allComplete
+          ? `✓ Today's workout${todayWorkouts.length === 1 ? "" : "s"} completed`
+          : todayWorkouts.length ? todayWorkouts.map((day) => routineTitle(day) || "Workout Day").join(" · ")
+            : (data.routine || []).length ? "Rest Day" : "No routine";
+        $("overviewWorkoutNext").textContent = completed.length && !allComplete ? `${completed.length}/${todayWorkouts.length} workouts completed`
+          : next ? `Next workout: ${routineTitle(next.day) || "Workout"} · ${next.name}` : (data.routine || []).length ? "No upcoming workouts" : "Create a routine";
+      }
+      function routineWorkoutComplete(day, date) {
+        const exercises = day.exercises || [];
+        if (!exercises.length) return false;
+        const sessions = new Map((data.sessions || []).filter((session) => session?.date === date &&
+          sessionMatchesDay(session, day.day, date)).map((session) => [session.exercise, session]));
+        return exercises.every((exercise) => {
+          const name = exercise.trackerExercise || exercise.name, session = sessions.get(name);
+          const sets = Number(exercise.sets);
+          if (!session || !Array.isArray(session.sets) || !Number.isInteger(sets) || sets < 1) return false;
+          const unilateral = session.unilateral ?? (session.sets.some(workoutSides) || exercise.unilateral === true);
+          return Array.from({ length: sets }, (_, index) => {
+            const set = session.sets[index];
+            if (!set) return false;
+            if (workoutSides(set)) return workoutSetDone(name, set);
+            if (unilateral && !workoutSides(set)) return false;
+            return workoutSetDone(name, set, Array.isArray(session.done) ? session.done[index] : undefined);
+          }).every(Boolean);
+        });
       }
       function renderOverview() {
         const todayDate = milestoneToday();
@@ -10037,9 +10536,15 @@
           ? `${nutritionFormat(steps, "steps")} / ${nutritionFormat(goal, "steps")} steps` : `${nutritionFormat(steps, "steps")} steps logged today · Set a goal to see progress`;
         const weights = measurementsForStatsRange(measurements, todayDate, phase)
           .filter((entry) => Number.isFinite(entry.weight));
+        const weightChange = weightChangeSummary(weights);
         $("overviewWeeklyWeightChange").textContent =
-          formatStatsChange(averageWeeklyWeightChange(weights), "lb");
-        $("overviewWeightPeriod").textContent = statsRange === "phase" ? "Current phase" : statsPeriodLabels[statsRange];
+          formatStatsChange(weightChange.value, "lb");
+        const shortChange = weightChange.value != null && !weightChange.weekly;
+        $("overviewWeeklyMobileLabel").textContent = shortChange ? "Weight Change" : "Weekly Change";
+        $("overviewWeeklyDesktopLabel").textContent = shortChange ? "Weight Change" : "Weekly Weight Change";
+        const period = statsRange === "phase" ? "Current phase" : statsPeriodLabels[statsRange];
+        $("overviewWeightPeriod").textContent = shortChange
+          ? `${weightChange.days} day${weightChange.days === 1 ? "" : "s"} · ${period}` : period;
         $("overviewPhase").textContent = phase ? phase.name : "—";
         $("overviewPhase").style.fontSize = phase ? `${Math.max(14, (mobileLayout.matches ? 21 : 23) - Math.max(0, phase.name.length - 15) * 0.5)}px` : "";
         $("overviewPhaseDate").textContent = phase
@@ -10159,14 +10664,15 @@
           entries.length > 1 ? entries.at(-1)[key] - entries[0][key] : null;
         const weightChange = change(weights, "weight");
         const navelChange = change(navels, "navel");
-        const weeklyRate = averageWeeklyWeightChange(weights);
+        const weightSummary = weightChangeSummary(weights);
         const periodLabel = statsPeriodLabels[statsRange];
         $("stats").className = "dashboard-cards";
         const latestNavel = rows.filter((row) => Number.isFinite(row.navel)).at(-1);
         dashboardCards($("stats"), [
           ["Current Weight", allWeights.length ? bodyWeightText(allWeights.at(-1).weight) : "—", weightChange == null ? "No change data" : `${formatStatsChange(weightChange, "lb")} in this ${statsRange === "phase" ? "phase" : "period"}`],
           ["Current Navel", latestNavel ? `${fmt(latestNavel.navel)} cm` : "—", navelChange == null ? "No change data" : `${formatStatsChange(navelChange, "cm")} in this ${statsRange === "phase" ? "phase" : "period"}`],
-          ["Weekly Weight Trend", formatStatsChange(weeklyRate, "lb"), `Per week · ${statsRange === "phase" ? "current phase" : periodLabel.toLowerCase()}`],
+          [weightSummary.value != null && !weightSummary.weekly ? "Weight Change" : "Weekly Weight Trend", formatStatsChange(weightSummary.value, "lb"),
+            weightSummary.value != null && !weightSummary.weekly ? `${weightSummary.days} day${weightSummary.days === 1 ? "" : "s"} · ${statsRange === "phase" ? "current phase" : periodLabel.toLowerCase()}` : `Per week · ${statsRange === "phase" ? "current phase" : periodLabel.toLowerCase()}`],
           ["Current Diet Phase", phase?.name || "—", phase ? `Started ${dashboardDate(phase.start.toISOString().slice(0, 10))}` : "Set phase dates in Meal Plans"],
         ]);
         $("weightTrendSummary").textContent = `${allWeights.length ? bodyWeightText(allWeights.at(-1).weight) : "—"}${weightChange == null ? "" : `  ${formatStatsChange(weightChange, "lb")} in this ${statsRange === "phase" ? "phase" : "period"}`}`;
@@ -10175,19 +10681,20 @@
         const phaseProgress = phase && phaseGoals ? dietPhaseGoalProgress(phase, phaseGoals, rows, today()) : null;
         const phaseRows = phase ? rows.filter((row) => row.date >= phase.start.toISOString().slice(0, 10)) : [];
         const phaseWeights = phaseRows.filter((row) => Number.isFinite(row.weight));
-        const phaseRate = averageWeeklyWeightChange(phaseWeights);
+        const phaseSummary = weightChangeSummary(phaseWeights), phaseRate = phaseSummary.weekly ? phaseSummary.value : null;
         const target = phaseProgress?.goalWeekly ?? (phaseGoals?.weekly ?? (phase && dietPhaseGoalKind(phase) === "maintenance" ? 0 : null));
         const elapsed = phase ? Math.round((todayDate - phase.start) / 86400000) + 1 : null;
         dashboardCards($("bodyPhaseCards"), [
           ["Target weekly change", target == null ? "—" : formatStatsChange(target, "lb"), null],
-          ["Actual weekly change", formatStatsChange(phaseRate, "lb"), null],
+          [phaseSummary.value != null && !phaseSummary.weekly ? "Actual change" : "Actual weekly change", formatStatsChange(phaseSummary.value, "lb"),
+            phaseSummary.value != null && !phaseSummary.weekly ? `${phaseSummary.days} day${phaseSummary.days === 1 ? "" : "s"} in this phase` : null],
           ["Phase duration", elapsed == null ? "—" : `Day ${elapsed}`, null],
         ]);
         const status = $("bodyPhaseStatus");
         status.textContent = phase ? phaseProgress?.pace || (dietPhaseGoalKind(phase) === "maintenance" ? Math.abs(phaseRate ?? 0) <= 0.5 ? "Monitor trend" : "Review trend" : "Monitor trend") : "No active phase";
         status.dataset.tone = phaseProgress?.pace === "On track" || (dietPhaseGoalKind(phase) === "maintenance" && Math.abs(phaseRate ?? 0) <= 0.5) ? "good" : "warn";
         $("bodyPhaseNote").textContent = phase ? dietPhaseGoalKind(phase) === "maintenance"
-          ? phaseRate == null ? "Log weight on different days to establish a maintenance trend." : `Weight is trending ${Math.abs(phaseRate) <= 0.1 ? "relatively steadily" : phaseRate < 0 ? "slightly downward" : "slightly upward"} during maintenance. More readings will help establish whether this is a sustained trend.`
+          ? phaseRate == null ? phaseSummary.value == null ? "Log weight on different days to establish a maintenance trend." : `Weight changed ${formatStatsChange(phaseSummary.value, "lb")} across ${phaseSummary.days} day${phaseSummary.days === 1 ? "" : "s"}. Log readings at least 7 days apart to establish a weekly trend.` : `Weight is trending ${Math.abs(phaseRate) <= 0.1 ? "relatively steadily" : phaseRate < 0 ? "slightly downward" : "slightly upward"} during maintenance. More readings will help establish whether this is a sustained trend.`
           : dietPhaseGoalText(phaseProgress || { available: false, message: "Set a weekly target to compare progress." }) : "Set diet phase dates in Meal Plans to track phase performance.";
         const messages = [];
         if (statsRange === "phase") {
@@ -10212,6 +10719,14 @@
             td.textContent = value;
             tr.append(td);
           });
+          tr.append(historyActions(`muscle measurements for ${row.date}`, () => {
+            const rows = data.muscleMeasurements;
+            deleteHistoryRecord(`Muscle measurements for ${row.date}`, rows, rows.filter((item) => item !== row),
+              (value) => { data.muscleMeasurements = value; }, () => {
+                if ($("muscleDate").value === row.date) $("muscleForm").reset();
+                renderMuscleMeasurements();
+              }, "muscleHistoryStatus");
+          }));
           $("muscleRows").append(tr);
         });
         for (const [key, label] of [
@@ -10331,6 +10846,14 @@
             td.textContent = v;
             tr.append(td);
           });
+          tr.append(historyActions(`measurement for ${r.date}`, () => {
+            const rows = data.body;
+            deleteHistoryRecord(`Measurement for ${r.date}`, rows, rows.filter((row) => row !== r),
+              (value) => { data.body = value; }, () => {
+                if ($("bodyDate").value === r.date) { $("bodyWeight").value = ""; $("navel").value = ""; }
+                render();
+              }, "bodyHistoryStatus");
+          }));
           $("bodyRows").append(tr);
         });
         const todayKey = milestoneToday().toISOString().slice(0, 10);
@@ -10363,7 +10886,9 @@
           const status = $(key === "weight" ? "weightProjectionStatus" : "navelProjectionStatus");
           status.textContent = projection.trend == null
             ? "Daily readings and trailing 7-day average. Add at least two readings in the last 7 days to show a projection."
-            : `Daily readings, trailing 7-day average and dashed projection. Last 7 days trend: ${formatStatsChange(projection.trend, key === "weight" ? "lb/week" : "cm/week")}.`;
+            : projection.trendDays < 7
+              ? `Daily readings, trailing 7-day average and dashed projection. Recent change: ${formatStatsChange(projection.recentChange, key === "weight" ? "lb" : "cm")} across ${projection.trendDays} day${projection.trendDays === 1 ? "" : "s"}; a weekly trend needs readings 7 days apart.`
+              : `Daily readings, trailing 7-day average and dashed projection. Last 7 days trend: ${formatStatsChange(projection.trend, key === "weight" ? "lb/week" : "cm/week")}.`;
         }
         const weeks = {};
         rows.forEach((r) => {
@@ -10708,6 +11233,47 @@
       $("nutritionPlanSchedule").onchange = () => {
         if (nutritionEditor) { nutritionEditor.scheduleMode = $("nutritionPlanSchedule").value; nutritionEditorDirty = true; }
       };
+      $("nutritionAdjustOpen").onclick = nutritionAdjustOpen;
+      $("nutritionAdjustRecalculate").onclick = nutritionAdjustCalculate;
+      $("nutritionAdjustApply").onclick = nutritionAdjustApply;
+      $("nutritionAdjustCancel").onclick = nutritionAdjustClose;
+      $("nutritionEnergyLink").onclick = () => {
+        jumpToWorkspace("nutrition", "insights"); renderDailyEnergy(); $("dailyEnergyPanel").scrollIntoView({ block: "start" });
+      };
+      $("stepsEnergyLink").onclick = () => {
+        jumpToWorkspace("nutrition", "insights"); renderDailyEnergy(); $("dailyEnergyPanel").scrollIntoView({ block: "start" });
+      };
+      ["energyCalories", "energySteps"].forEach((id) =>
+        $(id).addEventListener("input", () => {
+          if (id === "energyCalories") $("energySources").dataset.calories = "Custom scenario calories (not saved).";
+          renderDailyEnergy();
+        }));
+      $("maintenanceBaseline").oninput = () => { maintenanceBaselineEditing = true; };
+      $("maintenanceBaselineForm").onsubmit = (event) => {
+        event.preventDefault();
+        const value = nutritionNumber($("maintenanceBaseline").value);
+        if (!Number.isInteger(value) || value <= 0) {
+          $("maintenanceBaselineStatus").textContent = "Enter a positive whole number of calories, or choose Clear."; return;
+        }
+        const previous = data.nutrition;
+        data.nutrition = { ...previous, maintenanceCalories: value };
+        try { save(); } catch (error) {
+          data.nutrition = previous; $("maintenanceBaselineStatus").textContent = `Could not save baseline: ${error.message}`; return;
+        }
+        maintenanceBaselineEditing = false;
+        renderMaintenanceCalories(); renderDailyEnergy(true);
+        $("maintenanceBaselineStatus").textContent = "Known maintenance saved. Daily Calories & Steps will use it.";
+      };
+      $("maintenanceBaselineClear").onclick = () => {
+        const previous = data.nutrition;
+        data.nutrition = { ...previous }; delete data.nutrition.maintenanceCalories;
+        try { save(); } catch (error) {
+          data.nutrition = previous; $("maintenanceBaselineStatus").textContent = `Could not clear baseline: ${error.message}`; return;
+        }
+        maintenanceBaselineEditing = false;
+        renderMaintenanceCalories(); renderDailyEnergy(true);
+        $("maintenanceBaselineStatus").textContent = "Saved baseline cleared. The app will use its estimate when available.";
+      };
       $("nutritionAddMeal").onclick = () => {
         if (!nutritionEditor) return;
         nutritionMealCard({ id: globalThis.crypto?.randomUUID?.() || `meal-${Date.now()}-${Math.random().toString(36).slice(2)}`,
@@ -10778,6 +11344,7 @@
         nutritionEditorDirty = false;
         $("nutritionCopyStatus").textContent = "";
         renderNutrition();
+        renderDailyEnergy(true);
         refreshMealPlansPage();
         $("nutritionPlanStatus").textContent = "Meal plan saved for this phase.";
       });
@@ -10873,7 +11440,7 @@
           data.nutrition = previous;
           $("stepsGoalStatus").textContent = "Could not save step goal: " + error.message; return;
         }
-        renderSteps(); renderMaintenanceCalories();
+        renderSteps(); renderMaintenanceCalories(); renderDailyEnergy(true);
         $("stepsGoalStatus").textContent = goal == null ? "Step goal removed." : "Step goal saved.";
       };
       $("stepsDayDate").onchange = () => {
@@ -10885,7 +11452,7 @@
         try {
           saveStepsRecord($("stepsDayDate").value, nutritionNumber($("nutritionDaySteps").value), $("stepsDayNote").value);
           save();
-          renderStepsHistory(); renderSteps(); renderOverview();
+          renderStepsHistory(); renderSteps(); renderDailyEnergy(); renderOverview();
           notifyStepGoal($("stepsDayDate").value, nutritionNumber($("nutritionDaySteps").value), dailyStepGoal($("stepsDayDate").value), true)
             .catch((error) => console.warn("Could not send step-goal notification.", error));
           $("stepsDayStatus").textContent = "Steps saved.";

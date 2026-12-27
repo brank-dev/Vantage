@@ -52,6 +52,92 @@ async function selectStrengthAnalytics(page, width, view) {
   } else await page.locator(`[data-analytics-view="${view}"]`).click();
 }
 
+function energyFixture() {
+  return { sessions: [], exercises: [], bodyWeightUnit: "lb", body: [{ date: "2026-12-25", weight: 150 }],
+    milestoneGroups: [{ title: "Achievements", type: "achievement", items: [] }, { title: "Training", type: "training", items: [] },
+      { title: "Diet", type: "diet", items: [["adjustPhase", "Adjustment Phase", "cut"]] }],
+    milestones: { adjustPhase: "2026-12-01" }, milestoneEndDates: {}, dietPhaseGoals: { adjustPhase: { targetWeight: 140, weekly: -1 } },
+    nutrition: { stepGoal: 8000, phasePlans: { adjustPhase: "plan" }, daily: [{ date: "2026-12-25", mode: "manual", totals: { calories: 2200 }, steps: 6000 },
+      { date: "2026-12-24", mode: "manual", steps: 4000 }],
+      ingredients: [{ id: "chicken", name: "Chicken", amount: 100, unit: "g", totals: { calories: 165, protein: 31, carbs: 0, fat: 0, fibre: 0 } },
+        { id: "rice", name: "Rice", amount: 100, unit: "g", totals: { calories: 130, protein: 0, carbs: 28, fat: 0, fibre: 0 } }],
+      plans: [{ id: "plan", name: "Adjustment Plan", days: { Monday: { targets: { calories: 460, protein: 62, carbs: 28 },
+        items: [{ id: "meal", name: "Lunch", ingredientRows: [{ name: "Chicken", ingredientId: "chicken", amount: 100, unit: "g" },
+          { name: "Rice", ingredientId: "rice", amount: 100, unit: "g" }] }] } } }] } };
+}
+
+test("meal adjustment previews portions, allows constraints and applies only after confirmation", async () => {
+  for (const width of [390, 1280]) {
+    const context = await browser.newContext({ viewport: { width, height: 900 } });
+    const page = await context.newPage();
+    try {
+      await page.addInitScript((fixture) => localStorage.setItem("fitness-tracker-v1", JSON.stringify(fixture)), energyFixture());
+      await page.goto(origin);
+      if (width === 390) await page.locator('[data-mobile-page="meals"]').click();
+      else await page.locator("#showMealPlans").click();
+      await openDietsManage(page, "edit-meal-plans");
+      const amounts = page.locator("#nutritionPlanMeals [data-meal-ingredient-amount]");
+      assert.equal(await amounts.nth(0).inputValue(), "100");
+      await page.locator("#nutritionAdjustOpen").click();
+      assert.equal(await page.locator("#nutritionAdjustPanel").isVisible(), true);
+      const suggested = page.locator("#nutritionAdjustRows input");
+      assert.equal(await suggested.nth(0).inputValue(), "200");
+      assert.equal(await suggested.nth(1).inputValue(), "100");
+      assert.match(await page.locator("#nutritionAdjustStatus").textContent(), /All known targets are met/);
+      assert.equal(await amounts.nth(0).inputValue(), "100");
+      await page.locator("#nutritionAdjustCancel").click();
+      assert.equal(await page.locator("#nutritionAdjustPanel").isVisible(), false);
+      await page.locator('[data-meal-target="calories"]').fill("425");
+      await page.locator('[data-meal-target="protein"]').fill("31");
+      await page.locator('[data-meal-target="carbs"]').fill("56");
+      await page.locator("#nutritionAdjustOpen").click();
+      await page.locator("#nutritionAdjustRows select").nth(0).selectOption("keep");
+      await page.locator("#nutritionAdjustRows select").nth(1).selectOption("increase");
+      assert.equal(await suggested.nth(0).inputValue(), "100");
+      assert.equal(await suggested.nth(1).inputValue(), "200");
+      await page.locator("#nutritionAdjustApply").click();
+      assert.equal(await amounts.nth(1).inputValue(), "200");
+      assert.match(await page.locator("#nutritionPlanStatus").textContent(), /Save Plan/);
+      await page.locator("#nutritionPlanSave").click();
+      assert.deepEqual(await page.evaluate(() => data.nutrition.plans[0].days.Monday.items[0].ingredientRows.map((row) => row.amount)), [100, 200]);
+      assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("fitness-tracker-v1")).nutrition.plans[0].days.Monday.items[0].ingredientRows[1].amount), 200);
+    } finally { await context.close(); }
+  }
+});
+
+test("daily energy menu connects calories, step goals and weight goals without saving scenarios", async () => {
+  for (const width of [390, 1280]) {
+    const context = await browser.newContext({ viewport: { width, height: 900 } });
+    const page = await context.newPage();
+    try {
+      await page.clock.setFixedTime(new Date("2026-12-25T12:00:00Z"));
+      await page.addInitScript((fixture) => localStorage.setItem("fitness-tracker-v1", JSON.stringify(fixture)), energyFixture());
+      await page.goto(origin);
+      await openTrackerTab(page, "steps");
+      await page.locator("#stepsEnergyLink").click();
+      assert.equal(await page.locator("#dailyEnergyPanel").isVisible(), true);
+      assert.equal(await page.locator("#energyCalories").inputValue(), "2200");
+      assert.equal(await page.locator("#energySteps").inputValue(), "8000");
+      assert.equal(await page.locator("#dailyEnergyPanel input").count(), 2);
+      assert.match(await page.locator("#energyResults").textContent(), /6,000 steps/);
+      await page.locator("#maintenanceBaseline").fill("2400");
+      await page.locator("#maintenanceBaselineForm button[type=submit]").click();
+      assert.match(await page.locator("#energySources").textContent(), /2,400 kcal\/day \(your saved baseline\)/);
+      const cards = page.locator("#energyResults .dashboard-card");
+      assert.match(await cards.nth(1).textContent(), /320 kcal/);
+      assert.match(await cards.nth(2).textContent(), /-0.6 lb/);
+      assert.match(await cards.nth(2).textContent(), /320 kcal below/);
+      await page.locator("#energySteps").fill("10000");
+      assert.match(await cards.nth(1).textContent(), /400 kcal/);
+      assert.match(await cards.nth(2).textContent(), /400 kcal below/);
+      assert.match(await page.locator("#energyGoal").textContent(), /13 weeks/);
+      assert.equal(await page.evaluate(() => data.nutrition.daily[0].steps), 6000);
+      assert.equal(await page.evaluate(() => data.nutrition.stepGoal), 8000);
+      assert.equal(await page.evaluate(() => data.nutrition.maintenanceCalories), 2400);
+    } finally { await context.close(); }
+  }
+});
+
 test("unilateral workout entries track each side and native menus work on mobile and desktop", async () => {
   for (const width of [390, 1280]) {
     const context = await browser.newContext({ viewport: { width, height: 900 } });
@@ -373,7 +459,7 @@ test("custom split comparisons show today's moved workout and synchronize workou
         { date: "2026-12-23", day: "Wednesday", exercise: "Seated Leg Curls", sets: [[45, 10]] },
       ];
       document.getElementById("sessionDate").value = "2026-12-23";
-      renderWorkoutDays(); loadSession();
+      document.getElementById("sessionDate").dispatchEvent(new Event("change"));
     });
     assert.equal(await page.locator("#day").inputValue(), "Wednesday::Tuesday");
     await page.locator('[data-workspace="strength"][data-view="insights"]').click();
@@ -989,10 +1075,122 @@ test("nutrition and steps have separate loggers and histories without overwritin
     await openTrackerTab(page, "nutrition");
     await page.locator('[data-workspace="nutrition"][data-view="history"]').click();
     assert.equal(await page.locator("#nutritionHistory tr").count(), 1);
-    assert.equal(await page.locator("#nutritionHistory").locator("..").locator("thead th").count(), 7);
+    assert.equal(await page.locator("#nutritionHistory").locator("..").locator("thead th").count(), 8);
     assert.match(await page.locator("#nutritionHistory tr").textContent(), /2,100 kcal/);
     assert.doesNotMatch(await page.locator("#nutritionHistory tr").textContent(), /9,000|Walk/);
   } finally { await context.close(); }
+});
+
+test("history deletion confirms each record and preserves separate trackers on the same day", async () => {
+  for (const width of [390, 1280]) {
+    const context = await browser.newContext({ viewport: { width, height: 900 } });
+    const page = await context.newPage();
+    try {
+      await page.goto(origin);
+      await page.evaluate(() => {
+        data.sessions = [
+          { date: "2026-12-24", day: "Thursday", exercise: "Bench Press", sets: [[20, 8]] },
+          { date: "2026-12-24", day: "Thursday", exercise: "Squat", sets: [[40, 8]] },
+        ];
+        data.body = [{ date: "2026-12-24", weight: 140, navel: 80 }];
+        data.muscleMeasurements = [{ date: "2026-12-24", chest: 100 }];
+        data.nutrition.daily = [{ date: "2026-12-24", mode: "manual", totals: { calories: 2000 }, note: "Dinner", steps: 0, stepsSource: "manual", stepsNote: "Walk" }];
+        render();
+      });
+      const remove = async (button, accept) => {
+        page.once("dialog", async (dialog) => {
+          assert.equal(dialog.type(), "confirm");
+          assert.match(dialog.message(), /cannot be undone/);
+          if (accept) await dialog.accept(); else await dialog.dismiss();
+        });
+        await button.click();
+      };
+      const history = async (tab) => {
+        await openTrackerTab(page, tab);
+        await page.locator(`[data-workspace="${tab}"][data-view="history"]`).click();
+      };
+      await history("strength");
+      const bench = page.locator("#history tr").filter({ hasText: "Bench Press" });
+      await remove(bench.getByRole("button", { name: /Delete/ }), false);
+      assert.equal(await bench.count(), 1);
+      await remove(bench.getByRole("button", { name: /Delete/ }), true);
+      assert.equal(await bench.count(), 0);
+      assert.equal(await page.locator("#history tr").count(), 1);
+      await history("body");
+      await remove(page.locator("#bodyRows button"), true);
+      assert.equal(await page.locator("#bodyRows tr").count(), 0);
+      await page.locator('[data-measurement-tab="muscleMeasurements"]').click();
+      await remove(page.locator("#muscleRows button"), true);
+      assert.equal(await page.locator("#muscleRows tr").count(), 0);
+      await history("nutrition");
+      await remove(page.locator("#nutritionHistory button"), true);
+      assert.equal(await page.locator("#nutritionHistory tr").count(), 0);
+      assert.deepEqual(await page.evaluate(() => data.nutrition.daily[0]), { date: "2026-12-24", mode: "manual", steps: 0, stepsSource: "manual", stepsNote: "Walk" });
+      await history("steps");
+      assert.equal(await page.locator("#stepsHistory tr").count(), 1);
+      await remove(page.locator("#stepsHistory button"), true);
+      assert.equal(await page.locator("#stepsHistory tr").count(), 0);
+      assert.deepEqual(await page.evaluate(() => data.nutrition.daily[0]), { date: "2026-12-24", mode: "manual", stepsSource: "manual" });
+      await page.reload();
+      assert.deepEqual(await page.evaluate(() => ({
+        sessions: data.sessions.map((session) => session.exercise), body: data.body, muscle: data.muscleMeasurements,
+        steps: data.nutrition.daily[0].steps,
+      })), { sessions: ["Squat"], body: [], muscle: [], steps: undefined });
+    } finally { await context.close(); }
+  }
+});
+
+test("overview shows the actual short phase change and marks only fully logged scheduled workouts", async () => {
+  for (const width of [390, 1280]) {
+    const context = await browser.newContext({ viewport: { width, height: 900 } });
+    const page = await context.newPage();
+    try {
+      await page.clock.setFixedTime(new Date("2026-12-25T12:00:00Z"));
+      await page.goto(origin);
+      await page.evaluate(() => {
+        data.routine = [{ day: "Friday", title: "Friday – Upper A", exercises: [{ name: "Bench Press", sets: 2 }, { name: "Squat", sets: 1 }] },
+          { day: "Saturday", title: "Saturday – Lower A", exercises: [{ name: "Squat", sets: 1 }] }];
+        data.routineSplit = "custom"; data.routineWeeks = {};
+        const phases = milestoneGroups.find((group) => group.type === "diet").items;
+        if (!phases.some(([key]) => key === "startedSecondMaintenance")) phases.push(["startedSecondMaintenance", "Second Maintenance Phase", "maintenance"]);
+        data.milestones = { startedSecondMaintenance: "2026-12-24" }; data.milestoneEndDates = {};
+        data.body = [{ date: "2026-12-20", weight: 139.9 }, { date: "2026-12-21", weight: 139.7 },
+          { date: "2026-12-22", weight: 139.8 }, { date: "2026-12-23", weight: 139.7 },
+          { date: "2026-12-24", weight: 139.4 }, { date: "2026-12-25", weight: 139.6 }];
+        data.sessions = [];
+        renderOverview();
+      });
+      assert.equal(await page.locator("#overviewWorkout .overview-stat-heading small").textContent(), "Schedule");
+      assert.equal(await page.locator("#overviewWorkoutStatus").textContent(), "Upper A");
+      assert.equal(await page.locator("#overviewWeeklyWeightChange").textContent(), "+0.2 lb");
+      assert.equal(await page.locator(width === 390 ? "#overviewWeeklyMobileLabel" : "#overviewWeeklyDesktopLabel").textContent(), "Weight Change");
+      assert.equal(await page.locator("#overviewWeightPeriod").textContent(), "1 day · Current phase");
+      assert.match(await page.locator(".weekly-insight.phase").textContent(), /\+0.2 lb across 1 day/);
+      assert.doesNotMatch(await page.locator(".weekly-insight.phase").textContent(), /1.4|lb\/week/);
+      await page.evaluate(() => {
+        data.sessions = [{ date: "2026-12-25", day: "Friday", exercise: "Bench Press", sets: [[20, 8], [20, 8]], done: [true, true] },
+          { date: "2026-12-25", day: "Friday", exercise: "Squat", sets: [[40, 8]], done: [false] }];
+        renderOverview();
+      });
+      assert.equal(await page.locator("#overviewWorkoutStatus").textContent(), "Upper A");
+      await page.evaluate(() => { data.sessions[1].done = [true]; renderOverview(); });
+      assert.equal(await page.locator("#overviewWorkoutStatus").textContent(), "✓ Today's workout completed");
+      assert.equal(await page.locator("#overviewWorkout").getAttribute("data-complete"), "true");
+      await page.evaluate(() => { data.body.push({ date: "2026-12-31", weight: 138 }); renderOverview(); });
+      assert.equal(await page.locator("#overviewWeeklyWeightChange").textContent(), "+0.2 lb");
+      if (width === 390) {
+        await openTrackerTab(page, "strength");
+        await page.locator('[data-workspace="strength"][data-view="insights"]').click();
+        const select = page.locator(".analytics-tabs .native-menu-select");
+        assert.ok(await select.evaluate((element) => {
+          const nav = element.parentElement, summary = document.getElementById("analyticsSummary");
+          const dropdown = element.getBoundingClientRect(), stats = summary.getBoundingClientRect();
+          return dropdown.top - stats.bottom >= 18 && nav.getBoundingClientRect().bottom - dropdown.bottom >= 8 &&
+            dropdown.left - stats.left >= 8 && stats.right - dropdown.right >= 8;
+        }));
+      }
+    } finally { await context.close(); }
+  }
 });
 
 test("overview and meal plans show the current phase and day with appropriate text sizes", async () => {
