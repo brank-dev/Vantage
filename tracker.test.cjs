@@ -375,6 +375,76 @@ test("weekly diet goals support body-weight percentages and phase-specific direc
   assert.equal(context.dietPhaseGoalsValid({ startedCut: { weeklyUnit: "percent" } }), false);
 });
 
+test("weekly weight changes preserve hundredths for targets and measured trends", () => {
+  assert.equal(context.formatStatsChange(0.25, "lb"), "+0.25 lb");
+  assert.equal(context.formatStatsChange(-0.25, "lb/week"), "-0.25 lb/week");
+  assert.equal(context.formatDietWeekly(-0.25, "lb"), "-0.25 lb/week");
+  assert.equal(context.formatDietWeekly(0.25, "percent"), "+0.25% body weight/week");
+  const phase = { key: "startedCut", kind: "cut", start: "2026-12-01" };
+  const rows = [{ date: "2026-12-01", weight: 180 }, { date: "2026-12-08", weight: 179.75 }];
+  const progress = context.dietPhaseGoalProgress(phase, { targetWeight: 175, weekly: -0.25 }, rows, "2026-12-08");
+  assert.equal(progress.weekly, -0.25);
+  assert.match(context.dietPhaseGoalText(progress), /Weekly goal: -0\.25 lb\/week/);
+  assert.match(context.dietPhaseGoalText(progress), /On track: -0\.25 lb\/week/);
+  const graph = context.weightGoalGraph(phase, { targetWeight: 175, weekly: -0.25 }, rows, "2026-12-08");
+  assert.equal(graph.available, true);
+  assert.equal(graph.target[0], 175);
+  assert.equal(graph.actual[0], 180);
+  assert.equal(graph.projected[1], 179.75);
+  assert.equal(graph.projected.at(-1), 179.25);
+  assert.equal(graph.expected.at(-1), 179.25);
+  assert.equal(context.weightGoalGraph(phase, { targetWeight: 175 }, [], "2026-12-08").available, true);
+  assert.equal(context.weightGoalGraph(phase, { weekly: -0.25 }, rows, "2026-12-08").available, false);
+});
+
+test("saved maintenance baselines keep phase-specific values and history through clears", () => {
+  const initial = { plans: [], phasePlans: {}, daily: [], maintenanceCalories: 2300 };
+  assert.equal(context.maintenanceBaselineForPhase("startedCut", initial), 2300);
+  const migrated = context.nutritionMigrate({ plans: [], phasePlans: {}, daily: [], maintenanceCalories: 2400,
+    maintenanceBaselineHistory: [{ date: "2026-12-08", calories: 2400, phase: "startedCut" }] });
+  assert.equal(context.maintenanceBaselineForPhase("startedCut", migrated), 2400);
+  assert.equal(context.maintenanceBaselineForPhase("", migrated), 2400);
+  const first = context.maintenanceBaselineSave(initial, "startedCut", 2400, "2026-12-01");
+  const second = context.maintenanceBaselineSave(first, "startedCut", 2450, "2026-12-08");
+  const third = context.maintenanceBaselineSave(second, "startedLeanBulk", 2700, "2026-12-09");
+  assert.equal(context.maintenanceBaselineForPhase("startedCut", third), 2450);
+  assert.equal(context.maintenanceBaselineForPhase("startedLeanBulk", third), 2700);
+  assert.equal(context.maintenanceBaselineForPhase("startedSecondMaintenance", third), 2700);
+  assert.equal(context.maintenanceBaselineForPhase("", third), 2700);
+  const unassigned = context.maintenanceBaselineSave(third, "", 2600, "2026-12-10");
+  assert.equal(context.maintenanceBaselineForPhase("", unassigned), 2600);
+  assert.equal(context.maintenanceBaselineForPhase("", context.maintenanceBaselineSave(unassigned, "", null, "2026-12-11")), null);
+  assert.equal(context.maintenanceBaselineHistoryRows(third, "startedCut").length, 2);
+  assert.equal(context.maintenanceBaselineHistoryRows(third, "startedCut")[0].calories, 2450);
+  const cleared = context.maintenanceBaselineSave(third, "startedCut", null, "2026-12-10");
+  assert.equal(context.maintenanceBaselineForPhase("startedCut", cleared), null);
+  assert.equal(context.maintenanceBaselineHistoryRows(cleared, "startedCut").length, 2);
+  assert.equal(context.nutritionDataValid(third), true);
+  assert.equal(context.nutritionDataValid({ ...third, maintenanceBaselines: { missing: 2400 } }), false);
+  assert.equal(context.nutritionDataValid({ ...third, maintenanceBaselineHistory: [{ date: "2026-12-08", calories: 0 }] }), false);
+});
+
+test("maintenance history deletion clears only the active baseline and preserves older entries", () => {
+  let nutrition = context.maintenanceBaselineSave({ plans: [], phasePlans: {}, daily: [] }, "startedCut", 2400, "2026-12-01");
+  nutrition = context.maintenanceBaselineSave(nutrition, "startedCut", 2450, "2026-12-08");
+  const older = context.maintenanceBaselineDelete(nutrition, 0);
+  assert.equal(context.maintenanceBaselineHistoryRows(older).length, 1);
+  assert.equal(context.maintenanceBaselineForPhase("startedCut", older), 2450);
+  const latest = context.maintenanceBaselineDelete(nutrition, 1);
+  assert.equal(context.maintenanceBaselineHistoryRows(latest).length, 1);
+  assert.equal(context.maintenanceBaselineForPhase("startedCut", latest), null);
+  assert.equal(context.maintenanceBaselineForPhase("", latest), null);
+  assert.equal(context.nutritionDataValid(latest), true);
+});
+
+test("saved maintenance calculates weekly change without recorded or scenario steps", () => {
+  const projection = context.dailyEnergyProjection({ calories: 2200, maintenance: 2400 });
+  assert.equal(projection.adjustedMaintenance, 2400);
+  assert.equal(projection.weekly, -0.4);
+  assert.equal(context.dailyEnergyProjection({ calories: 2200, steps: 8000, maintenance: 2400 }).weekly, -0.4);
+  assert.equal(context.dailyEnergyProjection({ calories: 2200, steps: 8000, baselineSteps: 6000, maintenance: 2400 }).weekly, -0.56);
+});
+
 test("meal ingredient rows preserve legacy portions and flexible plans default to scheduled", () => {
   const rows = context.nutritionIngredientRows({ ingredients: "Oats – 60g\nMilk – 400ml\nCinnamon – ½ tsp\nCustom ingredient" });
   assert.deepEqual(Array.from(rows, (row) => [row.name, row.amount, row.unit]),
