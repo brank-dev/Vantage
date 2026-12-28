@@ -49,6 +49,7 @@ const context = vm.createContext({
   today: () => "2026-12-19",
   save: () => { if (saveError) throw saveError; },
   bodyweightExercises: new Set(["Reverse Crunches"]),
+  routineStrengthMuscles: new Map(),
   timeOnlyExercises: new Set(["Planks"]),
   weightedTimeExercises: new Set(["Farmer's Carries"]),
   optionalWeightExercises: new Set(["Dips", "Pull-ups", "Hanging Leg Raises"]),
@@ -68,6 +69,8 @@ vm.runInContext([
   section("      const chartDefaults =", "      function routineSettings("),
   section("      function settingsValid(", "      function applyScale("),
   section("      const strengthGroupColors =", "      const muscleFields ="),
+  section("      function muscleNavelRatios(", "      function renderMuscleRatios("),
+  section("      function personalProfileValid(", "      function renderPersonalProfile("),
   section("      const milestoneGroups =", "      const nutritionDays ="),
   section("      const nutritionDays =", "      data.nutrition = nutritionMigrate("),
   section("      const chartWeekDays =", "      function chartViewport(") + "\nglobalThis.chartWeekDays = chartWeekDays;",
@@ -78,9 +81,12 @@ vm.runInContext([
   section("      function nutritionHistory(", "      function renderMaintenanceCalories("),
   section("      function strengthProgressTooltip(", "      function strength("),
   section("      function estimatedOneRepMax(", "      let recordMaxExercises ="),
+  section("      let recordMaxExercises =", "      function calculatePersonalRecords("),
+  section("      function calculatePersonalRecords(", "      function sessionStrength("),
   section("      function sessionStrength(", "      function overallStrengthProgress("),
   section("      function overallStrengthProgress(", "      function calculateTimeOnWeight("),
   section("      function exerciseMetric(", "      function appendHistoryRow("),
+  section("      function weekStart(", "      function averageWeeklyWeightChange("),
   section("      function averageWeeklyWeightChange(", "      function renderOverview("),
   section("      function renderOverviewWorkout(", "      function renderOverview("),
 ].join("\n"), context);
@@ -90,6 +96,176 @@ const date = (day) => `2026-12-${String(day).padStart(2, "0")}`;
 const session = (exercise, day, sets) => ({ exercise, date: date(day), sets });
 const run = (exercise, sessions) => context.calculateExercisePlateaus(sessions, today)
   .find((result) => result.exercise === exercise);
+
+test("muscle strength uses the routine's primary groups and progression counts comparable increases", () => {
+  const groups = context.routineMuscleGroups([{ exercises: [{ name: "Bench", primaryMuscles: ["Chest"] }, { name: "Row", primaryMuscles: ["Back"] }] }], new Map());
+  assert.deepEqual([...groups.keys()], ["Chest", "Back"]);
+  const sessions = [
+    { exercise: "Bench", date: date(1), sets: [[20, 8], [20, 8]] },
+    { exercise: "Bench", date: date(8), sets: [[25, 7], [25, 7]] },
+    { exercise: "Bench", date: date(15), sets: [[25, 8], [25, 8]] },
+    { exercise: "Bench", date: date(16), sets: [[25, 9]] },
+  ];
+  const changes = context.muscleStrengthChanges(sessions, [], groups, "all", today);
+  assert.equal(changes.find((group) => group.label === "Chest").change > 0, true);
+  assert.equal(changes.find((group) => group.label === "Back").change, null);
+  assert.match(changes[0].reasons[0].previous, /20 kg × 8 reps/);
+  assert.match(changes[0].reasons[0].current, /25 kg × 9 reps/);
+  const frequency = context.progressionFrequency(sessions, "all", today, ["Bench"]);
+  assert.equal(frequency.weight, 1);
+  assert.equal(frequency.reps, 1);
+  assert.equal(context.progressionFrequency(sessions, "all", today, ["Row"]).weight, 0);
+  const decreased = context.muscleStrengthChanges([
+    { exercise: "Bench", date: date(1), sets: [[25, 8]] },
+    { exercise: "Bench", date: date(8), sets: [[20, 8]] },
+  ], [], groups, "all", today)[0];
+  assert.equal(decreased.change < 0, true);
+  assert.match(decreased.reasons[0].previous, /25 kg/);
+  assert.match(decreased.reasons[0].current, /20 kg/);
+  assert.equal(decreased.reasons[0].change < 0, true);
+});
+
+test("goals use recorded baselines, do not complete without data, and track bodyweight reps", () => {
+  const previous = context.data;
+  context.data = { ...previous, sessions: [
+    { exercise: "Bench", date: date(1), sets: [[30, 8]] },
+    { exercise: "Bench", date: date(8), sets: [[45, 8]] },
+    { exercise: "Reverse Crunches", date: date(1), sets: [[null, 10]] },
+    { exercise: "Reverse Crunches", date: date(8), sets: [[null, 15]] },
+  ], body: [{ date: date(1), weight: 180 }, { date: date(8), weight: 170 }], muscleMeasurements: [] };
+  try {
+    const strength = { type: "strength", exercise: "Bench", target: 60, baseline: 45, baselineMode: "auto" };
+    assert.equal(context.journeyGoalBaseline(strength), 30);
+    assert.equal(context.journeyGoalProgress(strength, context.journeyGoalCurrent(strength)).percent, 75);
+    const legacy = { ...strength, baselineMode: undefined };
+    assert.equal(context.journeyGoalBaseline(legacy), 30);
+    assert.equal(context.journeyGoalProgress({ ...strength, baselineMode: "explicit" }, 45).percent, 75);
+    assert.equal(context.journeyGoalProgress({ ...strength, target: 100 }, 50).percent, 50);
+    const weight = { type: "weight", target: 160, baseline: 170, baselineMode: "auto" };
+    assert.equal(context.journeyGoalProgress(weight, context.journeyGoalCurrent(weight)).percent, 160 / 170 * 100);
+    assert.equal(context.journeyGoalProgress({ type: "weight", target: 100 }, 90).percent, 90);
+    assert.equal(context.journeyGoalProgress({ type: "weight", target: 100 }, 110).complete, false);
+    assert.equal(context.journeyGoalProgress({ type: "weight", target: 100, baseline: 90 }, 110).complete, true);
+    assert.deepEqual({ ...context.journeyGoalProgress(weight, null) }, { percent: 0, complete: false, available: false });
+    const reps = { type: "strength", exercise: "Reverse Crunches", target: 20, baseline: 10, baselineMode: "auto" };
+    assert.equal(context.journeyGoalMetric(reps), "reps");
+    assert.equal(context.journeyGoalCurrent(reps), 15);
+    assert.equal(context.journeyGoalProgress(reps, 15).percent, 75);
+    assert.equal(context.journeyGoalUnit(reps), "reps");
+  } finally { context.data = previous; }
+});
+
+test("progression weight history shows first and last dates, gaps and time to the next weight", () => {
+  const sessions = [
+    { exercise: "Bench", date: date(1), sets: [[25, 8], [30, 8]] },
+    { exercise: "Bench", date: date(8), sets: [[30, 10]] },
+    { exercise: "Bench", date: date(15), sets: [[35, 8]] },
+    { exercise: "Bench", date: date(19), sets: [[35, 9]] },
+    { exercise: "Removed", date: date(2), sets: [[40, 8]] },
+    { exercise: "Reverse Crunches", date: date(3), sets: [[null, 10]] },
+  ];
+  const history = context.progressionWeightHistory(sessions, "all", today, ["Bench", "Reverse Crunches"]);
+  assert.equal(history.length, 1);
+  assert.equal(history[0].exercise, "Bench");
+  assert.deepEqual({ ...history[0].entries[0] }, { weight: 30, first: date(1), last: date(8), days: 7, next: 35,
+    nextDate: date(15), gap: 7, transition: 14, ongoing: false, elapsed: null });
+  assert.deepEqual({ ...history[0].entries[1] }, { weight: 35, first: date(15), last: date(19), days: 4, next: null,
+    nextDate: null, gap: null, transition: null, ongoing: true, elapsed: 4 });
+  assert.equal(context.progressionWeightHistory(sessions, "7", today, ["Bench"])[0].entries[0].weight, 30);
+  assert.equal(context.progressionWeightHistory(sessions, "all", today, ["Removed"])[0].exercise, "Removed");
+});
+
+test("profile calculations and physique ratios require valid inputs and use the latest prior navel", () => {
+  assert.equal(context.personalAge("2000-12-20", today), 25);
+  assert.equal(context.personalAge("2000-12-19", today), 26);
+  assert.equal(context.personalCalculations({ height: 180, birthDate: "2000-01-01", gender: "male" }, 180).bmi.toFixed(1), "25.2");
+  assert.equal(context.personalCalculations({ height: 180, birthDate: "2000-01-01", gender: "other" }, 180).bmr, null);
+  const ratios = context.muscleNavelRatios([{ date: date(5), shoulders: 120, chest: 100 }, { date: date(12), chest: 110 }],
+    [{ date: date(4), navel: 80 }, { date: date(9), navel: 85 }], today);
+  assert.equal(ratios[0].ratio, 1.5);
+  assert.equal(ratios[1].ratio, 110 / 85);
+  assert.equal(context.muscleNavelRatios([{ date: date(5), chest: 100 }], [], today)[1].ratio, null);
+});
+
+test("lifetime totals count workouts once and completed cuts and bulks separately", () => {
+  const source = { sessions: [
+    { date: date(1), day: "Monday", workout: "upper", exercise: "Bench", sets: [[20, 8], [20, 8]] },
+    { date: date(1), day: "Monday", workout: "upper", exercise: "Row", sets: [[20, 6]] },
+    { date: date(2), day: "Tuesday", workout: "lower", exercise: "Squat", sets: [[20, 8]] },
+  ], body: [], nutrition: { daily: [{ date: date(1), steps: 100 }, { date: date(1), steps: 150 }] },
+    workoutDurations: { [`${date(1)}|upper`]: 45 },
+    milestoneGroups: [{ type: "diet", items: [["cut", "Cut", "cut"], ["bulk", "Bulk", "bulk"], ["future", "Future", "cut"]] }],
+    milestones: { cut: date(1), bulk: date(2), future: date(3) },
+    milestoneEndDates: { cut: date(2), bulk: date(3), future: "2027-01-01" } };
+  const result = context.lifetimeStatistics(source, today);
+  assert.equal(result.workouts, 2);
+  assert.equal(result.exerciseSessions, 3);
+  assert.equal(result.sets, 4);
+  assert.equal(result.reps, 30);
+  assert.equal(result.steps, 150);
+  assert.equal(result.minutes, 45);
+  assert.equal(result.cuts, 1);
+  assert.equal(result.bulks, 1);
+  assert.equal(result.dietPhases, 2);
+  assert.deepEqual({ ...result.since }, { workouts: date(1), exerciseSessions: date(1), sets: date(1), reps: date(1),
+    minutes: date(1), steps: date(1), personalRecords: date(1), dietPhases: date(1), cuts: date(1), bulks: date(2), experience: date(1) });
+  assert.deepEqual({ ...result.firstCompleted }, { dietPhases: date(2), cuts: date(2), bulks: date(3) });
+});
+
+test("lifetime workouts include unchecked saved sets and training time only includes explicit workout durations", () => {
+  const source = { sessions: [
+    { date: date(1), day: "Monday", exercise: "Bench", sets: [[20, 8]], done: [false] },
+    { date: date(1), workout: "Monday", exercise: "Row", sets: [[20, 8]] },
+    { date: date(2), day: "Tuesday", exercise: "Planks", sets: [[null, 120]] },
+    { date: date(3), day: "Wednesday", exercise: "Bench", sets: [[null, null]], done: [true] },
+  ], body: [], nutrition: { daily: [] }, milestoneGroups: [] };
+  const result = context.lifetimeStatistics(source, today);
+  assert.equal(result.workouts, 2);
+  assert.equal(result.exerciseSessions, 3);
+  assert.equal(result.minutes, 0);
+  assert.equal(result.since.minutes, null);
+  assert.equal(context.lifetimeStatistics({ ...source, workoutDurations: { [`${date(2)}|Tuesday`]: 60 } }, today).minutes, 60);
+});
+
+test("lifetime since dates use each statistic's first data and retain zero-valued step tracking", () => {
+  const source = { sessions: [
+    { date: date(2), exercise: "Planks", day: "Monday", sets: [[null, 60]] },
+    { date: date(7), exercise: "Bench", day: "Monday", sets: [[20, 8]] },
+  ], body: [], nutrition: { daily: [{ date: date(3), steps: 0 }] },
+    workoutDurations: { [`${date(10)}|Monday`]: 45, "invalid|Monday": 30 },
+    milestoneGroups: [{ type: "training", items: [["training", "Training"]] }, { type: "diet", items: [["maintenance", "Maintenance", "maintenance"], ["cut", "Cut", "cut"]] }],
+    milestones: { training: date(1), maintenance: date(4), cut: date(6) }, milestoneEndDates: { maintenance: date(8), cut: date(12) } };
+  const result = context.lifetimeStatistics(source, today);
+  assert.deepEqual({ ...result.since }, { workouts: date(2), exerciseSessions: date(2), sets: date(2), reps: date(7),
+    minutes: date(10), steps: date(3), personalRecords: date(2), dietPhases: date(4), cuts: date(6), bulks: null, experience: date(1) });
+  assert.deepEqual({ ...result.firstCompleted }, { dietPhases: date(8), cuts: date(12), bulks: null });
+  assert.equal(result.dietPhases, 2);
+  const empty = context.lifetimeStatistics({ sessions: [], body: [], nutrition: { daily: [] }, milestoneGroups: [] }, today);
+  assert.equal(Object.values(empty.since).every((value) => value === null), true);
+});
+
+test("goals retain completion dates and find the first recorded date that reached the target", () => {
+  const previous = context.data;
+  context.data = { ...previous, sessions: [
+    { date: date(1), exercise: "Bench", day: "Monday", sets: [[40, 8]] },
+    { date: date(8), exercise: "Bench", day: "Monday", sets: [[50, 8]] },
+    { date: date(15), exercise: "Bench", day: "Monday", sets: [[45, 8]] },
+  ], body: [{ date: date(1), weight: 180 }, { date: date(8), weight: 170 }, { date: date(15), weight: 175 }],
+    nutrition: { daily: [{ date: date(1), steps: 400 }, { date: date(8), steps: 600 }] },
+    milestoneGroups: [{ type: "diet", items: [["cut", "Cut", "cut"]] }], milestones: { cut: date(1) }, milestoneEndDates: { cut: date(8) } };
+  try {
+    const strength = { type: "strength", exercise: "Bench", target: 50 };
+    assert.equal(context.journeyGoalCompletionDate(strength), date(8));
+    assert.deepEqual({ ...context.journeyGoalProgress({ ...strength, completedDate: date(8) }, 45) }, { percent: 100, complete: true, available: true });
+    assert.equal(context.journeyGoalCompletionDate({ type: "weight", target: 170, baseline: 180 }), date(8));
+    assert.equal(context.journeyGoalCompletionDate({ type: "steps", target: 1000 }), date(8));
+    assert.equal(context.journeyGoalCompletionDate({ type: "workouts", target: 2 }), date(8));
+    assert.equal(context.journeyGoalCompletionDate({ type: "cuts", target: 1 }), date(8));
+    assert.equal(context.journeyGoalCompletionDate({ type: "strength", exercise: "Bench", target: 60 }), null);
+    assert.equal(context.journeyGoalsValid([{ id: "goal", ...strength, completedDate: date(8) }]), true);
+    assert.equal(context.journeyGoalsValid([{ id: "goal", ...strength, completedDate: "invalid" }]), false);
+  } finally { context.data = previous; }
+});
 
 test("routine splits require a distinct weekday for every workout", () => {
   assert.equal(context.routineAssignmentsValid("upper-lower", {

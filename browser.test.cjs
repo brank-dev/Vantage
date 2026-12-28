@@ -66,6 +66,118 @@ function energyFixture() {
           { name: "Rice", ingredientId: "rice", amount: 100, unit: "g" }] }] } } }] } };
 }
 
+test("profile, physique ratios, muscle strength and journey goals update from recorded data", async () => {
+  for (const width of [390, 1280]) {
+    const context = await browser.newContext({ viewport: { width, height: 900 } });
+    const page = await context.newPage();
+    try {
+      await page.clock.setFixedTime(new Date("2026-12-25T12:00:00Z"));
+      await page.addInitScript((routine) => localStorage.setItem("fitness-tracker-v1", JSON.stringify({
+        routine, routineSplit: "upper-lower", bodyWeightUnit: "lb", sessions: [
+          { date: "2026-12-10", day: "Monday", workout: "upper-a", exercise: "Bench Press", sets: [[20, 8]] },
+          { date: "2026-12-17", day: "Monday", workout: "upper-a", exercise: "Bench Press", sets: [[25, 8]] },
+          { date: "2026-12-24", day: "Monday", workout: "upper-a", exercise: "Bench Press", sets: [[25, 9]] },
+        ], exercises: [], body: [{ date: "2026-12-24", weight: 180, navel: 80 }],
+        muscleMeasurements: [{ date: "2026-12-24", shoulders: 120, chest: 100 }],
+      })), routineFixture);
+      await page.goto(origin);
+      await page.locator(width === 390 ? "#mobileSettings" : "#showSettings").click();
+      await page.locator("#profileHeight").fill("180");
+      await page.locator("#profileBirthDate").fill("2000-01-01");
+      await page.locator("#profileGender").selectOption("male");
+      await page.locator("#profileForm button").click();
+      assert.match(await page.locator("#profileStatus").textContent(), /saved/);
+      await openTrackerTab(page, "body");
+      await page.locator('[data-workspace="body"][data-view="insights"]').click();
+      assert.match(await page.locator("#bodyProfileStats").textContent(), /25\.2/);
+      await page.locator('[data-measurement-tab="muscleMeasurements"]').click();
+      assert.match(await page.locator("#muscleRatioCards").textContent(), /1\.50:1/);
+      assert.match(await page.locator("#muscleRatioCards").textContent(), /1\.25:1/);
+      await openTrackerTab(page, "milestones");
+      await page.locator('[data-workspace="milestones"][data-view="goals"]').click();
+      await page.locator("#journeyGoalType").selectOption("steps");
+      await page.locator("#journeyGoalTarget").fill("1000");
+      await page.locator("#journeyGoalForm button").click();
+      assert.match(await page.locator("#journeyGoalStatus").textContent(), /Goal saved/);
+      assert.match(await page.locator("#journeyGoalList").textContent(), /0%/);
+      await openTrackerTab(page, "steps");
+      await page.locator('[data-workspace="steps"][data-view="loggers"]').click();
+      await page.locator("#nutritionDaySteps").fill("600");
+      await page.locator("#stepsDayForm button[type=submit]").click();
+      await openTrackerTab(page, "milestones");
+      assert.match(await page.locator("#journeyGoalList").textContent(), /60%/);
+      assert.match(await page.locator("#journeyLifetimeStats").textContent(), /600/);
+      assert.match(await page.locator("#journeyLifetimeStats").textContent(), /Exercise sessions logged3/);
+      const lifetimeCard = (label) => page.locator("#journeyLifetimeStats .dashboard-card").filter({ hasText: label }).locator("small");
+      assert.match(await lifetimeCard("Workouts completed").textContent(), /Since 10 Dec 2026/);
+      assert.match(await lifetimeCard("Exercise sessions logged").textContent(), /Since 10 Dec 2026/);
+      assert.match(await lifetimeCard("Total steps").textContent(), /Since 25 Dec 2026/);
+      assert.match(await lifetimeCard("Training time").textContent(), /No data yet/);
+      assert.match(await lifetimeCard("Cuts completed").textContent(), /No data yet/);
+      await openTrackerTab(page, "strength");
+      await page.locator('[data-workspace="strength"][data-view="insights"]').click();
+      assert.equal(await page.locator("#muscleStrengthBars").isVisible(), true);
+      assert.equal(await page.locator("#progressionFrequencyCards").isVisible(), true);
+      assert.match(await page.locator("#muscleStrengthBars").textContent(), /Chest/);
+      assert.equal(await page.locator("#muscleStrengthRange").inputValue(), "all");
+      assert.equal(await page.locator("#progressionFrequencyRange").inputValue(), "all");
+      assert.equal(await page.locator("#muscleStrengthBars .muscle-strength-reasons:visible").count(), 0);
+      const chest = page.locator("#muscleStrengthBars .muscle-strength-toggle").filter({ hasText: "Chest" });
+      const back = page.locator("#muscleStrengthBars .muscle-strength-toggle").filter({ hasText: "Back" });
+      await chest.click();
+      assert.match(await page.locator("#muscleStrengthBars .muscle-strength-reasons:visible").textContent(), /Bench Press: 20 kg × 8 reps → 25 kg × 9 reps/);
+      await back.click();
+      assert.equal(await chest.getAttribute("aria-expanded"), "false");
+      assert.equal(await back.getAttribute("aria-expanded"), "true");
+      assert.equal(await page.locator("#muscleStrengthBars .muscle-strength-reasons:visible").count(), 1);
+      await back.click();
+      assert.equal(await page.locator("#muscleStrengthBars .muscle-strength-reasons:visible").count(), 0);
+      assert.match(await page.locator("#progressionFrequencyCards").textContent(), /Weight increases1/);
+      assert.match(await page.locator("#progressionWeightHistory").textContent(), /Select a single exercise/);
+      assert.match(await page.locator("#progressionFrequencyCards").textContent(), /Rep increases1/);
+      assert.equal(await page.locator("#progressionFrequencyChart").isVisible(), true);
+      await page.locator("#progressionFrequencyExercise").selectOption("Bench Press");
+      assert.match(await page.locator("#progressionFrequencyCards").textContent(), /Weight increases1/);
+      assert.match(await page.locator("#progressionWeightHistory").textContent(), /20 kg · 10 Dec/);
+      assert.match(await page.locator("#progressionWeightHistory").textContent(), /Next: 25 kg on 17 Dec 2026 · 7 days after/);
+      const options = await page.locator("#progressionFrequencyExercise option").allTextContents();
+      assert.equal(options.includes("All routine exercises"), true);
+      assert.equal(options.includes("Bench Press"), true);
+      assert.equal(options.includes("Not In Routine"), false);
+      await page.locator("#progressionFrequencyExercise").selectOption("Lat Pulldown (Wide Grip)");
+      assert.match(await page.locator("#progressionFrequencyCards").textContent(), /Weight increases0/);
+      assert.match(await page.locator("#progressionFrequencyStatus").textContent(), /No weight or rep increases/);
+      assert.match(await page.locator("#progressionWeightHistory").textContent(), /No weighted sessions for this exercise/);
+      await openTrackerTab(page, "milestones");
+      await page.locator("#journeyGoalType").selectOption("strength");
+      await page.locator("#journeyGoalExercise").selectOption("Bench Press");
+      await page.locator("#journeyGoalTarget").fill("30");
+      await page.locator("#journeyGoalForm button").click();
+      const strengthGoal = page.locator(".goal-card").filter({ hasText: "Bench Press" });
+      assert.match(await strengthGoal.textContent(), /83%/);
+      assert.equal(await strengthGoal.locator(".dashboard-bar-track").getAttribute("aria-valuenow"), String(25 / 30 * 100));
+      assert.ok(Math.abs(parseFloat(await strengthGoal.locator(".dashboard-bar-fill").evaluate((element) => element.style.width)) - 25 / 30 * 100) < 0.01);
+      await page.locator("#journeyGoalType").selectOption("weight");
+      await page.locator("#journeyGoalTarget").fill("170");
+      await page.locator("#journeyGoalBaseline").fill("190");
+      await page.locator("#journeyGoalForm button").click();
+      const weightGoal = page.locator(".goal-card").filter({ hasText: "Body Weight" });
+      assert.match(await weightGoal.textContent(), /94%/);
+      assert.ok(Math.abs(parseFloat(await weightGoal.locator(".dashboard-bar-fill").evaluate((element) => element.style.width)) - 170 / 180 * 100) < 0.01);
+      await page.locator("#journeyGoalType").selectOption("strength");
+      await page.locator("#journeyGoalExercise").selectOption("Bench Press");
+      await page.locator("#journeyGoalTarget").fill("25");
+      await page.locator("#journeyGoalForm button").click();
+      const completed = page.locator(".goal-card").filter({ hasText: "Bench Press · 25 kg" });
+      assert.match(await completed.textContent(), /Goal reached · 17 Dec 2026/);
+      assert.equal(await page.evaluate(() => data.goals.find((goal) => goal.type === "strength" && goal.target === 25).completedDate), "2026-12-17");
+      await page.evaluate(() => { data.sessions = data.sessions.filter((session) => session.exercise !== "Bench Press"); renderJourneyGoals(); });
+      assert.match(await completed.textContent(), /100%/);
+      assert.match(await completed.textContent(), /Goal reached · 17 Dec 2026/);
+    } finally { await context.close(); }
+  }
+});
+
 test("meal adjustment previews portions, allows constraints and applies only after confirmation", async () => {
   for (const width of [390, 1280]) {
     const context = await browser.newContext({ viewport: { width, height: 900 } });
@@ -1898,7 +2010,7 @@ test("routine and diet editors place back above their keyboard-accessible tabs",
 
     await page.locator('[data-mobile-page="meals"]').click();
     await page.frameLocator("#mealPlansPage").locator("#create-diet-phase").click();
-    assert.deepEqual(await page.locator("#mealEditor [role=tab]").allTextContents(), ["Edit Diet Phases", "Edit Ingredients", "Edit Meal Plans", "Maintenance Baseline History"]);
+    assert.deepEqual(await page.locator("#mealEditor [role=tab]").allTextContents(), ["Edit Diet Phases", "Edit Ingredients", "Edit Meal Plans", "Maintenance History"]);
     assert.equal(await page.locator("#nutritionPlansPanel").isVisible(), false);
     assert.equal(await page.locator("#dietPhasesPanel").isVisible(), true);
     const mealBack = await page.locator("#closeMealEditor").boundingBox();
@@ -1936,7 +2048,7 @@ test("Diets opens the four alphabetical editor tabs directly and repeatedly", as
         await page.locator("#closeMealEditor").click();
         assert.equal(await frame.locator("#edit-diets").isVisible(), true);
       }
-      assert.deepEqual(await page.locator("#mealEditor [role=tab]").allTextContents(), ["Edit Diet Phases", "Edit Ingredients", "Edit Meal Plans", "Maintenance Baseline History"]);
+      assert.deepEqual(await page.locator("#mealEditor [role=tab]").allTextContents(), ["Edit Diet Phases", "Edit Ingredients", "Edit Meal Plans", "Maintenance History"]);
     } finally { await context.close(); }
   }
 });
