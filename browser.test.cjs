@@ -737,6 +737,212 @@ test("copying a meal plan between phases reuses the plan and later edits stay ph
   } finally { await context.close(); }
 });
 
+test("phase meal plans and named routines can be saved, switched and restored without losing the original", async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  page.on("dialog", (dialog) => dialog.accept());
+  try {
+    const backup = JSON.parse(fs.readFileSync(path.join(__dirname, "vantage-backup.json"), "utf8"));
+    await page.addInitScript((value) => {
+      if (!localStorage.getItem("fitness-tracker-v1")) localStorage.setItem("fitness-tracker-v1", JSON.stringify(value));
+    }, backup);
+    await page.goto(origin);
+    assert.ok(await page.evaluate(() => data.nutrition.savedMeals.length > 0));
+    await page.locator("#showMealPlans").click();
+    await openDietsManage(page, "edit-meal-plans");
+    await page.locator("#nutritionPhase").selectOption("startedCut");
+    const original = await page.locator("#nutritionPlanName").inputValue();
+    await page.locator("#nutritionNewPlan").click();
+    await page.locator("#nutritionPlanName").fill("Alternate Cut");
+    await page.locator("[data-meal-name]").fill("Alternate breakfast");
+    await page.locator("#nutritionPlanSave").click();
+    assert.equal(await page.evaluate(() => data.nutrition.plans.filter((plan) => plan.phase === "startedCut").length), 2);
+    assert.equal(await page.evaluate(() => data.nutrition.plans.find((plan) => plan.id === data.nutrition.phasePlans.startedCut).name), "Alternate Cut");
+    await page.locator("#nutritionSavedPlan").selectOption({ label: `${original}` });
+    await page.locator("#nutritionActivatePlan").click();
+    assert.equal(await page.evaluate(() => data.nutrition.plans.find((plan) => plan.id === data.nutrition.phasePlans.startedCut).name), original);
+    await page.locator("#closeMealEditor").click();
+    await page.frameLocator("#mealPlansPage").locator("#phase-buttons .native-menu-select").selectOption({ label: "First Cut" });
+    await page.frameLocator("#mealPlansPage").locator("#mealActive").selectOption({ label: "Alternate Cut" });
+    assert.equal(await page.evaluate(() => data.nutrition.plans.find((plan) => plan.id === data.nutrition.phasePlans.startedCut).name), "Alternate Cut");
+    await page.locator("#showRoutine").click();
+    await page.frameLocator("#routinePage").locator("#editRoutine").click();
+    assert.equal(await page.locator("#routineLibraryName").inputValue(), "Upper / Lower");
+    const originalRoutine = await page.locator("#routineLibrary").inputValue();
+    await page.locator("#routineDuplicate").click();
+    await page.locator("#routineLibraryName").fill("Alternate Routine");
+    await page.locator("#routineRename").click();
+    const alternate = await page.locator("#routineLibrary").inputValue();
+    assert.notEqual(alternate, originalRoutine);
+    await page.locator("#routineSplit").selectOption("custom");
+    await page.locator('[data-routine-day="Monday"]').selectOption("custom");
+    await page.locator('[data-routine-day="Tuesday"]').selectOption("");
+    await page.locator('[data-routine-day="Thursday"]').selectOption("");
+    await page.locator('[data-routine-day="Friday"]').selectOption("");
+    await page.locator("#routineSaveSplit").click();
+    await page.locator("#routineLibrary").selectOption(originalRoutine);
+    await page.locator("#routineActivate").click();
+    assert.equal(await page.locator("#routineSplit").inputValue(), "upper-lower");
+    assert.equal(await page.evaluate(() => data.routine.length), 4);
+    await page.locator("#routineLibrary").selectOption(alternate);
+    await page.locator("#routineActivate").click();
+    assert.equal(await page.evaluate(() => data.routine.length), 1);
+    await page.reload();
+    assert.equal(await page.evaluate(() => data.activeRoutine), alternate);
+    assert.equal(await page.evaluate(() => data.routines.length), 2);
+    assert.equal(await page.evaluate(() => data.routines.find((entry) => entry.name === "Upper / Lower").routine.length), 4);
+    assert.equal(await page.evaluate(() => data.nutrition.phasePlans.startedCut === data.nutrition.plans.find((plan) => plan.name === "Alternate Cut").id), true);
+    assert.equal(await page.evaluate(() => JSON.parse(backupContent()).routines.length), 2);
+  } finally { await context.close(); }
+});
+
+test("individual meals can be saved, reused across plans and updated without changing existing copies", async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  page.on("dialog", (dialog) => dialog.accept());
+  try {
+    await page.goto(origin);
+    await page.locator("#showMealPlans").click();
+    await openDietsManage(page, "manage-diet-phases");
+    for (const name of ["First", "Second"]) {
+      await page.locator("#dietPhaseName").fill(name);
+      await page.locator("#dietPhaseAddForm button").click();
+    }
+    const phases = await page.evaluate(() => milestoneGroups.find((group) => group.type === "diet").items);
+    await page.locator("#showMealPlansEditor").click();
+    await page.locator("#nutritionPhase").selectOption(phases[0][0]);
+    await page.locator("[data-meal-name]").fill("Breakfast");
+    await page.locator("[data-meal-time]").fill("8 AM");
+    await page.locator("[data-meal-ingredient-name]").fill("Egg");
+    await page.locator("[data-meal-ingredient-amount]").fill("2");
+    await page.locator('[data-meal-metric="calories"]').fill("140");
+    await page.getByRole("button", { name: "Save to Meal Library" }).click();
+    assert.equal(await page.evaluate(() => data.nutrition.savedMeals.length), 1);
+    assert.equal(await page.evaluate(() => data.nutrition.savedMeals[0].ingredientRows[0].amount), 2);
+    assert.equal(await page.evaluate(() => data.nutrition.savedMeals[0].phases[0].name), "First");
+    const aligned = await page.locator(".nutrition-meal-actions").evaluate((row) => {
+      const [first, label, last] = row.children;
+      return [first.getBoundingClientRect(), label.querySelector("select").getBoundingClientRect(), last.getBoundingClientRect()].map((box) => [box.top, box.bottom]);
+    });
+    assert.ok(Math.max(...aligned.map((box) => box[0])) - Math.min(...aligned.map((box) => box[0])) <= 1);
+    assert.ok(Math.max(...aligned.map((box) => box[1])) - Math.min(...aligned.map((box) => box[1])) <= 1);
+    await page.setViewportSize({ width: 390, height: 900 });
+    const mobileAligned = await page.locator(".nutrition-meal-actions").evaluate((row) => {
+      const [first, label, last] = row.children;
+      return [first.getBoundingClientRect(), label.querySelector("select").getBoundingClientRect(), last.getBoundingClientRect()].map((box) => [box.top, box.bottom]);
+    });
+    assert.ok(Math.max(...mobileAligned.map((box) => box[1])) - Math.min(...mobileAligned.map((box) => box[1])) <= 1);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.locator("#nutritionPlanSave").click();
+    await page.locator("#nutritionPhase").selectOption(phases[1][0]);
+    await page.locator("#nutritionSavedMeal").selectOption({ label: "Breakfast" });
+    await page.locator("#nutritionAddSavedMeal").click();
+    assert.equal(await page.locator("[data-meal-name]").inputValue(), "Breakfast");
+    assert.equal(await page.locator("[data-meal-time]").inputValue(), "8 AM");
+    assert.equal(await page.locator("[data-meal-ingredient-amount]").inputValue(), "2");
+    await page.locator("#nutritionPlanSave").click();
+    await page.locator("[data-meal-ingredient-amount]").fill("3");
+    await page.getByRole("button", { name: "Save as New Meal" }).click();
+    assert.equal(await page.evaluate(() => data.nutrition.savedMeals.length), 2);
+    await page.locator("[data-meal-ingredient-amount]").fill("4");
+    await page.getByRole("button", { name: "Update Saved Meal" }).click();
+    assert.equal(await page.evaluate(() => data.nutrition.savedMeals.find((meal) => meal.ingredientRows[0].amount === 4) !== undefined), true);
+    assert.equal(await page.evaluate(() => data.nutrition.plans.find((plan) => plan.phase === milestoneGroups.find((group) => group.type === "diet").items[0][0]).days.Monday.items[0].ingredientRows[0].amount), 2);
+    await page.locator("#nutritionPlanSave").click();
+    await page.reload();
+    assert.equal(await page.evaluate(() => data.nutrition.savedMeals.length), 2);
+    await page.locator("#showMealPlans").click();
+    await openDietsManage(page, "edit-meal-plans");
+    await page.locator("#nutritionMealLibrary summary").click();
+    assert.match(await page.locator("#nutritionMealLibraryList .nutrition-meal-library-item").first().textContent(), /First/);
+    await page.locator("#nutritionMealLibraryList button").first().click();
+    assert.equal(await page.evaluate(() => data.nutrition.savedMeals.length), 1);
+    assert.equal(await page.evaluate(() => data.nutrition.plans.length), 2);
+  } finally { await context.close(); }
+});
+
+test("meal order controls move meals without losing edits and keep each plan day independent", async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: "block" });
+  const page = await context.newPage();
+  page.on("dialog", (dialog) => dialog.accept());
+  try {
+    await page.route(`${origin}/`, (route) => route.fulfill({ path: path.join(__dirname, "tracker.html"), contentType: "text/html" }));
+    await page.goto(origin);
+    await page.locator("#showMealPlans").click();
+    await openDietsManage(page, "manage-diet-phases");
+    await page.locator("#dietPhaseName").fill("Cut");
+    await page.locator("#dietPhaseAddForm button").click();
+    await page.locator("#showMealPlansEditor").click();
+    const names = () => page.locator("[data-meal-name]").evaluateAll((inputs) => inputs.map((input) => input.value));
+    const card = (index) => page.locator("#nutritionPlanMeals .nutrition-meal-card").nth(index);
+    assert.equal(await card(0).getByRole("button", { name: "Move Up" }).isDisabled(), true);
+    assert.equal(await card(0).getByRole("button", { name: "Move Down" }).isDisabled(), true);
+    await card(0).locator("[data-meal-name]").fill("Breakfast");
+    await card(0).locator('[data-meal-metric="calories"]').fill("300");
+    await page.locator("#nutritionAddMeal").click();
+    await card(1).locator("[data-meal-name]").fill("Lunch");
+    await page.locator("#nutritionAddMeal").click();
+    await card(2).locator("[data-meal-name]").fill("Dinner");
+    const ids = await page.locator("#nutritionPlanMeals .nutrition-meal-card").evaluateAll((cards) => cards.map((item) => item.dataset.mealId));
+    await card(2).getByRole("button", { name: "Move Up" }).click();
+    assert.deepEqual(await names(), ["Breakfast", "Dinner", "Lunch"]);
+    assert.equal(await card(1).getByRole("button", { name: "Move Up" }).isDisabled(), false);
+    assert.equal(await card(1).getByRole("button", { name: "Move Down" }).isDisabled(), false);
+    await card(1).getByRole("button", { name: "Move Up" }).click();
+    assert.deepEqual(await names(), ["Dinner", "Breakfast", "Lunch"]);
+    assert.equal(await card(0).getByRole("button", { name: "Move Up" }).isDisabled(), true);
+    assert.equal(await card(1).locator('[data-meal-metric="calories"]').inputValue(), "300");
+    await card(1).getByRole("button", { name: "Move Down" }).click();
+    assert.deepEqual(await names(), ["Dinner", "Lunch", "Breakfast"]);
+    assert.equal(await card(2).getByRole("button", { name: "Move Down" }).isDisabled(), true);
+    assert.deepEqual(await page.locator("#nutritionPlanMeals .nutrition-meal-card").evaluateAll((cards) => cards.map((item) => item.dataset.mealId)), [ids[2], ids[1], ids[0]]);
+    await page.locator("#nutritionPlanSave").click();
+    assert.deepEqual(await page.evaluate(() => data.nutrition.plans[0].days.Monday.items.map((meal) => meal.name)), ["Dinner", "Lunch", "Breakfast"]);
+    await page.locator("#nutritionPlanDay").selectOption("Tuesday");
+    await card(0).locator("[data-meal-name]").fill("Tuesday only");
+    await page.locator("#nutritionPlanSave").click();
+    await page.locator("#nutritionPlanDay").selectOption("Monday");
+    assert.deepEqual(await names(), ["Dinner", "Lunch", "Breakfast"]);
+    await card(1).getByRole("button", { name: "Remove Meal" }).click();
+    assert.equal(await card(1).getByRole("button", { name: "Move Down" }).isDisabled(), true);
+    await page.locator("#nutritionPlanSave").click();
+    await page.reload();
+    assert.deepEqual(await page.evaluate(() => data.nutrition.plans[0].days.Monday.items.map((meal) => meal.name)), ["Dinner", "Breakfast"]);
+    assert.deepEqual(await page.evaluate(() => data.nutrition.plans[0].days.Tuesday.items.map((meal) => meal.name)), ["Tuesday only"]);
+  } finally { await context.close(); }
+});
+
+test("BMI chart highlights adult categories and all routine exercises are globally selectable without a backup", async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  try {
+    await page.goto(origin);
+    await page.locator("#showSettings").click();
+    await page.locator("#profileHeight").fill("180");
+    await page.locator("#profileBirthDate").fill("2000-01-01");
+    await page.locator("#profileForm button").click();
+    await openTrackerTab(page, "body");
+    await page.locator('[data-workspace="body"][data-view="loggers"]').click();
+    await page.locator("#bodyWeight").fill("160");
+    await page.locator("#saveBody").click();
+    await page.locator('[data-workspace="body"][data-view="insights"]').click();
+    assert.equal(await page.locator("#bmiReferenceRows tr").count(), 6);
+    assert.match(await page.locator('#bmiReferenceRows [aria-current="true"]').textContent(), /Healthy weight/);
+    await page.locator("#showRoutine").click();
+    await page.frameLocator("#routinePage").locator("#createRoutine").click();
+    await page.locator("#routineSplit").selectOption("custom");
+    await page.locator('[data-routine-day="Monday"]').selectOption("custom");
+    await page.locator("#routineSaveSplit").click();
+    const catalog = JSON.parse(fs.readFileSync(path.join(__dirname, "exercise-catalog.json"), "utf8"));
+    assert.equal(await page.locator("#routineCatalogExercise option").count(), catalog.length + 1);
+    const options = await page.locator("#routineCatalogExercise option").allTextContents();
+    for (const exercise of catalog) assert.equal(options.filter((name) => name === exercise.name).length, 1);
+    await page.locator("#routineCatalogExercise").selectOption("Cable Face Pull");
+    await page.locator("#routineSettingsForm button[type=submit]").click();
+    assert.equal(await page.evaluate(() => data.routine[0].exercises[0].name), "Cable Face Pulls");
+  } finally { await context.close(); }
+});
+
 test("import restores First Lean Bulk plans and reports their phase assignment", async () => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await context.newPage();

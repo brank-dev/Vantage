@@ -67,7 +67,8 @@ vm.runInContext([
   section("      function latestExerciseSession(", "      function renderWorkoutDays("),
   section("      const splitLabels =", "      const chartDefaults ="),
   section("      const chartDefaults =", "      function routineSettings("),
-  section("      function settingsValid(", "      function applyScale("),
+  section("      function routineSettingsValid(", "      function settingsValid("),
+  section("      function settingsValid(", "      function personalProfileValid("),
   section("      const strengthGroupColors =", "      const muscleFields ="),
   section("      function muscleNavelRatios(", "      function renderMuscleRatios("),
   section("      function personalProfileValid(", "      function renderPersonalProfile("),
@@ -286,6 +287,74 @@ test("routine splits require a distinct weekday for every workout", () => {
   }), true);
   assert.equal(context.routineAssignmentsValid("custom", {}), false);
   assert.equal(context.routineAssignmentsValid("custom", { Saturday: "custom" }), true);
+});
+
+test("routine libraries preserve the legacy active split and keep independent routine weeks", () => {
+  const routine = [{ day: "Monday", title: "Upper A", exercises: [] }];
+  const value = { routine, routineSplit: "upper-lower", routineWeeks: { "2026-12-14": { Monday: ["upper-a"] } } };
+  context.routineLibraryMigrate(value);
+  assert.equal(value.routines.length, 1);
+  assert.equal(value.routines[0].name, "Upper / Lower");
+  assert.equal(value.routines[0].id, value.activeRoutine);
+  assert.equal(value.routines[0].weeks["2026-12-14"].Monday[0], "upper-a");
+  assert.equal(context.routineLibraryValid(value.routines), true);
+  assert.equal(context.routineLibraryValid([{ ...value.routines[0], routine: {} }]), false);
+  assert.equal(context.routineLibraryValid([value.routines[0], value.routines[0]]), false);
+});
+
+test("BMI reference ranges identify every adult category and exclude children from highlighting", () => {
+  assert.equal(context.bmiCategory(18.49).label, "Underweight");
+  assert.equal(context.bmiCategory(18.5).label, "Healthy weight");
+  assert.equal(context.bmiCategory(24.99).label, "Healthy weight");
+  assert.equal(context.bmiCategory(25).label, "Overweight");
+  assert.equal(context.bmiCategory(30).label, "Obesity class I");
+  assert.equal(context.bmiCategory(35).label, "Obesity class II");
+  assert.equal(context.bmiCategory(40).label, "Obesity class III");
+  assert.equal(context.bmiCategory(null), null);
+});
+
+test("multiple meal plans belong to their phase while active assignments can point to a different saved plan", () => {
+  const plans = [{ id: "one", name: "One", phase: "startedCut", days: {} },
+    { id: "two", name: "Two", phase: "startedCut", days: {} }, { id: "other", name: "Other", phase: "startedLeanBulk", days: {} }];
+  const nutrition = context.nutritionMigrate({ plans, phasePlans: { startedCut: "two" }, daily: [] });
+  assert.deepEqual(Array.from(context.nutritionPhasePlans("startedCut", nutrition), (plan) => plan.id), ["one", "two"]);
+  assert.equal(context.nutritionAssignedPlan("2026-12-15", nutrition, { startedCut: "2026-12-01" }, {}).id, "two");
+  assert.equal(context.nutritionDataValid(nutrition), true);
+  assert.equal(context.nutritionDataValid({ ...nutrition, plans: [{ ...plans[0], phase: "missing" }] }), false);
+});
+
+test("saved meals migrate from existing plans and copies keep independent IDs", () => {
+  const meal = { id: "old", name: "Breakfast", time: "8 AM", ingredientRows: [{ name: "Egg", amount: 2, unit: "whole" }], totals: { calories: 140 } };
+  const nutrition = context.nutritionMigrate({ plans: [{ id: "plan", name: "Plan", days: {
+    Monday: { items: [meal] }, Tuesday: { items: [{ ...meal, id: "different" }] },
+    Wednesday: { items: [{ ...meal, id: "variant", ingredientRows: [{ name: "Egg", amount: 3, unit: "whole" }], totals: { calories: 210 } }] },
+  } }], phasePlans: {}, daily: [] });
+  assert.equal(nutrition.savedMeals.length, 2);
+  assert.equal(nutrition.savedMeals[0].name, "Breakfast");
+  assert.equal(nutrition.savedMeals[0].time, "8 AM");
+  assert.equal(context.nutritionDataValid(nutrition), true);
+  assert.equal(context.nutritionDataValid({ ...nutrition, savedMeals: [nutrition.savedMeals[0], nutrition.savedMeals[0]] }), false);
+  const copy = context.nutritionMealCopy(nutrition.savedMeals[0]);
+  assert.notEqual(copy.id, nutrition.savedMeals[0].id);
+  assert.equal(copy.templateId, nutrition.savedMeals[0].id);
+  copy.ingredientRows[0].amount = 4;
+  assert.equal(nutrition.savedMeals[0].ingredientRows[0].amount, 2);
+  assert.equal(context.nutritionMigrate({ ...nutrition, savedMeals: [] }).savedMeals.length, 0);
+});
+
+test("saved meals sort alphabetically and recover source phase labels for older libraries", () => {
+  const groups = [{ type: "diet", items: [["cut", "Cut"], ["bulk", "Bulk"]] }];
+  const meal = (id, name) => ({ id, name, ingredientRows: [], totals: {} });
+  const nutrition = context.nutritionMigrate({ plans: [
+    { id: "phase-cut", name: "Cut Plan", days: { Monday: { items: [meal("old-z", "Zebra"), meal("old-a", "Apple")] } } },
+    { id: "phase-bulk", name: "Bulk Plan", days: { Monday: { items: [meal("old-a-copy", "Apple")] } } },
+  ], phasePlans: {}, daily: [], savedMeals: [meal("old-z", "Zebra"), meal("old-a", "Apple"), meal("manual", "Banana")] }, groups);
+  assert.deepEqual(Array.from(context.nutritionMealsAlphabetical(nutrition.savedMeals), (item) => item.name), ["Apple", "Banana", "Zebra"]);
+  assert.deepEqual(Array.from(context.nutritionMealPhases(nutrition.savedMeals[1], nutrition, groups), (phase) => phase.name), ["Cut", "Bulk"]);
+  assert.deepEqual(Array.from(context.nutritionMealPhases(nutrition.savedMeals[2], nutrition, groups)), []);
+  assert.equal(context.nutritionSavedMealsValid([{ ...meal("id", "Meal"), phases: [{ key: "cut", name: "Cut" }] }]), true);
+  assert.equal(context.nutritionSavedMealsValid([{ ...meal("id", "Meal"), phases: [{ key: "cut" }] }]), false);
+  assert.deepEqual(Array.from(context.nutritionMealsAlphabetical([meal("1", "Meal 1 – Protein Shake"), meal("2", "Meal 2 – Avocado Toast")]), (item) => item.id), ["2", "1"]);
 });
 
 test("unilateral sets preserve each side and normalize for workout statistics", () => {

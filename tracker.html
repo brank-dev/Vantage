@@ -538,6 +538,12 @@
       .routine-week-day strong { display: block; margin-bottom: 6px; }
       .routine-week-day label { display: flex; align-items: center; gap: 6px; margin: 5px 0; }
       .routine-week-day input { margin: 0; }
+      .bmi-reference { margin-top: 14px; }
+      .bmi-reference h3 { margin: 0 0 8px; }
+      .bmi-reference table { width: 100%; border-collapse: collapse; }
+      .bmi-reference th, .bmi-reference td { padding: 7px 8px; text-align: left; border-bottom: 1px solid var(--line); }
+      .bmi-reference tr[aria-current="true"] { background: var(--control-bg); outline: 1px solid var(--accent); }
+      .bmi-reference .bmi-marker { color: var(--accent); font-weight: 700; }
       .steps-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; margin: 14px 0; }
       .steps-stats > div { background: var(--control-bg); padding: 12px; border-radius: 8px; }
       .steps-stats span, .steps-stats strong { display: block; }
@@ -549,6 +555,18 @@
       #overviewStepsPanel { grid-column: 1 / -1; }
       #workoutDayLabel[hidden], #createWorkoutRoutine[hidden], #moveWorkout[hidden], #workoutDateLabel[hidden] { display: none; }
       #nutritionPlanForm[hidden], #nutritionPhaseRequired[hidden], #createDietPhase[hidden] { display: none; }
+      .nutrition-meal-actions { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: end; }
+      .nutrition-meal-actions label { margin: 0; min-width: 0; }
+      .nutrition-meal-actions select { width: 100%; min-width: 0; max-width: 100%; }
+      .nutrition-meal-actions button, .nutrition-meal-actions select { min-height: 40px; }
+      .nutrition-meal-actions button { white-space: nowrap; }
+      .nutrition-meal-library { margin: 14px 0; }
+      .nutrition-meal-library summary { cursor: pointer; font-weight: 700; }
+      .nutrition-meal-library-list { display: grid; gap: 8px; margin-top: 10px; }
+      .nutrition-meal-library-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
+      .nutrition-meal-library-item > div { min-width: 0; overflow-wrap: anywhere; }
+      .nutrition-meal-library-item strong, .nutrition-meal-library-item small { display: block; }
+      .nutrition-meal-library-item small { color: var(--muted); margin-top: 2px; }
       .customization-colors { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
       .color-group { min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
       .color-group legend { padding: 0 6px; color: var(--text); font-weight: 700; }
@@ -1921,6 +1939,11 @@
             <p class="note" id="statsPeriodStatus" role="status"></p>
             <div class="dashboard-cards" id="bodyProfileStats"></div>
             <p class="note" id="bodyProfileStatus"></p>
+            <section class="bmi-reference" aria-labelledby="bmiReferenceTitle">
+              <h3 id="bmiReferenceTitle">Adult BMI reference chart</h3>
+              <div class="scroll"><table aria-label="Adult BMI categories"><thead><tr><th scope="col">BMI</th><th scope="col">What it means</th></tr></thead><tbody id="bmiReferenceRows"></tbody></table></div>
+              <p class="note" id="bmiReferenceStatus"></p>
+            </section>
           </div>
           <div class="panel dashboard-phase" data-workspace-group="body" data-group="insights" data-wide>
             <div class="dashboard-banner"><h2>Diet Phase Performance</h2><span id="bodyPhaseStatus"></span></div>
@@ -2300,18 +2323,21 @@
         </datalist>
         <div class="panel" id="nutritionPlansPanel" data-editor-panel="meals" role="tabpanel" aria-labelledby="showMealPlansEditor">
           <h2>Meal Plans By Diet Phase</h2>
-          <p class="note">Each previous, current, or upcoming diet phase has its own plan. Select a phase to add or overwrite its plan. Saved daily logs keep their original totals.</p>
+          <p class="note">Save multiple meal plans for each diet phase and switch the active plan at any time. Saved daily logs keep their original totals.</p>
           <p class="note" id="nutritionPhaseRequired" role="status" hidden>Create a diet phase before making a meal plan so you can assign the plan to it.</p>
           <button type="button" id="createDietPhase" hidden>Create Diet Phase</button>
           <div class="controls nutrition-phase-controls">
             <label>Diet Phase <select id="nutritionPhase" data-dropdown-order="source"></select></label>
+            <label>Saved Meal Plan <select id="nutritionSavedPlan" data-dropdown-order="source"></select></label>
+            <button type="button" id="nutritionActivatePlan">Make Active</button>
             <label>Copy To Diet Phase <select id="nutritionAssignPlan" data-dropdown-order="source"></select></label>
             <button type="button" id="nutritionAssign">Copy Plan</button>
           </div>
           <p class="note" id="nutritionAssignmentStatus" role="status"></p>
           <form id="nutritionPlanForm" class="nutrition-editor">
             <div class="controls">
-              <button type="button" id="nutritionNewPlan">Start Blank Plan</button>
+              <button type="button" id="nutritionNewPlan">New Blank Plan</button>
+              <button type="button" id="nutritionDuplicatePlan">Duplicate Plan</button>
               <button type="button" id="nutritionManageIngredients">Edit Ingredients</button>
             </div>
             <label class="nutrition-wide">Plan Name <input id="nutritionPlanName" maxlength="100" placeholder="e.g. My Meal Plan" /></label>
@@ -2325,7 +2351,13 @@
             </div>
             <p class="note" id="nutritionCopyStatus" role="status" aria-live="polite"></p>
             <div id="nutritionPlanMeals" class="nutrition-meal-list"></div>
-            <button type="button" id="nutritionAddMeal">Add Meal</button>
+            <div class="controls nutrition-actions nutrition-meal-actions">
+              <button type="button" id="nutritionAddMeal">Add Meal</button>
+              <label>Saved Meal <select id="nutritionSavedMeal" data-dropdown-order="source"></select></label>
+              <button type="button" id="nutritionAddSavedMeal">Add Saved Meal</button>
+            </div>
+            <details class="nutrition-meal-library" id="nutritionMealLibrary"><summary>Manage Saved Meals</summary><p class="note">Meals are listed alphabetically with their source diet phases. Adding a meal makes an independent copy; updating a saved meal does not change meals already in plans.</p><div id="nutritionMealLibraryList" class="nutrition-meal-library-list"></div></details>
+            <p class="note" id="nutritionMealLibraryStatus" role="status"></p>
             <div class="nutrition-fields" id="nutritionPlanTargets"></div>
             <p class="note" id="nutritionPlanHelp">Choose saved ingredients and enter their amount in grams or milliliters to calculate meal nutrition. The portion must use the ingredient’s saved unit; grams and milliliters are not converted. You can also enter custom ingredients and manual totals, including values such as &lt;0.5. Unknown values remain blank.</p>
             <p id="nutritionPlanTotals" aria-live="polite"></p>
@@ -2438,7 +2470,17 @@
         </div>
         <div class="panel" id="routineSettingsPanel" data-editor-panel="routine" role="tabpanel" aria-labelledby="showRoutineSettings">
           <h2>Edit Routine</h2>
-          <p class="note">Choose a split, assign each workout to a weekday, then add predefined exercises or customize their prescription.</p>
+          <p class="note">Save multiple routines and switch the active one at any time. Choose a split, assign each workout to a weekday, then add predefined exercises or customize their prescription.</p>
+          <div class="controls">
+            <label>Saved Routine <select id="routineLibrary" data-dropdown-order="source"></select></label>
+            <button type="button" id="routineActivate">Make Active</button>
+            <button type="button" id="routineNew">New Routine</button>
+            <button type="button" id="routineDuplicate">Duplicate Routine</button>
+            <button type="button" id="routineDelete">Delete Routine</button>
+            <label>Routine Name <input id="routineLibraryName" maxlength="100"></label>
+            <button type="button" id="routineRename">Save Name</button>
+          </div>
+          <p class="note" id="routineLibraryStatus" role="status"></p>
           <form id="routineSettingsForm" class="customization-form">
             <div class="controls">
               <label>Split <select id="routineSplit"><option value="custom">Custom</option><option value="full-body-1">Full Body (1 day)</option><option value="full-body-2">Full Body (2 days)</option><option value="full-body">Full Body (3 days)</option><option value="full-body-4">Full Body (4 days)</option><option value="full-body-5">Full Body (5 days)</option><option value="full-body-6">Full Body (6 days)</option><option value="full-body-7">Full Body (7 days)</option><option value="upper-lower">Upper / Lower</option><option value="push-pull-legs">Push / Pull / Legs</option><option value="bro">Bro Split</option></select></label>
@@ -2866,6 +2908,7 @@
       <div class="header-top">
         <h1 id="routineTitle">Routine</h1>
         <button type="button" id="editRoutine"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1 12-12-3-3L5 16l-1 4Z"/></svg>Edit Routine</button>
+        <label id="routineActiveLabel">Active Routine <select id="routineActive" aria-label="Active Routine"></select></label>
         <label id="routineWeekLabel">Week <input type="date" id="routineViewWeek" /></label>
       </div>
       <div class="routine-week"><button type="button" id="routinePreviousWeek" aria-label="Previous week">‹</button><strong id="routineWeekRange"></strong><button type="button" id="routineNextWeek" aria-label="Next week">›</button></div>
@@ -3091,6 +3134,7 @@
 
     document.getElementById('editRoutine').addEventListener('click', () => window.parent.openRoutineEditor());
     document.getElementById('createRoutine').addEventListener('click', () => window.parent.openRoutineEditor());
+    document.getElementById('routineActive').addEventListener('change', (event) => window.parent.activateRoutine?.(event.target.value));
     document.getElementById('routineViewWeek').addEventListener('change', (event) => window.parent.setRoutineViewWeek?.(event.target.value));
     document.getElementById('routineViewWeek').value = window.parent.routineViewDate || '';
     document.getElementById('routinePreviousWeek').onclick = () => window.parent.shiftRoutineWeek?.(-7);
@@ -3425,6 +3469,7 @@
 
       <section id="meal-plan-content" aria-labelledby="plan-title">
         <div class="meal-plan-title" id="meal-plan-title" hidden><div><h2 id="meal-page-title">Meal Plans</h2><p class="intro" id="meal-page-intro">Choose a diet phase and day to view your meal plan.</p></div><nav id="phase-buttons" class="days phases" aria-label="Diet phases" data-responsive-menu data-menu-title="Diet Phases" data-menu-label="Phases" data-menu-order="source" data-menu-always data-menu-collapsed="true" hidden></nav></div>
+        <label id="mealActiveLabel" hidden>Active Meal Plan <select id="mealActive" aria-label="Active Meal Plan"></select></label>
         <div class="panel daily-summary" id="meal-daily-summary" hidden></div>
         <div class="plan-heading" id="meal-plan-heading" hidden>
           <p id="selected-day" aria-live="polite">Meal plan</p>
@@ -3616,6 +3661,14 @@
         dayButtons.forEach((button) => button.setAttribute("aria-pressed", String(Number(button.dataset.day) === selectedWeekday)));
         const phase = mealState.phases.find((item) => item.key === selectedPhase);
         const plan = mealState.plans[selectedPhase];
+        const active = document.getElementById("mealActive"), activeLabel = document.getElementById("mealActiveLabel");
+        const plans = mealState.savedPlans?.[selectedPhase] || [];
+        active.replaceChildren();
+        if (!plans.length) { const option = document.createElement("option"); option.value = ""; option.textContent = "No saved plans"; active.append(option); }
+        plans.forEach((item) => { const option = document.createElement("option"); option.value = item.id; option.textContent = item.name; active.append(option); });
+        active.value = plan?.id || "";
+        activeLabel.hidden = plans.length < 2;
+        active.onchange = () => window.parent.activateMealPlan?.(selectedPhase, active.value);
         const entry = plan?.days?.[days[selectedWeekday]];
         const meals = document.getElementById("phase-meals");
         const summary = document.getElementById("phase-summary");
@@ -4426,6 +4479,47 @@
       function routineSplitValid(value) {
         return value == null || Object.hasOwn(splitLabels, value);
       }
+      function routineLibraryId() { return globalThis.crypto?.randomUUID?.() || `routine-${Date.now()}-${Math.random().toString(36).slice(2)}`; }
+      function routineLibraryName(split) { return split === "upper-lower" ? "Upper / Lower" : split === "push-pull-legs" ? "Push / Pull / Legs" : split === "bro" ? "Bro Split" : split?.startsWith("full-body") ? "Full Body" : "My Routine"; }
+      function routineLibraryValid(value) {
+        return value == null || (Array.isArray(value) && value.every((entry) => entry && typeof entry.id === "string" && !!entry.id &&
+          typeof entry.name === "string" && !!entry.name.trim() && entry.name.length <= 100 && routineValid(entry.routine) &&
+          routineSplitValid(entry.split) && (entry.weeks == null || routineWeeksValid(entry.weeks))) &&
+          new Set(value.map((entry) => entry.id)).size === value.length);
+      }
+      function routineLibraryMigrate(value) {
+        if (!Array.isArray(value.routines)) value.routines = [];
+        if (value.activeRoutine && value.routines.some((entry) => entry.id === value.activeRoutine)) {
+          if (!Array.isArray(value.routine)) {
+            const active = value.routines.find((entry) => entry.id === value.activeRoutine);
+            value.routine = structuredClone(active.routine); value.routineSplit = active.split || "custom"; value.routineWeeks = structuredClone(active.weeks || {});
+          }
+          return;
+        }
+        if (value.routines.length) { value.activeRoutine = value.routines[0].id; }
+        else if (value.routine?.length) {
+          const id = routineLibraryId();
+          value.routines.push({ id, name: routineLibraryName(value.routineSplit), split: value.routineSplit || "custom",
+            routine: structuredClone(value.routine), weeks: structuredClone(value.routineWeeks || {}) });
+          value.activeRoutine = id;
+        } else { value.activeRoutine = null; return; }
+        const active = value.routines.find((entry) => entry.id === value.activeRoutine);
+        value.routine = structuredClone(active.routine); value.routineSplit = active.split || "custom";
+        value.routineWeeks = structuredClone(active.weeks || {});
+      }
+      function routineLibrarySync() {
+        if (!Array.isArray(data.routines)) return;
+        let active = data.routines.find((entry) => entry.id === data.activeRoutine);
+        if (!active && data.routine?.length) {
+          const id = routineLibraryId();
+          active = { id, name: routineLibraryName(data.routineSplit), split: data.routineSplit || "custom", routine: [], weeks: {} };
+          data.routines.push(active); data.activeRoutine = id;
+        }
+        if (active) {
+          active.routine = structuredClone(data.routine || []); active.split = data.routineSplit || "custom";
+          active.weeks = structuredClone(data.routineWeeks || {});
+        }
+      }
       function settingsValid(value) {
         const color = (item) => typeof item === "string" && /^#[0-9a-f]{6}$/i.test(item);
         return value && typeof value === "object" && !Array.isArray(value) &&
@@ -4459,6 +4553,28 @@
         const bmr = bmi != null && age != null && age >= 18 && ["female", "male"].includes(profile.gender)
           ? 10 * (weight / 2.2046226218) + 6.25 * profile.height - 5 * age + (profile.gender === "male" ? 5 : -161) : null;
         return { age, bmi, bmr };
+      }
+      const bmiCategories = [
+        { min: 0, max: 18.5, range: "Below 18.5", label: "Underweight" },
+        { min: 18.5, max: 25, range: "18.5 to below 25", label: "Healthy weight" },
+        { min: 25, max: 30, range: "25 to below 30", label: "Overweight" },
+        { min: 30, max: 35, range: "30 to below 35", label: "Obesity class I" },
+        { min: 35, max: 40, range: "35 to below 40", label: "Obesity class II" },
+        { min: 40, max: Infinity, range: "40 and above", label: "Obesity class III" },
+      ];
+      function bmiCategory(bmi) { return Number.isFinite(bmi) && bmi > 0 ? bmiCategories.find((item) => bmi >= item.min && bmi < item.max) : null; }
+      function renderBmiReference(calculations) {
+        const rows = $("bmiReferenceRows"); rows.replaceChildren();
+        const category = calculations.age != null && calculations.age < 18 ? null : bmiCategory(calculations.bmi);
+        bmiCategories.forEach((item) => {
+          const row = document.createElement("tr"), range = document.createElement("th"), label = document.createElement("td");
+          range.scope = "row"; range.textContent = item.range; label.textContent = item.label;
+          if (category === item) { row.setAttribute("aria-current", "true"); const marker = document.createElement("span"); marker.className = "bmi-marker"; marker.textContent = " · Your BMI"; label.append(marker); }
+          row.append(range, label); rows.append(row);
+        });
+        $("bmiReferenceStatus").textContent = calculations.age != null && calculations.age < 18
+          ? "This chart is for adults only. Children and teenagers need age- and sex-specific BMI assessment."
+          : "Adult reference ranges only. BMI does not distinguish muscle from fat and is not a diagnosis; a health professional can interpret it in context.";
       }
       function renderPersonalProfile() {
         const profile = data.settings.profile || {};
@@ -4842,14 +4958,19 @@
         const volume = template.querySelector("#weekly-volume");
         const routine = routineForDate(routineViewDate);
         const empty = !(data.routine || []).length;
-        template.querySelector("#routineHeader").hidden = empty;
-        template.querySelector("#routineTitle").hidden = empty;
+        template.querySelector("#routineHeader").hidden = empty && !(data.routines || []).length;
+        template.querySelector("#routineTitle").hidden = empty && !(data.routines || []).length;
         template.querySelector("#routine-empty").hidden = !empty;
         template.querySelector("#routine-settings-help").hidden = empty;
-        template.querySelector("#editRoutine").hidden = empty;
+        template.querySelector("#editRoutine").hidden = empty && !(data.routines || []).length;
         template.querySelector("#routineViewWeek").hidden = empty;
         template.querySelector("#routineWeekLabel").hidden = empty;
         template.querySelector("#routineFooter").hidden = empty;
+        const active = template.querySelector("#routineActive"), activeLabel = template.querySelector("#routineActiveLabel");
+        active.replaceChildren();
+        (data.routines || []).forEach((entry) => nutritionOption(active, entry.id, entry.name));
+        if (data.activeRoutine) active.value = data.activeRoutine;
+        activeLabel.hidden = (data.routines || []).length < 2;
         template.querySelector("#routineViewWeek").value = routineViewDate;
         template.querySelector("#tab-volume").hidden = empty;
         template.querySelector("#routineWeekRange").textContent = routineWeekRange(routineViewDate);
@@ -4965,6 +5086,7 @@
       window.setRoutineViewWeek = setRoutineViewWeek;
       function renderRoutineSettings() {
         renderExerciseCatalog();
+        renderRoutineLibrary();
         $("routineSplit").value = data.routineSplit || "custom";
         renderRoutineSplitDays();
         const daySelect = $("routineDaySelect");
@@ -4975,6 +5097,20 @@
         else if (daySelect.options.length) daySelect.value = (data.routine || [])[0].day;
         renderRoutineDaySettings();
         renderRoutineWeek();
+      }
+      function renderRoutineLibrary() {
+        const select = $("routineLibrary");
+        select.replaceChildren();
+        if (!data.routines?.length) nutritionOption(select, "", "No saved routines");
+        (data.routines || []).forEach((entry) => nutritionOption(select, entry.id, `${entry.name}${entry.id === data.activeRoutine ? " (Active)" : ""}`));
+        if (data.activeRoutine) select.value = data.activeRoutine;
+        const active = (data.routines || []).find((entry) => entry.id === data.activeRoutine);
+        $("routineLibraryName").value = active?.name || "";
+        $("routineLibraryName").disabled = !active;
+        $("routineRename").disabled = !active;
+        $("routineDelete").disabled = !active;
+        $("routineDuplicate").disabled = !active;
+        $("routineActivate").disabled = !select.value || select.value === data.activeRoutine;
       }
       function renderRoutineSplitDays() {
         const container = $("routineSplitDays");
@@ -5083,6 +5219,7 @@
       if (dayExercises[currentDay]) $("day").value = currentDay;
       let charts = {};
       const save = () => {
+        routineLibrarySync();
         localStorage.setItem(KEY, JSON.stringify(data));
         scheduleAutomaticBackup();
         scheduleStepGoals();
@@ -5154,7 +5291,9 @@
       const exercisesMigrated = migrateExerciseNames(data);
       const bodyWeightMigrated = migrateBodyWeightToPounds(data);
       const routineMigrated = migrateRoutineSplit(data);
-      if (exercisesMigrated || bodyWeightMigrated || routineMigrated) save();
+      const routineLibraryBefore = JSON.stringify([data.routines, data.activeRoutine]);
+      routineLibraryMigrate(data);
+      if (exercisesMigrated || bodyWeightMigrated || routineMigrated || routineLibraryBefore !== JSON.stringify([data.routines, data.activeRoutine])) save();
       const num = (x) => (x === "" || x == null ? null : Number(x));
       const fmt = (x) => (x == null ? "—" : Number(x).toFixed(1));
       const weightUnit = () => data.settings?.weightUnit || "kg";
@@ -6039,6 +6178,7 @@
       }
       function nutritionMealValid(meal, custom = data.nutrition?.customMacros || []) {
         return meal && typeof meal.id === "string" && meal.id && typeof meal.name === "string" &&
+          (meal.templateId == null || (typeof meal.templateId === "string" && !!meal.templateId)) &&
           (meal.ingredients == null || typeof meal.ingredients === "string") &&
           (meal.ingredientRows == null || (Array.isArray(meal.ingredientRows) && meal.ingredientRows.every((row) =>
             row && typeof row.name === "string" && (row.amount == null || (Number.isFinite(row.amount) && row.amount >= 0)) &&
@@ -6047,9 +6187,75 @@
           (meal.time == null || typeof meal.time === "string") &&
           nutritionTotalsValid(meal.totals ?? {}, custom);
       }
+      function nutritionSavedMealsValid(value, custom = data.nutrition?.customMacros || []) {
+        return value == null || (Array.isArray(value) && value.every((meal) => nutritionMealValid(meal, custom) &&
+          !!meal.name.trim() && meal.name.length <= 100 && (meal.phases == null || (Array.isArray(meal.phases) &&
+            meal.phases.every((phase) => phase && typeof phase.key === "string" && !!phase.key &&
+              typeof phase.name === "string" && !!phase.name.trim()) &&
+            new Set(meal.phases.map((phase) => phase.key)).size === meal.phases.length))) &&
+          new Set(value.map((meal) => meal.id)).size === value.length);
+      }
+      function nutritionMealId() { return globalThis.crypto?.randomUUID?.() || `meal-${Date.now()}-${Math.random().toString(36).slice(2)}`; }
+      function nutritionMealSignature(meal, catalog = data.nutrition?.ingredients || []) {
+        const rows = nutritionIngredientRows(meal);
+        const ingredients = rows.map((row) => [row.ingredientId || row.name.trim().toLowerCase(), row.amount ?? null, row.unit || "g"]);
+        const known = rows.length && rows.every((row) => nutritionIngredientLookup(row, catalog));
+        const totals = known ? [] : Object.entries(meal.totals || {}).filter(([, value]) => value != null).sort(([a], [b]) => a.localeCompare(b));
+        return JSON.stringify([meal.name.trim().toLowerCase(), ingredients, known ? [] : (meal.ingredients || "").trim(), totals]);
+      }
+      function nutritionMealTemplate(meal, id) {
+        const copy = structuredClone(meal);
+        delete copy.templateId;
+        delete copy.phases;
+        copy.id = id;
+        return copy;
+      }
+      function nutritionMealCopy(meal) {
+        const copy = { ...structuredClone(meal), id: nutritionMealId(), templateId: meal.id };
+        delete copy.phases;
+        return copy;
+      }
+      function nutritionMealPlanPhases(plan, value, groups) {
+        const phases = groups?.find((group) => group.type === "diet")?.items || [];
+        const canonical = typeof plan.id === "string" && plan.id.startsWith("phase-") ? plan.id.slice(6) : "";
+        const named = typeof plan.name === "string" ? phases.filter(([key, name]) =>
+          plan.name.trim().toLowerCase() === nutritionPhasePlanName(key, name).toLowerCase()) : [];
+        const keys = new Set([plan.phase, ...Object.keys(value.phasePlans || {}).filter((key) => value.phasePlans[key] === plan.id),
+          canonical, ...(named.length === 1 ? [named[0][0]] : [])]);
+        return phases.filter(([key]) => keys.has(key)).map(([key, name]) => ({ key, name }));
+      }
+      function nutritionMealPhases(meal, value = data.nutrition, groups = milestoneGroups) {
+        const found = new Map();
+        if (Array.isArray(meal.phases)) meal.phases.forEach((phase) => found.set(phase.key, phase));
+        else (value.plans || []).forEach((plan) => {
+          const matches = Object.values(plan.days || {}).some((entry) => nutritionPlanItems(entry).some((item) =>
+            item.id === meal.id || item.templateId === meal.id || nutritionMealSignature(item, value.ingredients || []) === nutritionMealSignature(meal, value.ingredients || [])));
+          if (matches) nutritionMealPlanPhases(plan, value, groups).forEach((phase) => found.set(phase.key, phase));
+        });
+        const phases = groups?.find((group) => group.type === "diet")?.items || [];
+        return [...found.values()].map((phase) => ({ key: phase.key, name: phases.find(([key]) => key === phase.key)?.[1] || phase.name }));
+      }
+      function nutritionMealPhaseLabel(meal) {
+        const phases = nutritionMealPhases(meal);
+        return phases.length ? phases.map((phase) => phase.name).join(", ") : "No diet phase recorded";
+      }
+      function nutritionMealsAlphabetical(saved = data.nutrition.savedMeals || []) {
+        const name = (meal) => meal.name.replace(/^meal\s+\d+\s*[-–—:]\s*/i, "");
+        return [...saved].sort((a, b) => name(a).localeCompare(name(b), undefined, { sensitivity: "base", numeric: true }) ||
+          nutritionMealPhaseLabel(a).localeCompare(nutritionMealPhaseLabel(b), undefined, { sensitivity: "base", numeric: true }) ||
+          a.id.localeCompare(b.id, undefined, { numeric: true }));
+      }
+      function nutritionMealLibraryLabel(meal, saved = data.nutrition.savedMeals || []) {
+        const matches = saved.filter((item) => item.name.trim().toLowerCase() === meal.name.trim().toLowerCase());
+        if (matches.length < 2) return meal.name;
+        const calories = nutritionMetricKnown(meal.totals?.calories) ? ` · ${nutritionFormat(meal.totals.calories, "calories")}` : "";
+        const duplicate = matches.filter((item) => item.totals?.calories === meal.totals?.calories);
+        return `${meal.name}${calories}${duplicate.length > 1 ? ` · ${matches.indexOf(meal) + 1}` : ""}`;
+      }
       function nutritionPlanValid(plan, custom = data.nutrition?.customMacros || []) {
         return plan && typeof plan.id === "string" && plan.id &&
           typeof plan.name === "string" && plan.name.trim() && plan.days &&
+          (plan.phase == null || (typeof plan.phase === "string" && !!plan.phase)) &&
           (plan.scheduleMode == null || ["scheduled", "choose"].includes(plan.scheduleMode)) &&
           typeof plan.days === "object" && !Array.isArray(plan.days) &&
           Object.entries(plan.days).every(([day, entry]) => nutritionDays.includes(day) && entry &&
@@ -6062,6 +6268,7 @@
       function nutritionDataValid(value, groups = milestoneGroups) {
         if (!value || typeof value !== "object" || Array.isArray(value) ||
             !nutritionCustomMacrosValid(value.customMacros) || !nutritionIngredientsValid(value.ingredients, value.customMacros || []) ||
+            !nutritionSavedMealsValid(value.savedMeals, value.customMacros || []) ||
             (value.stepGoal != null && (!Number.isInteger(value.stepGoal) || value.stepGoal <= 0)) ||
             (value.maintenanceCalories != null && (!Number.isInteger(value.maintenanceCalories) || value.maintenanceCalories <= 0)) ||
             (value.maintenanceGlobalCalories != null && (!Number.isInteger(value.maintenanceGlobalCalories) || value.maintenanceGlobalCalories <= 0)) ||
@@ -6082,6 +6289,7 @@
         const planIds = new Set(value.plans.map((plan) => plan.id));
         const phaseKeys = new Set(groups.find((group) => group.type === "diet").items.map(([key]) => key));
         return Object.entries(value.phasePlans).every(([key, id]) => phaseKeys.has(key) && planIds.has(id)) &&
+          value.plans.every((plan) => !plan.phase || phaseKeys.has(plan.phase)) &&
           Object.keys(value.maintenanceBaselines || {}).every((key) => phaseKeys.has(key)) &&
           Object.keys(value.maintenanceClearedPhases || {}).every((key) => phaseKeys.has(key)) &&
           (value.maintenanceBaselineHistory || []).every((entry) => !entry.phase || phaseKeys.has(entry.phase)) &&
@@ -6102,7 +6310,14 @@
         return / plan$/i.test(name) ? name : `${name.replace(/ Phase$/, "")} Plan`;
       }
       function nutritionEmptyPlan(phase, name) {
-        return { id: "new", name: nutritionPhasePlanName(phase, name), days: {} };
+        return { id: "new", name: nutritionPhasePlanName(phase, name), phase, days: {} };
+      }
+      function nutritionPlanId() { return globalThis.crypto?.randomUUID?.() || `plan-${Date.now()}-${Math.random().toString(36).slice(2)}`; }
+      function nutritionPhasePlans(phase, value = data.nutrition) {
+        return value.plans.filter((plan) => plan.phase === phase || value.phasePlans[phase] === plan.id);
+      }
+      function nutritionPlanOwner(plan, value) {
+        return plan.phase || Object.keys(value.phasePlans).find((key) => value.phasePlans[key] === plan.id) || null;
       }
       function nutritionMigrate(value, groups = milestoneGroups) {
         const result = value || { plans: [], phasePlans: {}, daily: [] };
@@ -6140,6 +6355,37 @@
             if (plan) result.phasePlans[key] = plan.id;
             else if (!result.plans.some((item) => item.id === builtInNutritionId)) delete result.phasePlans[key];
           }
+        });
+        const phasesByKey = new Set(phases.map(([key]) => key));
+        result.plans.forEach((plan) => {
+          if (!plan || plan.phase) return;
+          const canonical = typeof plan.id === "string" && plan.id.startsWith("phase-") ? plan.id.slice(6) : "";
+          const assigned = Object.keys(result.phasePlans).filter((key) => result.phasePlans[key] === plan.id);
+          const named = typeof plan.name === "string" ? phases.filter(([key, name]) =>
+            plan.name.trim().toLowerCase() === nutritionPhasePlanName(key, name).toLowerCase()) : [];
+          const owner = phasesByKey.has(canonical) ? canonical : assigned.length === 1 ? assigned[0] : named.length === 1 ? named[0][0] : null;
+          if (owner) plan.phase = owner;
+        });
+        if (!Array.isArray(result.savedMeals)) {
+          result.savedMeals = [];
+          const signatures = new Map();
+          result.plans.forEach((plan) => Object.values(plan.days || {}).forEach((entry) => {
+            nutritionPlanItems(entry).forEach((meal) => {
+              if (!meal.name?.trim() || !nutritionMealValid(meal, result.customMacros || [])) return;
+              const copy = nutritionMealTemplate(meal, `saved-meal-${result.savedMeals.length + 1}`);
+              if (!nutritionSavedMealsValid([copy], result.customMacros || [])) return;
+              const signature = nutritionMealSignature(meal, result.ingredients);
+              if (signatures.has(signature)) {
+                const existing = signatures.get(signature);
+                if (!existing.time && copy.time) existing.time = copy.time;
+                return;
+              }
+              signatures.set(signature, copy); result.savedMeals.push(copy);
+            });
+          }));
+        }
+        result.savedMeals.forEach((meal) => {
+          if (meal.phases == null) meal.phases = nutritionMealPhases(meal, result, groups);
         });
         const assigned = Object.values(result.phasePlans).map((id) => result.plans.find((plan) => plan.id === id)).filter(Boolean);
         const plans = [...new Set([...assigned, ...result.plans])];
@@ -6250,8 +6496,9 @@
       function refreshMealPlansPage(reset = false) {
         if (!mealPlansPage.contentWindow?.renderMealPlans) return;
         const phases = milestoneGroups.find((group) => group.type === "diet").items.map(([key, name]) => ({ key, name }));
-        const plans = {};
+        const plans = {}, savedPlans = {};
         phases.forEach(({ key }) => {
+          savedPlans[key] = nutritionPhasePlans(key).map(({ id, name }) => ({ id, name }));
           const plan = nutritionPlanById(data.nutrition.phasePlans[key]);
           if (!plan) return;
           plans[key] = { ...plan, days: Object.fromEntries(Object.entries(plan.days).map(([day, entry]) => {
@@ -6260,7 +6507,7 @@
           })) };
         });
         const current = nutritionPhaseForDate(milestoneToday().toISOString().slice(0, 10));
-        mealPlansPage.contentWindow.renderMealPlans({ phases, plans, current: current?.key, metrics: nutritionMetrics,
+        mealPlansPage.contentWindow.renderMealPlans({ phases, plans, savedPlans, current: current?.key, metrics: nutritionMetrics,
           labels: nutritionMetricLabels, units: nutritionMetricUnits,
           colors: Object.fromEntries(nutritionDefinitions().map(({ key }) => [key, macroColor(key)])) }, reset);
       }
@@ -6286,6 +6533,23 @@
         $("dietPhaseName").focus({ preventScroll: true });
       }
       window.openDietPhases = openDietPhases;
+      window.activateMealPlan = (phase, id) => {
+        if (!nutritionPhasePlans(phase).some((plan) => plan.id === id)) return;
+        if (nutritionEditorDirty && !confirm("Discard unsaved meal plan edits?")) { refreshMealPlansPage(); return; }
+        const previous = data.nutrition;
+        data.nutrition = { ...previous, phasePlans: { ...previous.phasePlans, [phase]: id } };
+        try { save(); } catch (error) { data.nutrition = previous; alert("Could not activate meal plan: " + error.message); refreshMealPlansPage(); return; }
+        nutritionEditorDirty = false; nutritionSelectPhase(phase); renderNutrition(); refreshMealPlansPage();
+      };
+      window.activateRoutine = (id) => {
+        const entry = (data.routines || []).find((item) => item.id === id);
+        if (!entry || entry.id === data.activeRoutine) return;
+        routineLibrarySync();
+        const previous = structuredClone(data);
+        try { routineLibraryApply(entry); save(); } catch (error) {
+          data = previous; refreshRoutineData(); refreshRoutinePage(); renderRoutineSettings(); alert("Could not activate routine: " + error.message);
+        }
+      };
       function openMaintenanceHistory() {
         switchPage("meal-editor");
         setEditorView("meals", "maintenance");
@@ -6806,7 +7070,9 @@
         if (kind === "maintenance") goalParts.push("Maintenance phases track stability without a weight target.");
         $("energyGoal").textContent = goalParts.join(" ") || "Set a diet phase to compare this scenario with your weight goals.";
       }
+      const nutritionLibraryMissing = !Array.isArray(data.nutrition?.savedMeals);
       data.nutrition = nutritionMigrate(data.nutrition);
+      if (nutritionLibraryMissing && data.nutrition.savedMeals.length) save();
       nutritionConfigure();
       $("stepsGoal").value = data.nutrition.stepGoal ?? "";
       function utcDate(year, month, day) {
@@ -9008,6 +9274,18 @@
           else if (phases.length) select.value = phases[0][0];
         }
       }
+      function nutritionSavedPlanOptions() {
+        const select = $("nutritionSavedPlan"), phase = $("nutritionPhase").value;
+        const selected = nutritionEditor?.id !== "new" ? nutritionEditor?.id : select.value;
+        select.replaceChildren();
+        nutritionOption(select, "", "Choose a saved plan");
+        nutritionPhasePlans(phase).forEach((plan) => nutritionOption(select, plan.id, `${plan.name}${data.nutrition.phasePlans[phase] === plan.id ? " (Active)" : ""}`));
+        if (selected && [...select.options].some((option) => option.value === selected)) select.value = selected;
+        else if (data.nutrition.phasePlans[phase] && [...select.options].some((option) => option.value === data.nutrition.phasePlans[phase]))
+          select.value = data.nutrition.phasePlans[phase];
+        $("nutritionActivatePlan").disabled = !select.value || select.value === data.nutrition.phasePlans[phase];
+        $("nutritionDuplicatePlan").disabled = !nutritionEditor || !nutritionPlanById(nutritionEditor.id);
+      }
       function nutritionMetricFields(container, values = {}, attribute = "") {
         container.replaceChildren();
         nutritionMetrics.forEach((key) => {
@@ -9065,8 +9343,9 @@
           const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "Delete";
           remove.onclick = () => {
             const linked = data.nutrition.plans.some((plan) => Object.values(plan.days).some((entry) =>
-              nutritionPlanItems(entry).some((meal) => nutritionIngredientRows(meal).some((row) => nutritionIngredientLookup(row)?.id === ingredient.id))));
-            if (linked) { $("nutritionIngredientStatus").textContent = "Remove this ingredient from saved meal plans before deleting it."; return; }
+              nutritionPlanItems(entry).some((meal) => nutritionIngredientRows(meal).some((row) => nutritionIngredientLookup(row)?.id === ingredient.id)))) ||
+              (data.nutrition.savedMeals || []).some((meal) => nutritionIngredientRows(meal).some((row) => nutritionIngredientLookup(row)?.id === ingredient.id));
+            if (linked) { $("nutritionIngredientStatus").textContent = "Remove this ingredient from saved meals and meal plans before deleting it."; return; }
             if (!confirm(`Delete ${ingredient.name} from your ingredient catalog?`)) return;
             const previous = data.nutrition.ingredients;
             data.nutrition.ingredients = previous.filter((item) => item.id !== ingredient.id);
@@ -9110,13 +9389,14 @@
         $("nutritionPlanSchedule").disabled = !nutritionEditor;
         $("nutritionPlanDay").disabled = !nutritionEditor;
         $("nutritionPlanSave").disabled = !nutritionEditor;
-        $("nutritionNewPlan").disabled = !nutritionEditor;
+        $("nutritionNewPlan").disabled = !$("nutritionPhase").value;
         $("nutritionCopyDay").disabled = !nutritionEditor;
         $("nutritionAddMeal").disabled = !nutritionEditor;
+        nutritionMealLibraryOptions();
         $("nutritionAdjustOpen").disabled = !nutritionEditor;
         nutritionCopyTargetOptions();
         const entry = nutritionResolveEntry(nutritionPlanDay(nutritionEditor, $("nutritionPlanDay").value));
-        $("nutritionDeletePlan").disabled = !nutritionEditor || !data.nutrition.phasePlans[$("nutritionPhase").value];
+        $("nutritionDeletePlan").disabled = !nutritionEditor || !nutritionPlanById(nutritionEditor.id);
         const targets = $("nutritionPlanTargets");
         targets.replaceChildren();
         nutritionMetrics.forEach((key) => {
@@ -9154,6 +9434,9 @@
         const card = document.createElement("article");
         card.className = "nutrition-meal-card";
         card.dataset.mealId = item.id;
+        const matching = (data.nutrition.savedMeals || []).filter((meal) => nutritionMealSignature(meal) === nutritionMealSignature(item));
+        card.dataset.mealTemplate = item.templateId && data.nutrition.savedMeals.some((meal) => meal.id === item.templateId) ? item.templateId :
+          matching.length === 1 ? matching[0].id : "";
         const title = document.createElement("h3");
         title.textContent = item.name || "Meal";
         card.append(title);
@@ -9161,6 +9444,7 @@
         nameLabel.textContent = "Meal Name";
         const name = document.createElement("input");
         name.type = "text";
+        name.maxLength = 100;
         name.dataset.mealName = "";
         name.value = item.name || "";
         name.placeholder = "e.g. My Meal";
@@ -9265,17 +9549,79 @@
         });
         const actions = document.createElement("div");
         actions.className = "controls";
+        const up = document.createElement("button"); up.type = "button"; up.textContent = "Move Up"; up.dataset.mealOrder = "up";
+        up.onclick = () => nutritionMoveMeal(card, -1);
+        const down = document.createElement("button"); down.type = "button"; down.textContent = "Move Down"; down.dataset.mealOrder = "down";
+        down.onclick = () => nutritionMoveMeal(card, 1);
         const remove = document.createElement("button");
         remove.type = "button";
         remove.textContent = "Remove Meal";
         remove.onclick = () => {
           card.remove();
           nutritionEditorDirty = true;
+          nutritionMealOrderButtons();
           nutritionPlanTotals();
         };
-        actions.append(remove);
+        const save = document.createElement("button"); save.type = "button"; save.textContent = card.dataset.mealTemplate ? "Update Saved Meal" : "Save to Meal Library";
+        save.dataset.mealSave = "";
+        save.onclick = () => nutritionSaveMeal(card, card.dataset.mealTemplate || null);
+        const copy = document.createElement("button"); copy.type = "button"; copy.textContent = "Save as New Meal"; copy.hidden = !card.dataset.mealTemplate;
+        copy.dataset.mealCopy = "";
+        copy.onclick = () => nutritionSaveMeal(card, null);
+        actions.append(up, down, remove, save, copy);
         card.append(nameLabel, timeLabel, ingredientsLabel, fields, actions);
         $("nutritionPlanMeals").append(card);
+        nutritionMealOrderButtons();
+      }
+      function nutritionMealOrderButtons() {
+        const cards = [...$("nutritionPlanMeals").children];
+        cards.forEach((card, index) => {
+          card.querySelector('[data-meal-order="up"]').disabled = index === 0;
+          card.querySelector('[data-meal-order="down"]').disabled = index === cards.length - 1;
+        });
+      }
+      function nutritionMoveMeal(card, direction) {
+        const cards = [...$("nutritionPlanMeals").children], index = cards.indexOf(card), target = index + direction;
+        if (index < 0 || !cards[target]) return;
+        if (direction < 0) $("nutritionPlanMeals").insertBefore(card, cards[target]);
+        else $("nutritionPlanMeals").insertBefore(cards[target], card);
+        nutritionEditorDirty = true;
+        nutritionMealOrderButtons();
+        nutritionPlanTotals();
+      }
+      function nutritionMealLibraryOptions() {
+        const select = $("nutritionSavedMeal"), selected = select.value;
+        select.replaceChildren();
+        nutritionOption(select, "", "Choose a saved meal");
+        nutritionMealsAlphabetical().forEach((meal) => nutritionOption(select, meal.id, nutritionMealLibraryLabel(meal)));
+        if ([...select.options].some((option) => option.value === selected)) select.value = selected;
+        select.disabled = !nutritionEditor || !(data.nutrition.savedMeals || []).length;
+        $("nutritionAddSavedMeal").disabled = !nutritionEditor || !select.value;
+        const list = $("nutritionMealLibraryList"); list.replaceChildren();
+        if (!(data.nutrition.savedMeals || []).length) {
+          const empty = document.createElement("p"); empty.className = "note"; empty.textContent = "No saved meals yet. Use Save to Meal Library on a meal in a plan.";
+          list.append(empty);
+        }
+        nutritionMealsAlphabetical().forEach((meal) => {
+          const row = document.createElement("div"); row.className = "nutrition-meal-library-item";
+          const detail = document.createElement("div"), name = document.createElement("strong"), phase = document.createElement("small");
+          name.textContent = nutritionMealLibraryLabel(meal); phase.textContent = nutritionMealPhaseLabel(meal);
+          detail.append(name, phase);
+          const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "Delete"; remove.setAttribute("aria-label", `Delete ${nutritionMealLibraryLabel(meal)}`);
+          remove.onclick = () => {
+            if (!confirm(`Delete ${meal.name} from the meal library? Copies already in meal plans are kept.`)) return;
+            const previous = data.nutrition.savedMeals;
+            data.nutrition.savedMeals = previous.filter((item) => item.id !== meal.id);
+            try { save(); } catch (error) { data.nutrition.savedMeals = previous; $("nutritionMealLibraryStatus").textContent = "Could not delete meal: " + error.message; return; }
+            [...$("nutritionPlanMeals").children].filter((card) => card.dataset.mealTemplate === meal.id).forEach((card) => {
+              delete card.dataset.mealTemplate;
+              card.querySelector("[data-meal-save]").textContent = "Save to Meal Library"; card.querySelector("[data-meal-copy]").hidden = true;
+            });
+            nutritionMealLibraryOptions();
+            $("nutritionMealLibraryStatus").textContent = "Saved meal deleted. Copies in plans are unchanged.";
+          };
+          row.append(detail, remove); list.append(row);
+        });
       }
       function nutritionPlanTotals() {
         const items = [...$("nutritionPlanMeals").children].map((card) => {
@@ -9412,29 +9758,8 @@
         if (!nutritionEditor) return;
         const day = $("nutritionPlanDay").value;
         const previousEntry = nutritionPlanDay(nutritionEditor, day);
-        const items = [...$("nutritionPlanMeals").children].map((card, index) => {
-          const previous = nutritionPlanItems(previousEntry).find((item) => item.id === card.dataset.mealId);
-          const meal = { id: card.dataset.mealId, name: card.querySelector("[data-meal-name]").value.trim(),
-            ingredientRows: [...card.querySelectorAll(".ingredient-row")].map((row) => {
-              const name = row.querySelector("[data-meal-ingredient-name]").value.trim();
-              const amount = nutritionPortionAmount(row.querySelector("[data-meal-ingredient-amount]").value);
-              const unit = row.querySelector("[data-meal-ingredient-unit]").value;
-              const legacy = row.dataset.legacy && row.dataset.original === JSON.stringify([name, amount, unit]) ? row.dataset.legacy : null;
-              const ingredientId = row.dataset.ingredientId || nutritionIngredientLookup({ name })?.id;
-              return { name, amount, unit, ...(ingredientId ? { ingredientId } : {}), ...(legacy ? { legacy } : {}) };
-            }).filter((row) => row.name || row.amount != null), totals: { ...previous?.totals } };
-          meal.ingredients = nutritionIngredientText(meal.ingredientRows);
-          const time = card.querySelector("[data-meal-time]").value.trim();
-          if (time) meal.time = time;
-          card.querySelectorAll("[data-meal-metric]").forEach((input) => {
-            const value = nutritionMetricValue(input.value);
-            if (value != null) meal.totals[input.dataset.mealMetric] = value;
-            else delete meal.totals[input.dataset.mealMetric];
-          });
-          Object.assign(meal.totals, nutritionIngredientTotals(meal.ingredientRows, data.nutrition.ingredients, Object.keys(nutritionMetricLabels)));
-          if (!meal.name && (meal.ingredients || nutritionHasTotals(meal.totals))) meal.name = `Meal ${index + 1}`;
-          return meal;
-        }).filter((meal) => meal.name || meal.ingredients || nutritionHasTotals(meal.totals));
+        const items = [...$("nutritionPlanMeals").children].map((card, index) => nutritionMealFromCard(card, index, previousEntry))
+          .filter((meal) => meal.name || meal.ingredients || nutritionHasTotals(meal.totals));
         if (items.some((meal) => meal.ingredientRows.some((row) => row.amount != null && !row.name))) {
           $("nutritionPlanStatus").textContent = "Enter an ingredient name for each amount.";
           return false;
@@ -9455,6 +9780,53 @@
         nutritionEditor.days[day] = entry;
         return true;
       }
+      function nutritionMealFromCard(card, index = 0, previousEntry = nutritionPlanDay(nutritionEditor, $("nutritionPlanDay").value)) {
+        const previous = nutritionPlanItems(previousEntry).find((item) => item.id === card.dataset.mealId);
+        const meal = { id: card.dataset.mealId, name: card.querySelector("[data-meal-name]").value.trim(),
+          ingredientRows: [...card.querySelectorAll(".ingredient-row")].map((row) => {
+            const name = row.querySelector("[data-meal-ingredient-name]").value.trim();
+            const amount = nutritionPortionAmount(row.querySelector("[data-meal-ingredient-amount]").value);
+            const unit = row.querySelector("[data-meal-ingredient-unit]").value;
+            const legacy = row.dataset.legacy && row.dataset.original === JSON.stringify([name, amount, unit]) ? row.dataset.legacy : null;
+            const ingredientId = row.dataset.ingredientId || nutritionIngredientLookup({ name })?.id;
+            return { name, amount, unit, ...(ingredientId ? { ingredientId } : {}), ...(legacy ? { legacy } : {}) };
+          }).filter((row) => row.name || row.amount != null), totals: { ...previous?.totals } };
+        if (card.dataset.mealTemplate) meal.templateId = card.dataset.mealTemplate;
+        meal.ingredients = nutritionIngredientText(meal.ingredientRows);
+        const time = card.querySelector("[data-meal-time]").value.trim();
+        if (time) meal.time = time;
+        card.querySelectorAll("[data-meal-metric]").forEach((input) => {
+          const value = nutritionMetricValue(input.value);
+          if (value != null) meal.totals[input.dataset.mealMetric] = value;
+          else delete meal.totals[input.dataset.mealMetric];
+        });
+        Object.assign(meal.totals, nutritionIngredientTotals(meal.ingredientRows, data.nutrition.ingredients, Object.keys(nutritionMetricLabels)));
+        if (!meal.name && (meal.ingredients || nutritionHasTotals(meal.totals))) meal.name = `Meal ${index + 1}`;
+        return meal;
+      }
+      function nutritionSaveMeal(card, id) {
+        const meal = nutritionMealFromCard(card);
+        if (!meal.name.trim() || meal.ingredientRows.some((row) => row.amount != null && !row.name) ||
+            !nutritionSavedMealsValid([nutritionMealTemplate(meal, id || "pending")])) {
+          $("nutritionMealLibraryStatus").textContent = "Enter a meal name (up to 100 characters) and valid ingredient amounts and nutrition totals.";
+          return;
+        }
+        const previous = data.nutrition.savedMeals || [];
+        const existing = previous.find((item) => item.id === id);
+        if (id && !existing) { $("nutritionMealLibraryStatus").textContent = "This saved meal no longer exists. Choose Save as New Meal."; return; }
+        const duplicate = !id && previous.find((item) => nutritionMealSignature(item) === nutritionMealSignature(meal));
+        const saved = nutritionMealTemplate(meal, existing?.id || duplicate?.id || nutritionMealId());
+        const phase = milestoneGroups.find((group) => group.type === "diet").items.find(([key]) => key === nutritionEditorPhase);
+        saved.phases = existing?.phases || duplicate?.phases || (phase ? [{ key: phase[0], name: phase[1] }] : []);
+        data.nutrition.savedMeals = [...previous.filter((item) => item.id !== saved.id), saved];
+        try { save(); } catch (error) { data.nutrition.savedMeals = previous; $("nutritionMealLibraryStatus").textContent = "Could not save meal: " + error.message; return; }
+        card.dataset.mealTemplate = saved.id;
+        card.querySelector("[data-meal-save]").textContent = "Update Saved Meal"; card.querySelector("[data-meal-copy]").hidden = false;
+        nutritionEditorDirty = true;
+        nutritionMealLibraryOptions();
+        $("nutritionSavedMeal").value = saved.id; $("nutritionAddSavedMeal").disabled = false;
+        $("nutritionMealLibraryStatus").textContent = duplicate ? "This meal is already in the library." : existing ? "Saved meal updated. Copies already in plans are unchanged." : "Meal saved to the library. Save the plan to keep any edits here.";
+      }
       function nutritionSelectPhase(key) {
         if (nutritionEditorDirty && !confirm("Discard unsaved meal plan edits?")) {
           $("nutritionPhase").value = nutritionEditorPhase;
@@ -9463,15 +9835,18 @@
         if (key !== nutritionEditorPhase) $("nutritionCopyStatus").textContent = "";
         nutritionEditorPhase = key;
         const phase = milestoneGroups.find((group) => group.type === "diet").items.find(([value]) => value === key);
-        if (!phase) { nutritionEditor = null; nutritionPlanFields(); return; }
+        if (!phase) { nutritionEditor = null; nutritionSavedPlanOptions(); nutritionPlanFields(); return; }
         const plan = nutritionPlanById(data.nutrition.phasePlans[key]);
         const shared = plan && Object.entries(data.nutrition.phasePlans).filter(([, id]) => id === plan.id).length > 1;
-        nutritionEditor = plan ? structuredClone(plan) : nutritionEmptyPlan(key, phase[1]);
-        if (plan?.id === builtInNutritionId || shared) nutritionEditor.id = "new";
+        nutritionEditor = plan ? structuredClone(plan) : nutritionPhasePlans(key)[0] ? structuredClone(nutritionPhasePlans(key)[0]) : nutritionEmptyPlan(key, phase[1]);
+        if (plan?.id === builtInNutritionId || shared) { nutritionEditor.id = "new"; nutritionEditor.phase = key; }
+        if (shared) nutritionEditor.id = plan.phase === key ? plan.id : "new";
         nutritionEditorDirty = false;
+        nutritionSavedPlanOptions();
         nutritionPlanFields();
         nutritionAssignmentOptions();
-        $("nutritionAssignmentStatus").textContent = plan ? `Editing ${plan.name}. Saving overwrites only this phase’s plan.` : "No plan saved for this phase yet.";
+        $("nutritionAssignmentStatus").textContent = plan ? `${plan.name} is active. Select another saved plan or create a new one.` :
+          nutritionPhasePlans(key).length ? "Select a saved plan and choose Make Active." : "No plan saved for this phase yet.";
       }
       function nutritionAssignmentOptions() {
         const select = $("nutritionAssignPlan");
@@ -9481,7 +9856,7 @@
         const phases = milestoneGroups.find((group) => group.type === "diet").items;
         phases.filter(([key]) => key !== phase).forEach(([key, name]) => nutritionOption(select, key, name));
         if ([...select.options].some((option) => option.value === selected)) select.value = selected;
-        $("nutritionAssign").disabled = !phase || !nutritionPlanById(data.nutrition.phasePlans[phase]) || select.options.length < 2;
+        $("nutritionAssign").disabled = !phase || !nutritionPlanById(nutritionEditor?.id) || select.options.length < 2;
         select.disabled = !phase || select.options.length < 2;
       }
       function nutritionDayOptions() {
@@ -9902,6 +10277,7 @@
       function renderNutrition() {
         nutritionDailyFields();
         nutritionCatalogOptions();
+        nutritionMealLibraryOptions();
         nutritionPhaseOptions();
         nutritionDayOptions();
         nutritionAssignmentOptions();
@@ -11510,11 +11886,11 @@
         const latestNavel = rows.filter((row) => Number.isFinite(row.navel)).at(-1);
         const profile = data.settings.profile || {}, latestWeight = allWeights.at(-1);
         const calculations = personalCalculations(profile, latestWeight?.weight);
-        const bmiCategory = calculations.bmi == null ? null : calculations.age != null && calculations.age < 18 ? "Adult reference only" :
-          calculations.bmi < 18.5 ? "Below adult reference range" : calculations.bmi < 25 ? "Within adult reference range" :
-            calculations.bmi < 30 ? "Above adult reference range" : "High adult reference range";
+        const bmiLabel = calculations.bmi == null ? null : calculations.age != null && calculations.age < 18 ? "Adult reference only" :
+          bmiCategory(calculations.bmi)?.label;
+        renderBmiReference(calculations);
         dashboardCards($("bodyProfileStats"), [
-          ["BMI", calculations.bmi == null ? "—" : calculations.bmi.toFixed(1), bmiCategory || (profile.height ? "Log body weight to calculate" : "Add height in Settings")],
+          ["BMI", calculations.bmi == null ? "—" : calculations.bmi.toFixed(1), bmiLabel || (profile.height ? "Log body weight to calculate" : "Add height in Settings")],
           ["Estimated resting calories", calculations.bmr == null ? "—" : `${Math.round(calculations.bmr).toLocaleString("en-GB")} kcal/day`,
             calculations.bmr == null ? "Add height, date of birth, gender and weight" : "Mifflin–St Jeor estimate"],
           ["Age", calculations.age == null ? "—" : `${calculations.age} years`, "From Personal Profile"],
@@ -12000,6 +12376,43 @@
         nutritionOption($("nutritionDayPlanDay"), day, day);
       });
       $("nutritionPhase").onchange = () => nutritionSelectPhase($("nutritionPhase").value);
+      $("nutritionSavedPlan").onchange = () => {
+        const id = $("nutritionSavedPlan").value, phase = $("nutritionPhase").value;
+        if (nutritionEditorDirty && !confirm("Discard unsaved meal plan edits?")) {
+          $("nutritionSavedPlan").value = nutritionEditor?.id || ""; return;
+        }
+        const plan = nutritionPlanById(id);
+        if (!plan) { nutritionSelectPhase(phase); return; }
+        const shared = Object.values(data.nutrition.phasePlans).filter((value) => value === id).length > 1;
+        nutritionEditor = structuredClone(plan);
+        if (shared && plan.phase !== phase) { nutritionEditor.id = "new"; nutritionEditor.phase = phase; }
+        nutritionEditorDirty = false;
+        nutritionPlanFields(); nutritionAssignmentOptions();
+        $("nutritionActivatePlan").disabled = !id || id === data.nutrition.phasePlans[phase];
+        $("nutritionDuplicatePlan").disabled = false;
+        $("nutritionAssignmentStatus").textContent = data.nutrition.phasePlans[phase] === id ? `${plan.name} is active.` : `${plan.name} is saved. Choose Make Active to use it for this phase.`;
+      };
+      $("nutritionActivatePlan").onclick = () => {
+        const phase = $("nutritionPhase").value, id = $("nutritionSavedPlan").value;
+        if (!phase || !nutritionPlanById(id)) return;
+        if (nutritionEditorDirty && !confirm("Discard unsaved meal plan edits?")) return;
+        const previous = data.nutrition;
+        data.nutrition = { ...previous, phasePlans: { ...previous.phasePlans, [phase]: id } };
+        try { save(); } catch (error) { data.nutrition = previous; $("nutritionAssignmentStatus").textContent = "Could not activate plan: " + error.message; return; }
+        nutritionEditorDirty = false; nutritionSelectPhase(phase);
+        renderNutrition(); refreshMealPlansPage();
+        $("nutritionAssignmentStatus").textContent = `${nutritionPlanById(id).name} is now active for this phase.`;
+      };
+      $("nutritionDuplicatePlan").onclick = () => {
+        const phase = $("nutritionPhase").value, id = $("nutritionSavedPlan").value;
+        const plan = nutritionPlanById(id);
+        if (!phase || !plan) return;
+        if (nutritionEditorDirty && !confirm("Discard unsaved meal plan edits?")) return;
+        nutritionEditor = { ...structuredClone(plan), id: "new", name: `${plan.name} Copy`.slice(0, 100), phase };
+        nutritionEditorDirty = true; nutritionPlanFields(); nutritionSavedPlanOptions();
+        $("nutritionPlanStatus").textContent = "Copy ready. Enter a name and choose Save Plan to keep it.";
+        $("nutritionPlanName").focus();
+      };
       $("closeMealEditor").onclick = () => switchPage("meals");
       $("createDietPhase").onclick = openDietPhases;
       $("nutritionManageIngredients").onclick = openNutritionIngredients;
@@ -12067,13 +12480,16 @@
         $("nutritionMacroStatus").textContent = "Nutrition macros saved.";
       };
       $("nutritionNewPlan").onclick = () => {
-        if (!nutritionEditor || (nutritionEditorDirty && !confirm("Discard unsaved meal plan edits?"))) return;
-        if (!confirm("Start a blank plan for this phase? The saved plan is kept until you save.")) return;
+        if (nutritionEditorDirty && !confirm("Discard unsaved meal plan edits?")) return;
         const phase = milestoneGroups.find((group) => group.type === "diet").items.find(([key]) => key === $("nutritionPhase").value);
+        if (!phase) return;
         nutritionEditor = nutritionEmptyPlan(phase[0], phase[1]);
         nutritionEditorDirty = true;
         $("nutritionCopyStatus").textContent = "";
         nutritionPlanFields();
+        $("nutritionSavedPlan").value = "";
+        $("nutritionActivatePlan").disabled = true;
+        $("nutritionDuplicatePlan").disabled = true;
         $("nutritionPlanName").focus();
       };
       $("nutritionPlanDay").onchange = () => {
@@ -12090,13 +12506,13 @@
       $("nutritionPlanDay").dataset.previous = nutritionDays[0];
       $("nutritionAssign").onclick = () => {
         const phase = $("nutritionPhase").value, target = $("nutritionAssignPlan").value;
-        const id = data.nutrition.phasePlans[phase];
+        const id = nutritionEditor?.id;
         if (!phase || !target || phase === target || !id) return;
         if (nutritionEditorDirty && !confirm("Discard unsaved meal plan edits?")) return;
         const plan = nutritionPlanById(id);
         if (!plan) return;
         const targetName = milestoneGroups.find((group) => group.type === "diet").items.find(([key]) => key === target)?.[1];
-        if (data.nutrition.phasePlans[target] && !confirm(`Replace ${targetName}'s plan with ${plan.name}?`)) return;
+        if (data.nutrition.phasePlans[target] && !confirm(`Make ${plan.name} active for ${targetName}? Its saved plans will be kept.`)) return;
         const previous = data.nutrition.phasePlans;
         data.nutrition.phasePlans = { ...previous, [target]: id };
         try { save(); } catch (error) {
@@ -12110,12 +12526,20 @@
         $("nutritionPlanStatus").textContent = `${plan.name} copied to ${targetName}. No duplicate plan was created.`;
       };
       $("nutritionDeletePlan").onclick = () => {
-        const phase = $("nutritionPhase").value, id = data.nutrition.phasePlans[phase];
-        if (!phase || !id || !confirm("Delete this meal plan from all phases? Saved daily logs are kept.")) return;
+        const phase = $("nutritionPhase").value, id = nutritionEditor?.id;
+        if (!phase || !id || !nutritionPlanById(id) || !confirm("Delete this meal plan? Other saved plans and daily logs are kept.")) return;
         const previous = data.nutrition;
         const phasePlans = { ...previous.phasePlans };
-        Object.keys(phasePlans).forEach((key) => { if (phasePlans[key] === id) delete phasePlans[key]; });
-        data.nutrition = { ...previous, phasePlans, plans: previous.plans.filter((plan) => plan.id !== id) };
+        const selected = nutritionPlanById(id);
+        const shared = Object.entries(phasePlans).filter(([key, value]) => key !== phase && value === id);
+        if (shared.length && selected.phase !== phase) delete phasePlans[phase];
+        else Object.keys(phasePlans).forEach((key) => { if (phasePlans[key] === id) delete phasePlans[key]; });
+        const plans = shared.length && selected.phase !== phase ? previous.plans : previous.plans.filter((plan) => plan.id !== id);
+        if (!phasePlans[phase]) {
+          const next = plans.find((plan) => plan.phase === phase);
+          if (next) phasePlans[phase] = next.id;
+        }
+        data.nutrition = { ...previous, phasePlans, plans };
         try { save(); } catch (error) {
           data.nutrition = previous;
           $("nutritionPlanStatus").textContent = "Could not delete plan: " + error.message;
@@ -12128,7 +12552,7 @@
         $("nutritionPlanStatus").textContent = "Meal plan removed.";
       };
       $("nutritionPlanForm").addEventListener("input", (event) => {
-        if (nutritionEditor && ![$("nutritionPlanDay"), $("nutritionCopyTarget")].includes(event.target)) {
+        if (nutritionEditor && ![$("nutritionPlanDay"), $("nutritionCopyTarget"), $("nutritionSavedMeal")].includes(event.target)) {
           nutritionEditorDirty = true;
           if (event.target === $("nutritionPlanName")) nutritionEditor.name = event.target.value;
           if (event.target === $("nutritionPlanSchedule")) nutritionEditor.scheduleMode = event.target.value;
@@ -12189,10 +12613,25 @@
       };
       $("nutritionAddMeal").onclick = () => {
         if (!nutritionEditor) return;
-        nutritionMealCard({ id: globalThis.crypto?.randomUUID?.() || `meal-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+        nutritionMealCard({ id: nutritionMealId(),
           name: "", ingredients: "", totals: {} });
         nutritionEditorDirty = true;
         nutritionPlanTotals();
+      };
+      $("nutritionSavedMeal").onchange = () => { $("nutritionAddSavedMeal").disabled = !nutritionEditor || !$("nutritionSavedMeal").value; };
+      $("nutritionAddSavedMeal").onclick = () => {
+        const meal = (data.nutrition.savedMeals || []).find((item) => item.id === $("nutritionSavedMeal").value);
+        if (!nutritionEditor || !meal) return;
+        const copy = nutritionResolveMeal(nutritionMealCopy(meal));
+        const empty = [...$("nutritionPlanMeals").children].find((card) => {
+          const item = nutritionMealFromCard(card);
+          return !item.name && !item.ingredients && !nutritionHasTotals(item.totals);
+        });
+        if (empty) empty.remove();
+        nutritionMealCard(copy);
+        nutritionEditorDirty = true;
+        nutritionPlanTotals();
+        $("nutritionMealLibraryStatus").textContent = `${meal.name} added to this day. Save Plan to keep it.`;
       };
       $("nutritionCopyTarget").onchange = () => {
         $("nutritionCopyToDay").disabled = !nutritionEditor || !$("nutritionCopyTarget").value;
@@ -12238,16 +12677,17 @@
         const old = data.nutrition;
         const phase = $("nutritionPhase").value;
         const assigned = old.phasePlans[phase];
-        const id = nutritionEditor.id === "new" ? (assigned && assigned !== builtInNutritionId &&
-          !Object.entries(old.phasePlans).some(([key, value]) => key !== phase && value === assigned) ? assigned : `phase-${phase}`) : nutritionEditor.id;
-        const plan = { ...structuredClone(nutritionEditor), id, name, scheduleMode: nutritionEditor.scheduleMode || "scheduled" };
+        const creating = nutritionEditor.id === "new";
+        const preferred = `phase-${phase}`;
+        const id = creating ? !old.plans.some((plan) => plan.id === preferred) ? preferred : nutritionPlanId() : nutritionEditor.id;
+        const plan = { ...structuredClone(nutritionEditor), id, name, phase: nutritionEditor.phase || phase, scheduleMode: nutritionEditor.scheduleMode || "scheduled" };
         if (!nutritionPlanValid(plan)) {
           $("nutritionPlanStatus").textContent = "Enter non-negative nutrition totals, such as 0.5 or <0.5.";
           return;
         }
         data.nutrition = { ...old, plans: [...old.plans.filter((item) => item.id !== id), plan],
           phasePlans: { ...old.phasePlans } };
-        data.nutrition.phasePlans[phase] = id;
+        if (creating || !assigned || assigned === id) data.nutrition.phasePlans[phase] = id;
         try { save(); } catch (error) {
           data.nutrition = old;
           $("nutritionPlanStatus").textContent = "Could not save plan: " + error.message;
@@ -12255,11 +12695,15 @@
         }
         nutritionEditor = structuredClone(plan);
         nutritionEditorDirty = false;
+        nutritionSavedPlanOptions();
+        $("nutritionSavedPlan").value = id;
+        $("nutritionActivatePlan").disabled = data.nutrition.phasePlans[phase] === id;
+        $("nutritionDuplicatePlan").disabled = false;
         $("nutritionCopyStatus").textContent = "";
         renderNutrition();
         renderDailyEnergy(true);
         refreshMealPlansPage();
-        $("nutritionPlanStatus").textContent = "Meal plan saved for this phase.";
+        $("nutritionPlanStatus").textContent = data.nutrition.phasePlans[phase] === id ? "Meal plan saved and active for this phase." : "Meal plan saved. Choose Make Active to switch to it.";
       });
       $("nutritionDayDate").onchange = () => {
         if (parseMilestoneDate($("nutritionDayDate").value)) {
@@ -12709,6 +13153,61 @@
       $("routineDaySelect").onchange = renderRoutineDaySettings;
       $("routineSplit").onchange = renderRoutineSplitDays;
       $("routineExerciseSelect").onchange = renderRoutineExerciseSettings;
+      $("routineLibrary").onchange = () => { $("routineActivate").disabled = !$("routineLibrary").value || $("routineLibrary").value === data.activeRoutine; };
+      function routineLibraryApply(entry) {
+        data.activeRoutine = entry.id;
+        data.routine = structuredClone(entry.routine); data.routineSplit = entry.split || "custom";
+        data.routineWeeks = structuredClone(entry.weeks || {});
+        refreshRoutineData(); refreshRoutinePage(); renderRoutineSettings();
+        render(); $("routineLibraryStatus").textContent = `${entry.name} is active.`;
+      }
+      function routineLibraryCreate(copy = false) {
+        const previous = structuredClone(data);
+        const source = (data.routines || []).find((entry) => entry.id === data.activeRoutine);
+        if (copy && !source) return;
+        const id = routineLibraryId();
+        const entry = { id, name: copy ? `${source.name} Copy`.slice(0, 100) : "New Routine", split: copy ? source.split : "custom",
+          routine: copy ? structuredClone(source.routine) : [], weeks: copy ? structuredClone(source.weeks || {}) : {} };
+        data.routines = [...(data.routines || []), entry];
+        try { routineLibraryApply(entry); save(); } catch (error) {
+          data = previous; refreshRoutineData(); refreshRoutinePage(); renderRoutineSettings();
+          $("routineLibraryStatus").textContent = "Could not create routine: " + error.message; return;
+        }
+        $("routineLibraryName").focus();
+      }
+      $("routineNew").onclick = () => routineLibraryCreate();
+      $("routineDuplicate").onclick = () => routineLibraryCreate(true);
+      $("routineActivate").onclick = () => {
+        const id = $("routineLibrary").value, entry = (data.routines || []).find((item) => item.id === id);
+        if (!entry || id === data.activeRoutine) return;
+        const previous = structuredClone(data);
+        routineLibrarySync();
+        try { routineLibraryApply(entry); save(); } catch (error) {
+          data = previous; refreshRoutineData(); refreshRoutinePage(); renderRoutineSettings();
+          $("routineLibraryStatus").textContent = "Could not activate routine: " + error.message;
+        }
+      };
+      $("routineRename").onclick = () => {
+        const name = $("routineLibraryName").value.trim(), entry = (data.routines || []).find((item) => item.id === data.activeRoutine);
+        if (!entry || !name) { $("routineLibraryStatus").textContent = "Enter a routine name."; return; }
+        const previous = entry.name; entry.name = name;
+        try { save(); } catch (error) { entry.name = previous; $("routineLibraryStatus").textContent = "Could not rename routine: " + error.message; return; }
+        renderRoutineLibrary(); $("routineLibraryStatus").textContent = "Routine name saved.";
+      };
+      $("routineDelete").onclick = () => {
+        const entry = (data.routines || []).find((item) => item.id === data.activeRoutine);
+        if (!entry || !confirm(`Delete ${entry.name}? Saved workout logs are kept.`)) return;
+        const previous = structuredClone(data);
+        data.routines = data.routines.filter((item) => item.id !== entry.id);
+        const next = data.routines[0];
+        data.activeRoutine = null;
+        if (next) { data.activeRoutine = next.id; data.routine = structuredClone(next.routine); data.routineSplit = next.split || "custom"; data.routineWeeks = structuredClone(next.weeks || {}); }
+        else { data.routine = []; data.routineSplit = "custom"; data.routineWeeks = {}; }
+        try { save(); } catch (error) {
+          data = previous; renderRoutineSettings(); $("routineLibraryStatus").textContent = "Could not delete routine: " + error.message; return;
+        }
+        refreshRoutineData(); refreshRoutinePage(); renderRoutineSettings(); render(); $("routineLibraryStatus").textContent = "Routine deleted. Saved workout logs are kept.";
+      };
       function moveRoutineExercise(direction) {
         const day = (data.routine || []).find((item) => item.day === $("routineDaySelect").value);
         const name = $("routineExerciseSelect").value, index = day?.exercises.findIndex((exercise) => exercise.name === name) ?? -1;
@@ -12929,6 +13428,9 @@
           if (d.routine != null && !routineValid(d.routine)) throw Error("Invalid routine definition");
           if (!routineSplitValid(d.routineSplit)) throw Error("Invalid routine split");
           if (d.routineWeeks != null && !routineWeeksValid(d.routineWeeks)) throw Error("Invalid weekly routine schedule");
+          if (!routineLibraryValid(d.routines)) throw Error("Invalid saved routines");
+          if (d.activeRoutine != null && (typeof d.activeRoutine !== "string" || !d.routines?.some((entry) => entry.id === d.activeRoutine)))
+            throw Error("Invalid active routine");
           if (!dietPhaseGoalsValid(d.dietPhaseGoals, groups)) throw Error("Invalid diet phase weight goals");
           if (d.exerciseModes != null && (typeof d.exerciseModes !== "object" || Array.isArray(d.exerciseModes) ||
               Object.values(d.exerciseModes).some((mode) => !["weighted", "optional", "bodyweight", "timed", "weighted-timed", "bodyweight-load", "optional-reps"].includes(mode))))
@@ -12952,12 +13454,21 @@
               routineDefinition.length <= 7) routineSplit = `full-body-${routineDefinition.length}`;
           const routineWeeks = d.routineWeeks ?? data.routineWeeks ?? {};
           if (d.routineSettings != null) localStorage.setItem(routineDetailsKey, JSON.stringify(d.routineSettings));
+          const savedRoutines = d.routines ?? (d.routine != null ? [] : data.routines);
+          const activeRoutine = d.routines ? d.activeRoutine : d.routine != null ? null : data.activeRoutine;
           data = d;
           data.routineSettings = routine;
           data.routine = routineDefinition;
           data.routineSplit = routineSplit;
           data.routineWeeks = routineWeeks;
+          data.routines = savedRoutines;
+          data.activeRoutine = activeRoutine;
           migrateRoutineSplit(data);
+          if (Array.isArray(data.routines) && data.activeRoutine && !d.routine) {
+            const active = data.routines.find((entry) => entry.id === data.activeRoutine);
+            if (active) { data.routine = structuredClone(active.routine); data.routineSplit = active.split || "custom"; data.routineWeeks = structuredClone(active.weeks || {}); }
+          }
+          routineLibraryMigrate(data);
           data.exerciseModes = exerciseModes;
           data.legacyStrengthMuscles = legacyStrength;
           data.milestones ||= {};
