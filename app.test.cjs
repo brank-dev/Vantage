@@ -86,7 +86,7 @@ test("the Android and Windows native projects use the same app ID and built asse
   assert.equal(pkg.name, "fitness-progress-tracker");
   assert.equal(JSON.parse(read("package-lock.json")).packages[""].version, pkg.version);
   assert.match(read("android/app/build.gradle"), new RegExp(`versionName "${pkg.version.replaceAll(".", "\\.")}"`));
-  assert.match(read("android/app/build.gradle"), /versionCode 27/);
+  assert.match(read("android/app/build.gradle"), /versionCode 28/);
   assert.match(read("android/app/src/main/res/values/strings.xml"), /<string name="app_name">Vantage<\/string>/);
   assert.match(read("android/app/src/main/res/values/strings.xml"), /<string name="title_activity_main">Vantage<\/string>/);
   assert.match(read("android/app/build.gradle"), new RegExp(config.appId.replaceAll(".", "\\.")));
@@ -134,7 +134,9 @@ test("Android registers a native backup save dialog without storage permissions"
 test("automatic backups persist a single native target and Android steps use a foreground sensor", () => {
   const plugin = read("android/app/src/main/java/com/fitnessprogresstracker/app/BackupPlugin.java");
   assert.match(plugin, /takePersistableUriPermission/);
-  assert.match(plugin, /openOutputStream\(Uri\.parse\(uri\), "wt"\)/);
+  assert.match(plugin, /openOutputStream\(target, "wt"\)/);
+  assert.match(plugin, /ACTION_OPEN_DOCUMENT_TREE/);
+  assert.match(plugin, /pruneBackups/);
   assert.match(read("android/app/src/main/java/com/fitnessprogresstracker/app/MainActivity.java"), /registerPlugin\(StepPlugin\.class\)/);
   assert.match(read("android/app/src/main/java/com/fitnessprogresstracker/app/StepPlugin.java"), /ACTIVITY_RECOGNITION/);
   assert.match(read("android/app/src/main/java/com/fitnessprogresstracker/app/StepService.java"), /TYPE_STEP_COUNTER/);

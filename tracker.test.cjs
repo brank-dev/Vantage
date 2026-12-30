@@ -35,6 +35,7 @@ const element = (id) => {
 let confirmation = true, confirmationMessage = "", saveError = null;
 const context = vm.createContext({
   window: {},
+  localStorage: { getItem: () => null },
   document: { createElement: (name) => tag(name), createElementNS: (_, name) => tag(name), getElementById: element },
   $: element,
   confirm: (message) => { confirmationMessage = message; return confirmation; },
@@ -90,10 +91,87 @@ vm.runInContext([
   section("      function weekStart(", "      function averageWeeklyWeightChange("),
   section("      function averageWeeklyWeightChange(", "      function renderOverview("),
   section("      function renderOverviewWorkout(", "      function renderOverview("),
+  section("      const fitnessEventColors =", "      function renderStats("),
+  section("      const backupName =", "      let autoBackupName =") + "\nglobalThis.backupName = backupName; globalThis.backupDate = backupDate; globalThis.backupExpired = backupExpired;",
+  "\nglobalThis.waterLitres = waterLitres; globalThis.waterDisplay = waterDisplay; globalThis.muscleFields = ['chest', 'shoulders'];",
 ].join("\n"), context);
 
 const today = "2026-12-19";
 const date = (day) => `2026-12-${String(day).padStart(2, "0")}`;
+test("water and journal data validate and preserve their independent records", () => {
+  assert.equal(context.fitnessJournalValid([{ id: "entry", date: today, text: "Great session", category: "Training" }]), true);
+  assert.equal(context.fitnessJournalValid([{ id: "entry", date: today, text: "", category: "Training" }]), false);
+  assert.equal(context.fitnessJournalValid([{ id: "entry", date: "invalid", text: "Note", category: "Training" }]), false);
+  assert.equal(context.waterLitres(1, "gal"), 3.785411784);
+  assert.equal(context.waterDisplay(3.785411784, "gal"), 1);
+  assert.equal(context.nutritionRecord({ water: 2 }), false);
+  assert.equal(context.nutritionRecord({ water: 2, totals: { calories: 2000 } }), true);
+  assert.equal(context.dailyHistoryWithout({ date: today, water: 2, steps: 100 }, "nutrition").steps, 100);
+  assert.equal(context.dailyHistoryWithout({ date: today, water: 2, steps: 100 }, "nutrition").water, undefined);
+  assert.equal(context.dailyHistoryWithout({ date: today, water: 2, steps: 100 }, "steps").water, 2);
+});
+
+test("data quality excludes missing steps and dated backups retain only the last 30 days", () => {
+  assert.equal(context.backupName("2026-12-19"), "vantage-backup-2026-12-19.json");
+  assert.equal(context.backupExpired("vantage-backup-2026-11-18.json", today), true);
+  assert.equal(context.backupExpired("vantage-backup-2026-11-19.json", today), false);
+  assert.equal(context.backupExpired("vantage-backup.json", today), false);
+  assert.equal(context.backupExpired("notes.json", today), false);
+  const previous = context.data;
+  context.data = { ...previous, journal: [], routine: [], body: [{ date: today, weight: 170 }], muscleMeasurements: [], nutrition: { ...previous.nutrition, daily: [{ date: today, mode: "manual", totals: { calories: 2000 } }] } };
+  try {
+    assert.equal(context.fitnessDataQuality().steps, 0);
+    assert.equal(context.fitnessDataQuality().nutrition, 1);
+    assert.equal(context.fitnessDataQuality().weight, 1);
+    assert.equal(context.fitnessNotificationItems().some((item) => item.title === "Steps not logged"), true);
+    assert.equal(context.fitnessNotificationItems().some((item) => item.title === "Nutrition not logged"), false);
+  } finally { context.data = previous; }
+});
+
+test("measurement reminders honor separate frequencies and clear when logged", () => {
+  const previous = context.data;
+  context.data = { ...previous, settings: { bodyMeasurementFrequency: "daily", muscleMeasurementFrequency: "weekly" },
+    body: [], muscleMeasurements: [] };
+  try {
+    assert.equal(context.fitnessMeasurementDue(today, "body"), true);
+    assert.equal(context.fitnessMeasurementDue(today, "muscle"), true);
+    assert.equal(context.fitnessMeasurementDue("2026-12-26", "muscle"), true);
+    context.data.body = [{ date: today, weight: 170 }];
+    context.data.muscleMeasurements = [{ date: today, chest: 100 }];
+    assert.equal(context.fitnessMeasurementDue(today, "body"), false);
+    assert.equal(context.fitnessMeasurementDue(today, "muscle"), false);
+    assert.equal(context.fitnessMeasurementDue("2026-12-25", "muscle"), false);
+    assert.equal(context.fitnessMeasurementDue("2026-12-26", "muscle"), true);
+    context.data.settings.muscleMeasurementFrequency = "never";
+    assert.equal(context.fitnessMeasurementDue("2026-12-26", "muscle"), false);
+    context.data.settings.muscleMeasurementFrequency = "monthly";
+    assert.equal(context.fitnessMeasurementDue("2027-01-19", "muscle"), true);
+  } finally { context.data = previous; }
+});
+
+test("data quality counts saved workouts once even when not every set is marked done or the routine moved", () => {
+  const previous = [context.data.routine, context.data.routineWeeks, context.data.sessions];
+  const routine = [{ day: "Monday", id: "upper", exercises: [{ name: "Bench", sets: 3 }, { name: "Row", sets: 3 }] }];
+  try {
+    context.data.routine = routine; context.data.routineWeeks = {};
+    const dates = ["2026-11-23", "2026-11-30", "2026-12-07", "2026-12-14"];
+    context.data.sessions = dates.flatMap((date) => [
+      { date, day: "Monday", workout: "upper", exercise: "Bench", sets: [[20, 8]], done: [false] },
+      { date, day: "Monday", workout: "upper", exercise: "Row", sets: [[20, 8]], done: [false] },
+    ]);
+    assert.equal(context.fitnessDataQuality().completed, 4);
+    assert.equal(context.fitnessDataQuality().scheduled, 4);
+    assert.equal(context.routineWorkoutComplete(routine[0], dates[3]), false);
+    context.data.sessions.push({ date: "2026-12-16", day: "Wednesday", workout: "upper", exercise: "Bench", sets: [[20, 8]], done: [false] });
+    assert.equal(context.fitnessDataQuality().completed, 5);
+    assert.equal(context.fitnessDataQuality().scheduled, 5);
+    context.data.sessions.push({ date: "2026-12-17", day: "Thursday", exercise: "Legacy", sets: [[20, 8]] });
+    context.data.sessions.push({ date: "2026-12-18", day: "Friday", exercise: "Empty", sets: [[null, null]], done: [false] });
+    assert.equal(context.fitnessDataQuality().completed, 6);
+    context.data.sessions.push({ date: "2026-12-19", day: "Saturday", exercise: "Marked", sets: [], done: [true] });
+    assert.equal(context.fitnessDataQuality().completed, 7);
+  } finally { [context.data.routine, context.data.routineWeeks, context.data.sessions] = previous; }
+});
 const session = (exercise, day, sets) => ({ exercise, date: date(day), sets });
 const run = (exercise, sessions) => context.calculateExercisePlateaus(sessions, today)
   .find((result) => result.exercise === exercise);
@@ -1495,10 +1573,10 @@ test("daily nutrition history keeps all rows and adds a delete action within the
     context.nutritionHistory();
     const rows = element("nutritionHistory").children;
     assert.equal(rows.length, 15);
-    assert.equal(rows[0].children.length, 8);
+    assert.equal(rows[0].children.length, 9);
     assert.equal(rows[0].children[0].textContent, "15 Dec 2026");
     assert.equal(rows[14].children[0].textContent, "1 Dec 2026");
-    assert.equal(rows[0].children[7].children[0].textContent, "Delete");
+    assert.equal(rows[0].children[8].children[0].textContent, "Delete");
     assert.match(html, /class="scroll history-scroll nutrition-history"[^>]*aria-label="Daily nutrition history"/);
     assert.match(html, /limitHistoryHeight\("nutritionHistory"\)/);
   } finally {

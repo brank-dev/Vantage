@@ -13,25 +13,18 @@ function backupTarget() {
   try { return JSON.parse(fs.readFileSync(backupConfig, "utf8")).path || null; }
   catch (error) { if (error.code === "ENOENT") return null; throw error; }
 }
-function backupStatus() {
-  const target = backupTarget();
-  return { supported: true, configured: Boolean(target), name: target ? path.basename(target) : null };
+function backupName(date = new Date()) {
+  return `vantage-backup-${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}.json`;
 }
-ipcMain.handle("vantage:backup-status", () => backupStatus());
-ipcMain.handle("vantage:backup-choose", async (event) => {
-  const result = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender), {
-    title: "Choose automatic backup file", defaultPath: "vantage-backup.json",
-    filters: [{ name: "JSON backup", extensions: ["json"] }],
-  });
-  if (result.canceled || !result.filePath) return { cancelled: true };
-  fs.writeFileSync(backupConfig, JSON.stringify({ path: result.filePath }), "utf8");
-  return { cancelled: false, name: path.basename(result.filePath) };
-});
-ipcMain.handle("vantage:backup-write", (event, content) => {
-  if (typeof content !== "string") throw Error("Invalid backup content.");
+function backupDirectory() {
   const target = backupTarget();
-  if (!target) return;
-  const temporary = `${target}.tmp`;
+  if (!target) return null;
+  if (fs.existsSync(target) && fs.statSync(target).isDirectory()) return target;
+  try { if (JSON.parse(fs.readFileSync(backupConfig, "utf8")).directory) return target; } catch (error) { if (error.code !== "ENOENT") throw error; }
+  return path.dirname(target);
+}
+function writeBackup(directory, content) {
+  const name = backupName(), target = path.join(directory, name), temporary = `${target}.tmp`;
   try {
     fs.writeFileSync(temporary, content, "utf8");
     fs.renameSync(temporary, target);
@@ -39,6 +32,47 @@ ipcMain.handle("vantage:backup-write", (event, content) => {
     try { fs.unlinkSync(temporary); } catch (cleanup) { if (cleanup.code !== "ENOENT") console.warn("Could not remove temporary backup.", cleanup); }
     throw error;
   }
+  pruneBackups(directory);
+  return target;
+}
+function pruneBackups(directory) {
+  const cutoff = new Date(); cutoff.setHours(0, 0, 0, 0); cutoff.setDate(cutoff.getDate() - 30);
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    const match = /^vantage-backup-(\d{4}-\d{2}-\d{2})\.json$/.exec(entry.name);
+    if (!entry.isFile() || !match) continue;
+    const date = new Date(`${match[1]}T00:00:00`);
+    if (!Number.isNaN(date.getTime()) && date < cutoff) fs.unlinkSync(path.join(directory, entry.name));
+  }
+}
+function backupStatus() {
+  const target = backupDirectory();
+  return { supported: true, configured: Boolean(target), name: target ? path.basename(target) : null, directory: true };
+}
+ipcMain.handle("vantage:backup-status", () => backupStatus());
+ipcMain.handle("vantage:backup-choose", async (event) => {
+  const result = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender), {
+    title: "Choose automatic backup folder", properties: ["openDirectory", "createDirectory"],
+  });
+  if (result.canceled || !result.filePaths?.[0]) return { cancelled: true };
+  fs.writeFileSync(backupConfig, JSON.stringify({ path: result.filePaths[0], directory: true }), "utf8");
+  return { cancelled: false, name: path.basename(result.filePaths[0]) };
+});
+ipcMain.handle("vantage:backup-write", (event, content) => {
+  if (typeof content !== "string") throw Error("Invalid backup content.");
+  const directory = backupDirectory();
+  if (directory) writeBackup(directory, content);
+});
+ipcMain.handle("vantage:backup-export", async (event, content) => {
+  if (typeof content !== "string") throw Error("Invalid backup content.");
+  const directory = backupDirectory();
+  if (directory) { writeBackup(directory, content); return { cancelled: false }; }
+  const result = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender), {
+    title: "Export backup", defaultPath: backupName(), filters: [{ name: "JSON backup", extensions: ["json"] }],
+  });
+  if (result.canceled || !result.filePath) return { cancelled: true };
+  fs.writeFileSync(result.filePath, content, "utf8");
+  if (/^vantage-backup-\d{4}-\d{2}-\d{2}\.json$/.test(path.basename(result.filePath))) pruneBackups(path.dirname(result.filePath));
+  return { cancelled: false };
 });
 ipcMain.handle("vantage:backup-disable", () => {
   try { fs.unlinkSync(backupConfig); } catch (error) { if (error.code !== "ENOENT") throw error; }

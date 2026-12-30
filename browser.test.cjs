@@ -44,6 +44,106 @@ async function openTrackerTab(page, tab) {
   } else await page.locator(`[data-tab="${tab}"]`).evaluate((button) => button.click());
 }
 
+test("fitness calendar, journal, notifications, coverage and water work across viewports", async () => {
+      for (const width of [390, 1280]) {
+        const context = await browser.newContext({ viewport: { width, height: 900 } });
+        const page = await context.newPage();
+        try {
+          await page.clock.setFixedTime(new Date("2026-12-25T12:00:00Z"));
+          await page.goto(origin);
+          await openTrackerTab(page, "overview");
+          assert.equal(await page.locator("#fitnessCalendarGrid button").count(), 31);
+          assert.match(await page.locator("#notificationList").textContent(), /Nutrition not logged/);
+          assert.match(await page.locator("#notificationList").textContent(), /Steps not logged/);
+          await page.locator("#fitnessJournalText").fill("Improved technique today.");
+          await page.locator("#fitnessJournalSave").click();
+          assert.match(await page.locator("#fitnessJournalEntries").textContent(), /Improved technique today/);
+          assert.match(await page.locator("#fitnessCalendarEvents").textContent(), /Improved technique today/);
+          await page.locator("#fitnessCalendarNext").click();
+          assert.match(await page.locator("#fitnessCalendarMonth").textContent(), /January 2027/);
+          await page.locator("#fitnessCalendarToday").click();
+          assert.match(await page.locator("#fitnessJournalEntries").textContent(), /Improved technique today/);
+          await openTrackerTab(page, "nutrition");
+          await page.locator("#nutritionDayWater").fill("2.5");
+          await page.locator("#nutritionDayForm button[type=submit]").click();
+          assert.match(await page.locator("#nutritionDayStatus").textContent(), /saved/);
+          await page.locator('[data-workspace="nutrition"][data-view="insights"]').click();
+          assert.equal(await page.getByRole("heading", { name: "Nutrient Coverage" }).count(), 0);
+          assert.equal(await page.locator("#nutrition").getByRole("heading", { name: "Data Quality" }).count(), 0);
+          assert.equal(await page.getByRole("heading", { name: "Estimated Daily Energy Expenditure" }).count(), 0);
+          await openTrackerTab(page, "overview");
+          assert.match(await page.locator("#notificationList").textContent(), /Nutrition not logged/);
+          await page.reload();
+          await openTrackerTab(page, "overview");
+          assert.match(await page.locator("#fitnessJournalEntries").textContent(), /Improved technique today/);
+          await openTrackerTab(page, "nutrition");
+          assert.equal(await page.locator("#nutritionDayWater").inputValue(), "2.5");
+        } finally { await context.close(); }
+      }
+});
+
+test("data quality counts logged workouts even when some sets are unchecked", async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  try {
+    await page.clock.setFixedTime(new Date("2026-12-27T12:00:00Z"));
+    await page.addInitScript(() => localStorage.setItem("fitness-tracker-v1", JSON.stringify({
+      exercises: [], body: [], routineSplit: "custom", routine: ["Monday", "Tuesday", "Thursday", "Friday"].map((day) => ({
+        day, id: day.toLowerCase(), exercises: [{ name: "Bench", sets: 3, min: 8, max: 12 }],
+      })), sessions: Array.from({ length: 16 }, (_, index) => {
+        const date = new Date("2026-11-30T00:00:00Z");
+        const days = ["Monday", "Tuesday", "Thursday", "Friday"];
+        date.setUTCDate(date.getUTCDate() + Math.floor(index / 4) * 7 + [0, 1, 3, 4][index % 4]);
+        return { date: date.toISOString().slice(0, 10), day: days[index % 4], workout: days[index % 4].toLowerCase(),
+          exercise: "Bench", sets: [[20, 8]], done: [false] };
+      }),
+    })));
+    await page.goto(origin);
+    assert.match(await page.locator("#overviewDataQualityCoverage .coverage-row").nth(3).textContent(), /16\/16 sessions/);
+    await openTrackerTab(page, "nutrition");
+    await page.locator('[data-workspace="nutrition"][data-view="insights"]').click();
+    assert.equal(await page.locator("#nutrition").getByRole("heading", { name: "Data Quality" }).count(), 0);
+    await openTrackerTab(page, "overview");
+    assert.match(await page.locator("#overviewDataQualityCoverage .coverage-row").nth(3).textContent(), /16\/16 sessions/);
+  } finally { await context.close(); }
+});
+
+test("measurement reminders and rest-day workout previews follow settings on mobile", async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  try {
+    await page.clock.setFixedTime(new Date("2026-12-27T12:00:00Z"));
+    await page.addInitScript(() => localStorage.setItem("fitness-tracker-v1", JSON.stringify({
+      exercises: [], body: [], sessions: [], routineSplit: "custom", routine: [{ day: "Monday", id: "monday", title: "Monday – Upper", exercises: [{ name: "Bench", sets: 3, min: 8, max: 12 }] }],
+    })));
+    await page.goto(origin);
+    await openTrackerTab(page, "overview");
+    assert.match(await page.locator("#notificationList").textContent(), /Weight & Navel due/);
+    assert.match(await page.locator("#notificationList").textContent(), /Muscle measurements due/);
+    assert.match(await page.locator("#fitnessCalendarEvents").textContent(), /Weight & Navel/);
+    await page.locator("#mobileSettings").click();
+    await page.locator("#settingsBodyMeasurementFrequency").selectOption("never");
+    await page.locator("#settingsMuscleMeasurementFrequency").selectOption("weekly");
+    await page.locator("#measurementRemindersForm button").click();
+    await openTrackerTab(page, "overview");
+    assert.doesNotMatch(await page.locator("#notificationList").textContent(), /Weight & Navel due/);
+    assert.match(await page.locator("#notificationList").textContent(), /Muscle measurements due/);
+    await openTrackerTab(page, "strength");
+    assert.match(await page.locator("#workoutRestMessage").textContent(), /Today is a rest day.*next workout.*28 Dec/);
+    assert.equal(await page.locator("#sessionDate").inputValue(), "2026-12-28");
+    assert.equal(await page.locator("#day").inputValue(), "Monday");
+    assert.equal(await page.locator("#workoutRows tr").count(), 1);
+    await page.locator("#sessionDate").fill("2026-12-27");
+    await page.locator("#sessionDate").dispatchEvent("change");
+    assert.equal(await page.locator("#workoutRestMessage").isVisible(), false);
+    await page.evaluate(() => { data.body = [{ date: "2026-12-27", weight: 170, navel: 80 }]; body(); });
+    await openTrackerTab(page, "body");
+    await page.locator('[data-workspace="body"][data-view="insights"]').click();
+    assert.equal(await page.locator(".bmi-reference .scroll").evaluate((element) => element.scrollWidth <= element.clientWidth), true);
+    assert.equal(await page.locator(".weekly-average-scroll").evaluate((element) => element.scrollWidth <= element.clientWidth), true);
+  } finally { await context.close(); }
+});
+
 async function selectStrengthAnalytics(page, width, view) {
   if (width <= 760) {
     const select = page.locator(".analytics-tabs .native-menu-select");
@@ -1973,7 +2073,7 @@ test("a single backup restores tracker, routine, milestones and meal plans and e
     const download = page.waitForEvent("download");
     await page.getByRole("button", { name: "Export Data" }).click();
     const file = await download;
-    assert.equal(file.suggestedFilename(), "vantage-backup.json");
+    assert.match(file.suggestedFilename(), /^vantage-backup-\d{4}-\d{2}-\d{2}\.json$/);
     const exported = JSON.parse(fs.readFileSync(await file.path(), "utf8"));
     assert.equal(exported.type, "vantage-backup");
     assert.equal(exported.version, 2);
@@ -2015,7 +2115,7 @@ test("mobile export opens a save picker, handles cancellation and falls back to 
     });
     await page.getByRole("button", { name: "Export Data" }).click();
     await page.waitForFunction(() => window.pickerClosed);
-    assert.equal(await page.evaluate(() => window.pickerOptions.suggestedName), "vantage-backup.json");
+    assert.match(await page.evaluate(() => window.pickerOptions.suggestedName), /^vantage-backup-\d{4}-\d{2}-\d{2}\.json$/);
     assert.deepEqual(await page.evaluate(() => window.pickerOptions.types[0].accept), { "application/json": [".json"] });
     assert.equal(await page.evaluate(() => JSON.parse(window.savedBackup).type), "vantage-backup");
     assert.equal(await page.locator("#backupStatus").textContent(), "Backup exported.");
@@ -2029,7 +2129,7 @@ test("mobile export opens a save picker, handles cancellation and falls back to 
     });
     const download = page.waitForEvent("download");
     await page.getByRole("button", { name: "Export Data" }).click();
-    assert.equal((await download).suggestedFilename(), "vantage-backup.json");
+    assert.match((await download).suggestedFilename(), /^vantage-backup-\d{4}-\d{2}-\d{2}\.json$/);
     assert.equal(await page.locator("#backupStatus").textContent(), "Backup download started.");
   } finally {
     await context.close();
@@ -2044,14 +2144,14 @@ test("mobile sharing and native Android export use the same backup filename and 
     await page.locator("#mobileSettings").click();
     await page.evaluate(() => {
       window.showSaveFilePicker = undefined;
-      Object.defineProperty(navigator, "canShare", { configurable: true, value: ({ files }) => files[0].name === "vantage-backup.json" });
+      Object.defineProperty(navigator, "canShare", { configurable: true, value: ({ files }) => /^vantage-backup-\d{4}-\d{2}-\d{2}\.json$/.test(files[0].name) });
       Object.defineProperty(navigator, "share", { configurable: true, value: async ({ files }) => {
         window.sharedBackup = { name: files[0].name, content: await files[0].text() };
       } });
     });
     await page.getByRole("button", { name: "Export Data" }).click();
     await page.waitForFunction(() => window.sharedBackup);
-    assert.equal(await page.evaluate(() => window.sharedBackup.name), "vantage-backup.json");
+    assert.match(await page.evaluate(() => window.sharedBackup.name), /^vantage-backup-\d{4}-\d{2}-\d{2}\.json$/);
     assert.equal(await page.evaluate(() => JSON.parse(window.sharedBackup.content).type), "vantage-backup");
     assert.equal(await page.locator("#backupStatus").textContent(), "Backup shared.");
     await page.evaluate(() => {
@@ -2063,7 +2163,7 @@ test("mobile sharing and native Android export use the same backup filename and 
     });
     await page.getByRole("button", { name: "Export Data" }).click();
     await page.waitForFunction(() => document.getElementById("backupStatus").textContent === "Backup exported.");
-    assert.equal(await page.evaluate(() => window.nativeBackup.filename), "vantage-backup.json");
+    assert.match(await page.evaluate(() => window.nativeBackup.filename), /^vantage-backup-\d{4}-\d{2}-\d{2}\.json$/);
     assert.equal(await page.evaluate(() => JSON.parse(window.nativeBackup.content).type), "vantage-backup");
     await page.evaluate(() => { window.nativeCancelled = true; });
     await page.getByRole("button", { name: "Export Data" }).click();
@@ -2267,17 +2367,24 @@ test("automatic backup replaces the same file after subsequent changes", async (
     await page.locator("#showSettings").click();
     await page.evaluate(() => {
       window.backupWrites = [];
+      window.backupNames = [];
+      window.backupRemoved = [];
+      window.backupEntries = [backupName(fitnessDateOffset(today(), -31)), backupName(fitnessDateOffset(today(), -30)), "personal.json"];
       window.automaticBackupStore = async (handle) => {
         if (handle === undefined) return window.testAutoHandle;
         if (handle === null) delete window.testAutoHandle; else window.testAutoHandle = handle;
       };
-      window.showSaveFilePicker = async () => ({
-        name: "vantage-backup.json", queryPermission: async () => "granted",
-        createWritable: async () => ({ write: async (content) => window.backupWrites.push(content), close: async () => {}, abort: async () => {} }),
+      window.showDirectoryPicker = async () => ({
+        kind: "directory", name: "Backups", queryPermission: async () => "granted",
+        getFileHandle: async (name) => { window.backupNames.push(name); return { name, createWritable: async () => ({ write: async (content) => window.backupWrites.push(content), close: async () => {}, abort: async () => {} }) }; },
+        values: async function* () { for (const name of window.backupEntries) yield { kind: "file", name }; },
+        removeEntry: async (name) => window.backupRemoved.push(name),
       });
     });
     await page.locator("#autoBackupChoose").click();
     await page.waitForFunction(() => window.backupWrites.length === 1);
+    assert.deepEqual(await page.evaluate(() => window.backupRemoved), [await page.evaluate(() => backupName(fitnessDateOffset(today(), -31)))]);
+    assert.equal(await page.evaluate(() => window.backupNames[0]), await page.evaluate(() => backupName()));
     await page.evaluate(() => { data.body.push({ date: today(), weight: 150 }); save(); });
     await page.waitForFunction(() => window.backupWrites.length === 2);
     assert.equal(await page.evaluate(() => JSON.parse(window.backupWrites.at(-1)).body.at(-1).weight), 150);
