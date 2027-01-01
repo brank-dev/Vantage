@@ -541,6 +541,10 @@
       {
         "label": "Stopper Height",
         "value": ""
+      },
+      {
+        "label": "Bench Adjustments",
+        "value": ""
       }
     ],
     "sets": 3,
@@ -553,13 +557,13 @@
     "id": "Incline Bench Press"
   },
   {
-    "name": "Pull-Ups",
-    "trackerExercise": "Pull-ups",
+    "name": "Pull-ups (Neutral Grip)",
+    "trackerExercise": "Pull-ups (Neutral Grip)",
     "muscles": "Lats, Teres Major, Biceps Brachii, Brachialis, Brachioradialis, Rhomboids, Traps, Rear Delts, Infraspinatus, Teres Minor, Forearm Flexors",
     "primaryMuscles": [
       "Back"
     ],
-    "description": "Palms facing away. Drive elbows down towards ribs until chin clears bar. Lower under control without swinging.",
+    "description": "Palms facing each other. Drive elbows down towards ribs until chin clears bar. Lower under control without swinging.",
     "fields": [
       {
         "label": "Current Weight",
@@ -573,7 +577,57 @@
     "qualifier": "",
     "recordMax": true,
     "mode": "bodyweight-load",
-    "id": "Pull-ups"
+    "id": "Pull-ups (Neutral Grip)"
+  },
+  {
+    "name": "Pull-ups (Overhand Grip)",
+    "trackerExercise": "Pull-ups (Overhand Grip)",
+    "muscles": "Lats, Teres Major, Biceps Brachii, Brachialis, Brachioradialis, Rhomboids, Traps, Rear Delts, Infraspinatus, Teres Minor, Forearm Flexors",
+    "primaryMuscles": ["Back"],
+    "description": "Palms facing away. Drive elbows down towards ribs until chin clears bar. Lower under control without swinging.",
+    "fields": [{"label": "Current Weight", "value": ""}],
+    "sets": 3, "min": 6, "max": 10, "unit": "reps", "qualifier": "", "recordMax": true, "mode": "bodyweight-load",
+    "id": "Pull-ups (Overhand Grip)"
+  },
+  {
+    "name": "Pull-ups (Underhand Grip)",
+    "trackerExercise": "Pull-ups (Underhand Grip)",
+    "muscles": "Lats, Teres Major, Biceps Brachii, Brachialis, Brachioradialis, Rhomboids, Traps, Rear Delts, Infraspinatus, Teres Minor, Forearm Flexors",
+    "primaryMuscles": ["Back"],
+    "description": "Palms facing you. Keep elbows close and pull until chin clears bar, then lower under control without swinging.",
+    "fields": [{"label": "Current Weight", "value": ""}],
+    "sets": 3, "min": 6, "max": 10, "unit": "reps", "qualifier": "", "recordMax": true, "mode": "bodyweight-load",
+    "id": "Pull-ups (Underhand Grip)"
+  },
+  {
+    "name": "Lat Pulldown (Neutral Grip)",
+    "trackerExercise": "Lat Pulldown (Neutral Grip)",
+    "muscles": "Lats, Teres Major, Biceps Brachii, Brachialis, Brachioradialis, Rhomboids, Middle and Lower Traps, Rear Delts, Infraspinatus, Teres Minor, Forearm Flexors",
+    "primaryMuscles": ["Back"],
+    "description": "Use handles with palms facing each other. Pull towards your upper chest while keeping elbows moving down and back.",
+    "fields": [{"label": "Current Weight", "value": ""}],
+    "sets": 3, "min": 10, "max": 12, "unit": "reps", "qualifier": "", "recordMax": true, "mode": "weighted",
+    "id": "Lat Pulldown (Neutral Grip)"
+  },
+  {
+    "name": "Lat Pulldown (Underhand Grip)",
+    "trackerExercise": "Lat Pulldown (Underhand Grip)",
+    "muscles": "Lats, Teres Major, Biceps Brachii, Brachialis, Brachioradialis, Rhomboids, Middle and Lower Traps, Rear Delts, Infraspinatus, Teres Minor, Forearm Flexors",
+    "primaryMuscles": ["Back"],
+    "description": "Use an underhand grip with palms facing you. Pull to your upper chest without swinging.",
+    "fields": [{"label": "Current Weight", "value": ""}],
+    "sets": 3, "min": 10, "max": 12, "unit": "reps", "qualifier": "", "recordMax": true, "mode": "weighted",
+    "id": "Lat Pulldown (Underhand Grip)"
+  },
+  {
+    "name": "Lat Pulldown (Close Grip)",
+    "trackerExercise": "Lat Pulldown (Close Grip)",
+    "muscles": "Lats, Teres Major, Biceps Brachii, Brachialis, Brachioradialis, Rhomboids, Middle and Lower Traps, Rear Delts, Infraspinatus, Teres Minor, Forearm Flexors",
+    "primaryMuscles": ["Back"],
+    "description": "Use a close grip and keep elbows near your sides as you pull the bar towards your upper chest.",
+    "fields": [{"label": "Current Weight", "value": ""}],
+    "sets": 3, "min": 10, "max": 12, "unit": "reps", "qualifier": "", "recordMax": true, "mode": "weighted",
+    "id": "Lat Pulldown (Close Grip)"
   },
   {
     "name": "Dips",
@@ -882,14 +936,14 @@
     "id": "Cable Woodchops"
   },
   {
-    "name": "Hanging Leg Raises",
-    "trackerExercise": "Hanging Leg Raises",
+    "name": "Hanging Leg Raises (Knees to Chest)",
+    "trackerExercise": "Hanging Leg Raises (Knees to Chest)",
     "muscles": "Hip Flexors, Rectus Abdominis, Hip Adductors, Rectus Femoris, Obliques, Forearm Flexors",
     "primaryMuscles": [
       "Abdominals",
       "Hip flexors"
     ],
-    "description": "Hang from a pull-up bar. Raise your legs with control, curling your pelvis upwards, then lower slowly without swinging. Bend your knees if needed.",
+    "description": "Hang from a pull-up bar. Bend your knees and raise them towards your chest, curling your pelvis upwards; lower slowly without swinging.",
     "fields": [
       {
         "label": "Current Weight",
@@ -907,6 +961,16 @@
     "qualifier": "",
     "recordMax": false,
     "mode": "optional-reps",
-    "id": "Hanging Leg Raises"
+    "id": "Hanging Leg Raises (Knees to Chest)"
+  },
+  {
+    "name": "Hanging Leg Raises (Straight Legs)",
+    "trackerExercise": "Hanging Leg Raises (Straight Legs)",
+    "muscles": "Hip Flexors, Rectus Abdominis, Hip Adductors, Rectus Femoris, Obliques, Forearm Flexors",
+    "primaryMuscles": ["Abdominals", "Hip flexors"],
+    "description": "Hang from a pull-up bar. Keep legs straight and raise them under control, curling your pelvis upwards; lower slowly without swinging.",
+    "fields": [{"label": "Current Weight", "value": ""}, {"label": "Height Adjustment", "value": ""}],
+    "sets": 3, "min": 12, "max": 15, "unit": "reps", "qualifier": "", "recordMax": false, "mode": "optional-reps",
+    "id": "Hanging Leg Raises (Straight Legs)"
   }
 ]

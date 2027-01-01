@@ -244,8 +244,9 @@
       }
       .overview-phase-fill {
         height: 100%;
-        background: var(--overview-phase-progress, #60a5fa);
+        background: var(--red-dark);
       }
+      #overviewStepsFill { background: var(--overview-phase-progress, #60a5fa); }
       .strength-chart { height: 380px; }
       .analytics-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
       .analytics-heading h2 { margin: 0; }
@@ -530,6 +531,30 @@
       .customization-form .controls { align-items: end; }
       .customization-form label { display: grid; gap: 5px; }
       .customization-form label[hidden], .milestone-edit label[hidden] { display: none; }
+      #dietPhasePlannerTitle { margin-top: 18px; }
+      .diet-planner-maintenance { flex: 1 1 100%; }
+      .diet-planner-maintenance label { max-width: 320px; }
+      .diet-planner-maintenance input { width: 100%; }
+      .diet-planner-maintenance .note { max-width: 680px; margin: 5px 0 0; }
+      .diet-planner-maintenance button { margin-top: 8px; }
+      .diet-planner-measurements { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+      .diet-planner-measurements h3 { margin: 0 0 6px; }
+      .diet-planner-measurements .controls { margin-top: 10px; }
+      .diet-planner-rate { display: grid; gap: 5px; }
+      .diet-planner-rate .controls { gap: 6px; }
+      .diet-planner-rate input { width: 100px; }
+      .diet-planner-guide { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+      .diet-planner-guide h3 { margin: 0 0 8px; }
+      .diet-planner-guide table { width: 100%; min-width: 0; }
+      .diet-planner-guide td, .diet-planner-guide th { white-space: normal; }
+      .weekly-change-guide table { width: 100%; min-width: 0; }
+      .weekly-change-guide td, .weekly-change-guide th { white-space: normal; }
+      .weekly-change-guide .note { margin-top: 10px; }
+      .weekly-change-guide h4 { margin: 18px 0 6px; }
+      .weekly-change-guide .guide-table-scroll { overflow-x: auto; }
+      .weekly-change-guide table { min-width: 640px; }
+      .weekly-change-guide th, .weekly-change-guide td { padding: 8px; vertical-align: top; }
+      .weekly-change-guide tbody th { text-align: left; }
       .routine-schedule { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
       .routine-schedule label { display: grid; gap: 5px; }
       .routine-schedule select { width: 100%; min-width: 0; }
@@ -895,8 +920,7 @@
         background: var(--line);
       }
       .milestone-progress-fill {
-        background: var(--active-bg);
-        box-shadow: inset 0 0 0 1px var(--active-text);
+        background: var(--red-dark);
       }
       .milestone-progress-label {
         display: block;
@@ -1239,6 +1263,7 @@
       .nutrition-water { display: block; margin-top: 18px; }
       .nutrition-special { display: block; margin-top: 18px; }
       .workout-rest-message { padding: 10px; border-radius: 8px; background: var(--control-bg); color: var(--text); }
+      .workout-variation-link { display: block; margin-top: 6px; padding: 3px 6px; min-height: 28px; font-size: 12px; }
       .workout-rest-message[hidden] { display: none; }
       .fitness-calendar { grid-column: 1 / -1; }
       .fitness-calendar-heading { display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; }
@@ -1263,6 +1288,7 @@
       .fitness-journal { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 12px; }
       .fitness-journal h3 { margin: 0 0 8px; }
       .fitness-journal form { display: grid; gap: 8px; }
+      .fitness-journal form { margin-top: 14px; }
       .fitness-journal textarea { width: 100%; min-height: 70px; }
       .fitness-journal .controls { margin: 0; }
       .fitness-journal-entry { display: grid; gap: 5px; }
@@ -1273,6 +1299,7 @@
       .notification-list { display: grid; gap: 8px; margin-top: 12px; }
       .notification-item { display: flex; gap: 10px; align-items: center; padding: 10px; border-radius: 8px; background: var(--control-bg); text-align: left; }
       .notification-item i { flex: 0 0 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--event-color); }
+      .notification-item[data-logged="true"] i { width: 18px; height: 18px; flex-basis: 18px; border-radius: 0; background: transparent; color: var(--accent); font-style: normal; font-size: 17px; line-height: 18px; text-align: center; }
       .notification-item strong, .notification-item small { display: block; }
       .notification-item small { color: var(--muted); margin-top: 3px; }
       @media (max-width: 760px) {
@@ -1801,7 +1828,7 @@
           <p class="note" id="overviewStrengthStatus"></p>
           <div class="chart strength-chart" id="overviewChartContainer"><canvas id="overviewStrengthChart" aria-label="Overall, upper, lower and core strength progression" role="img"></canvas></div>
         </div>
-        <div class="panel notification-centre"><h2>Notification Centre</h2><p class="note">Today's outstanding reminders and recent backup activity.</p><div class="notification-list" id="notificationList" aria-live="polite"></div></div>
+        <div class="panel notification-centre"><h2>Notification Centre</h2><p class="note">Today's reminders, logged activities and recent backup activity. A check mark means it is logged.</p><div class="notification-list" id="notificationList" aria-live="polite"></div></div>
         <div class="panel fitness-calendar" id="fitnessCalendarPanel">
           <div class="fitness-calendar-heading"><h2>Fitness Calendar</h2><div class="fitness-calendar-controls"><button type="button" id="fitnessCalendarPrevious" aria-label="Previous month">‹</button><strong id="fitnessCalendarMonth"></strong><button type="button" id="fitnessCalendarNext" aria-label="Next month">›</button><button type="button" id="fitnessCalendarToday">Today</button></div></div>
           <div class="fitness-calendar-grid" id="fitnessCalendarGrid" aria-label="Fitness calendar"></div>
@@ -2026,6 +2053,10 @@
             <p class="note" id="bodyPhaseNote"></p>
             <div id="bodyGoalGraph" hidden><h3>Weight Goal Progress</h3><div class="chart weight-goal-chart"><canvas id="bodyGoalChart" role="img" aria-label="Weight goal progress and projection"></canvas></div><p class="note" id="bodyGoalStatus"></p></div>
           </div>
+          <div class="panel" data-workspace-group="body" data-group="insights" data-wide>
+            <h2>Weekly Change Guide</h2>
+            <details id="bodyWeeklyChangeGuide"><summary>Show ranges and examples</summary><div id="bodyWeeklyChangeGuideContent" class="weekly-change-guide"></div></details>
+          </div>
           <div class="panel" data-workspace-group="body" data-group="loggers">
             <h2>Daily Measurements</h2>
             <div class="form">
@@ -2075,6 +2106,13 @@
               <div class="phase-legend" id="navelPhaseLegend" aria-label="Navel chart legend"></div>
               <p class="note" id="navelProjectionStatus">Daily measurements, trailing 7-day average and projected trend.</p>
               <div class="dashboard-legend"><span><i style="--dashboard-color:#f2f2f2"></i>Readings</span><span><i class="line" style="--dashboard-color:#737373"></i>7-day average</span></div>
+            </div>
+            <div class="panel" data-workspace-group="body" data-group="insights" data-wide>
+              <h2>Water Intake &amp; Weight</h2>
+              <p class="note">Compare each day's water intake with the weight logged that day and the next day's weight change. Missing readings stay blank; this shows association, not causation.</p>
+              <div class="chart" id="waterWeightChartContainer" hidden><canvas id="waterWeightChart" role="img" aria-label="Daily water intake and body weight"></canvas></div>
+              <div class="scroll" id="waterWeightTableContainer" hidden><table class="dashboard-table"><thead><tr><th>Date</th><th>Water</th><th>Weight</th><th>Next-day change</th></tr></thead><tbody id="waterWeightRows"></tbody></table></div>
+              <p class="note" id="waterWeightStatus" role="status"></p>
             </div>
           </div>
           <p class="note" data-workspace-group="body" data-group="insights" data-wide>Diet phases are shaded from their saved dates. Dashed projections cover the next two weeks by continuing the trend from the last 7 days, even if a new phase starts. Projections are estimates, not targets.</p>
@@ -2464,12 +2502,52 @@
               <label>Weekly Gain / Loss <input id="dietPhaseWeeklyChange" type="number" step="0.01" /></label>
               <label>Weekly Goal Unit <select id="dietPhaseWeeklyUnit"><option value="lb">lb/week</option><option value="percent">% body weight/week</option></select></label>
               <button type="submit" class="primary">Add Diet Phase</button>
+              <button type="button" id="dietPlannerOpen">Plan Diet Phases For My Goal</button>
             </div>
             <p class="note" id="dietPhaseGoalsHelp">Maintenance tracks weight trends without weight goals. Cut and bulk phases can use a goal weight and weekly gain or loss in pounds or as a percentage of the latest logged body weight.</p>
             <p class="note" id="dietPhaseAddStatus" role="status"></p>
           </form>
           <div id="dietPhaseList"></div>
         </div>
+        <section class="panel" id="dietPhasePlannerPanel" data-editor-panel="meals" role="tabpanel" aria-labelledby="manageDietPhases" hidden>
+          <div class="controls"><button type="button" id="dietPlannerBack" class="back-button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7M5 12h14"/></svg><span>Back to Edit Diet Phases</span></button></div>
+          <h2 id="dietPhasePlannerTitle" tabindex="-1">Plan Diet Phases For My Goal</h2>
+          <p class="note">Start with maintenance to check your calories, then plan a cut or bulk. Long cuts include a maintenance diet break every 8 weeks; long bulks can include a break every 12 weeks. These are estimates, not medical advice.</p>
+          <form id="dietPhasePlannerForm" class="customization-form" novalidate>
+            <div class="controls">
+              <div class="diet-planner-maintenance"><label>Maintenance calories (kcal/day, optional) <input id="dietPlannerMaintenance" type="number" min="1" max="10000" step="1" placeholder="Leave blank to estimate" aria-describedby="dietPlannerMaintenanceHelp"></label><p class="note" id="dietPlannerMaintenanceHelp">If you do not know your maintenance calories, enter your measurements so Vantage can calculate an estimated maintenance. Log body weight; if needed, save your height, date of birth and gender in Personal Profile. You can also log daily calories in Nutrition for a trend-based estimate.</p><button type="button" id="dietPlannerMeasurements" aria-controls="dietPlannerMeasurementsPanel" aria-expanded="false">Log Measurements</button></div>
+              <label>Goal weight <input id="dietPlannerGoal" type="number" min="0.1" step="0.1" required></label>
+              <label>Start date <input id="dietPlannerStart" type="date" required></label>
+              <div class="diet-planner-rate"><label>Weekly change <span class="controls"><input id="dietPlannerRate" type="number" min="0.1" max="2" step="0.01" value="0.5" aria-describedby="dietPlannerRateHelp"><select id="dietPlannerRateUnit" data-dropdown-order="source" aria-label="Weekly change unit"><option value="percent">% body weight/week</option><option value="lb">lb/week</option></select></span></label><button type="button" id="dietPlannerGuide" aria-controls="dietPlannerGuidePanel" aria-expanded="false">Weekly Change Guide</button></div>
+              <div><label>Activity for estimate <select id="dietPlannerActivity" data-dropdown-order="source" aria-describedby="dietPlannerActivityHelp"><option value="1.2">Sedentary</option><option value="1.375" selected>Lightly Active</option><option value="1.55">Moderately Active</option><option value="1.725">Very Active</option></select></label><p class="note" id="dietPlannerActivityHelp"></p><button type="button" id="dietPlannerActivityAuto" hidden>Use automatic suggestion</button></div>
+              <label>Include diet breaks <input id="dietPlannerBreaks" type="checkbox" checked></label>
+            </div>
+            <p class="note" id="dietPlannerRateHelp">Faster loss can cost muscle and recovery; faster gain can add more fat. The guide compares slower and faster targets.</p>
+            <div class="controls"><button type="submit">Preview Phases</button><button type="button" id="dietPlannerCreate" class="primary">Create Phases</button></div>
+          </form>
+          <p class="note" id="dietPlannerStatus" role="status"></p>
+          <section class="diet-planner-guide" id="dietPlannerGuidePanel" aria-labelledby="dietPlannerGuideTitle" hidden>
+            <h3 id="dietPlannerGuideTitle">Weekly Change Guide</h3>
+            <div id="dietPlannerGuideContent" class="weekly-change-guide"></div>
+          </section>
+          <section class="diet-planner-measurements" id="dietPlannerMeasurementsPanel" aria-labelledby="dietPlannerMeasurementsTitle" hidden>
+            <h3 id="dietPlannerMeasurementsTitle">Measurements &amp; Personal Profile</h3>
+            <p class="note">Enter what you know. These values are saved to your usual Measurements and Personal Profile records.</p>
+            <form id="dietPlannerMeasurementsForm" class="customization-form">
+              <div class="controls">
+                <label>Date <input id="dietPlannerMeasurementDate" type="date" required></label>
+                <label>Body weight <input id="dietPlannerWeight" type="number" min="0.1" step="0.1"></label>
+                <label>Navel (cm) <input id="dietPlannerNavel" type="number" min="0.1" step="0.1"></label>
+                <label>Height (cm) <input id="dietPlannerHeight" type="number" min="1" max="300" step="0.1"></label>
+                <label>Date of birth <input id="dietPlannerBirthDate" type="date"></label>
+                <label>Gender <select id="dietPlannerGender" data-dropdown-order="source"><option value="">Not specified</option><option value="female">Female</option><option value="male">Male</option><option value="other">Other / prefer not to say</option></select></label>
+              </div>
+              <div class="controls"><button type="submit" class="primary">Save Measurements &amp; Profile</button></div>
+              <p class="note" id="dietPlannerMeasurementsStatus" role="status"></p>
+            </form>
+          </section>
+          <div id="dietPlannerPreview" aria-live="polite"></div>
+        </section>
         <div class="panel" id="maintenanceHistoryPanel" data-editor-panel="meals" role="tabpanel" aria-labelledby="showMaintenanceHistory" hidden>
           <h2>Saved Maintenance History</h2>
           <p class="note">Baselines are saved to their diet phase. The current phase’s baseline takes priority; a general or most recent saved baseline is used when no phase baseline is available.</p>
@@ -2524,7 +2602,7 @@
           <form id="settingsForm" class="customization-form" novalidate>
             <label>Body Weight Unit <select id="settingsBodyWeightUnit"><option value="lb">Pounds (lb)</option><option value="kg">Kilograms (kg)</option></select></label>
             <label>Weight Lifting Unit <select id="settingsWeightUnit"><option value="kg">Kilograms (kg)</option><option value="lb">Pounds (lb)</option></select></label>
-            <label>Water Unit <select id="settingsWaterUnit"><option value="l">Litres (L)</option><option value="gal">US gallons (gal)</option></select></label>
+            <label>Water Unit <select id="settingsWaterUnit"><option value="l">Litres (L)</option><option value="oz">US fluid ounces (oz)</option></select></label>
             <label class="scale-setting">Display Scale <input id="settingsScale" type="range" min="70" max="110" step="5" value="100" /><output id="settingsScaleValue" for="settingsScale">100%</output></label>
             <div class="customization-colors">
               <label>Accent colour <input id="settingsAccent" type="color" value="#dc143c" /></label>
@@ -2558,7 +2636,11 @@
             <button type="button" id="routineDelete">Delete Routine</button>
             <label>Routine Name <input id="routineLibraryName" maxlength="100"></label>
             <button type="button" id="routineRename">Save Name</button>
+            <button type="button" id="routineExport">Export Routine</button>
+            <button type="button" id="routineImport">Import Routine</button>
+            <input id="routineImportFile" type="file" accept="application/json,.json" hidden />
           </div>
+          <p class="note">Share the selected saved routine, including its exercise settings and temporary weeks, without sharing workout logs or personal data.</p>
           <p class="note" id="routineLibraryStatus" role="status"></p>
           <form id="routineSettingsForm" class="customization-form">
             <div class="controls">
@@ -2575,6 +2657,7 @@
               <div class="controls" role="group" aria-label="Exercise order"><button type="button" id="routineExerciseUp">Move Up</button><button type="button" id="routineExerciseDown">Move Down</button></div>
               <label>Predefined Exercise <select id="routineCatalogExercise"></select></label>
               <label>Exercise Name <input id="routineExerciseName" maxlength="100" /></label>
+              <label hidden>Variation <select id="routineExerciseVariation"></select></label>
               <label>Sets <input id="routineExerciseSets" type="number" min="1" step="1" /></label>
               <label>Minimum Reps <input id="routineExerciseMin" type="number" min="1" step="1" /></label>
               <label>Maximum Reps <input id="routineExerciseMax" type="number" min="1" step="1" /></label>
@@ -2583,6 +2666,7 @@
               <label>Unilateral by default <input id="routineExerciseUnilateral" type="checkbox" /></label>
               <label>Track One-Rep Max <input id="routineExerciseRecordMax" type="checkbox" /></label>
             </div>
+            <p class="note">Changing an exercise variation keeps earlier logs under their original variation.</p>
             <label>Muscles <input id="routineExerciseMuscles" maxlength="250" /></label>
             <label>Primary Muscles (comma-separated) <input id="routineExercisePrimary" maxlength="250" /></label>
             <label>Instructions <textarea id="routineExerciseDescription" rows="3"></textarea></label>
@@ -2603,6 +2687,17 @@
         </section>
       </section>
     </main>
+    <template id="weeklyChangeGuideTemplate">
+      <p class="note">These are estimates, not targets or guarantees. Scale weight also includes water and glycogen.</p>
+      <p class="note" data-guide-weight></p>
+      <h4>Muscle-to-Fat Breakdown by Surplus Size</h4>
+      <p class="note">Assumes consistent progressive resistance training and adequate daily protein. Ranges are illustrative; individual results vary.</p>
+      <div class="guide-table-scroll" tabindex="0" role="region" aria-label="Muscle-to-fat breakdown by surplus size"><table class="dashboard-table"><thead><tr><th>Strategy</th><th>Daily surplus</th><th>Weekly gain</th><th>Potential muscle / week</th><th>Expected fat / week</th></tr></thead><tbody data-guide-bulk></tbody></table></div>
+      <h4>Fat Loss vs. Muscle Loss by Deficit Size</h4>
+      <p class="note">Assumes consistent resistance training and high protein. Without lifting, lean mass can make up a larger share of weight lost (often around 20–40% of total loss in meta-analyses). Lean mass includes more than muscle; these are estimates, not predictions.</p>
+      <div class="guide-table-scroll" tabindex="0" role="region" aria-label="Fat loss versus muscle loss by deficit size"><table class="dashboard-table"><thead><tr><th>Strategy</th><th>Daily deficit</th><th>Weekly weight loss</th><th>Expected fat loss / week</th><th>Potential muscle loss / week</th></tr></thead><tbody data-guide-cut></tbody></table></div>
+      <p class="note">Without a logged weight, percentages are general examples. With a logged weight, weekly amounts and daily calories are scaled to that weight; muscle and fat ranges are still illustrative, not measured.</p>
+    </template>
     <iframe id="routinePage" title="Routine" hidden></iframe>
     <iframe id="mealPlansPage" title="Meal Plans" hidden></iframe>
     <template id="routineTemplate">
@@ -2695,6 +2790,13 @@
     .routine-exercise h4 { margin: 12px 0 6px; font-size: 12px; color: var(--muted); text-transform: uppercase; }
     .routine-exercise .routine-technique { font-size: 13px; }
     .routine-edit-settings { padding: 4px 0; border: 0; color: var(--accent); background: transparent; }
+    .edit-field-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; }
+    .edit-field-row button { padding: 6px; }
+    .edit-custom { display: flex; align-items: end; gap: 8px; margin-top: 14px; }
+    .edit-custom label { display: grid; flex: 1; min-width: 0; gap: 5px; font-size: 14px; }
+    .edit-custom button { white-space: nowrap; }
+    #routine-rest { margin: 16px 0; padding: 16px 18px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
+    #routine-rest p { margin: 0; line-height: 1.6; }
     .routine-prescription { display: none; }
     #routine-settings-help { display: none; }
     .routine-navigation nav { display: none; }
@@ -2791,7 +2893,7 @@
     section[id^="day-"] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
     section[id^="day-"] > .routine-workout-heading, section[id^="day-"] > .routine-stats { grid-column: 1 / -1; }
     section[id^="day-"] > article { margin: 0; }
-    #routine-rest { padding: 20px 0; color: var(--muted); }
+    #routine-rest { color: var(--muted); }
     #routine-rest p { margin: 0; }
 
     h3 {
@@ -2880,7 +2982,8 @@
       font-size: 14px;
     }
 
-    .edit-field input {
+    .edit-field input,
+    .edit-custom input {
       width: 100%;
       min-height: 44px;
       border: 1px solid var(--control-border);
@@ -3041,6 +3144,9 @@
     <form id="editForm">
       <h2 id="editTitle">Edit workout</h2>
       <div id="editFields"></div>
+      <div class="edit-custom"><label>Custom setting <input type="text" id="editCustomName" maxlength="80" placeholder="e.g. Handle position"></label><button type="button" id="editCustomAdd">Add setting</button></div>
+      <button type="button" id="editRestoreDefaults">Restore default settings</button>
+      <p id="editSettingsStatus" role="status"></p>
       <div class="dialog-actions">
         <button type="button" id="cancelEdit">Cancel</button>
         <button type="submit">Save Changes</button>
@@ -3135,12 +3241,16 @@
     renderWeeklyVolume();
 
     const detailsKey = 'upper-lower-routine-details-v1',
+      fieldConfigKey = '__vantage_fields__',
       editDialog = document.getElementById('editDialog'),
       editForm = document.getElementById('editForm'),
       editTitle = document.getElementById('editTitle'),
-      editFields = document.getElementById('editFields');
+      editFields = document.getElementById('editFields'),
+      editCustomName = document.getElementById('editCustomName'),
+      editSettingsStatus = document.getElementById('editSettingsStatus');
     let savedDetails = {},
-      activeArticle = null;
+      activeArticle = null,
+      editorFields = [];
 
     function showNotice(message) {
       notice.textContent = message;
@@ -3185,19 +3295,44 @@
         getEditableValues(article).map(({ label, value }) => ({ label, value })),
       ]));
 
+    function fieldConfig(value) {
+      if (typeof value !== 'string') return null;
+      try {
+        const fields = JSON.parse(value);
+        return Array.isArray(fields) && fields.every((field) => field && typeof field.label === 'string' &&
+          !!field.label.trim() && typeof field.value === 'string') ? fields : null;
+      } catch { return null; }
+    }
+    function exerciseFields(article) {
+      const title = article.querySelector('h3').textContent.trim(), saved = savedDetails[title],
+        defaults = defaultValues.get(article) || [];
+      const configured = fieldConfig(saved?.[fieldConfigKey]);
+      return (configured || defaults).map(({ label, value }) => ({
+        label, value: saved && typeof saved[label] === 'string' ? saved[label] : value,
+      }));
+    }
     function renderDetails() {
       articles.forEach((article) => {
-        const title = article.querySelector('h3').textContent.trim(),
-          saved = savedDetails[title];
-        getEditableValues(article).forEach(({ item, label }, index) => {
-          const value = saved && typeof saved[label] === 'string'
-            ? saved[label]
-            : defaultValues.get(article)[index].value;
-          const display = item.querySelector('strong');
-          if (display) display.textContent = value;
-          else item.textContent = `${label}: ${value}`;
-          if (label === 'Current Weight') article.querySelector('.routine-exercise-metrics strong').textContent = value;
+        const list = article.querySelector('.routine-equipment'), fields = exerciseFields(article);
+        list.querySelectorAll('li:not(.routine-prescription)').forEach((item) => item.remove());
+        fields.forEach(({ label, value }) => {
+          const item = document.createElement('li');
+          if (label === 'Current Weight') { item.hidden = true; item.textContent = `${label}: ${value}`; }
+          else {
+            const caption = document.createElement('span'), amount = document.createElement('strong');
+            caption.textContent = `${label}: `; amount.textContent = value; item.append(caption, amount);
+          }
+          list.insertBefore(item, list.querySelector('.routine-prescription'));
         });
+        let equipment = [...article.querySelectorAll('h4')].find((heading) => heading.textContent === 'Equipment settings');
+        if (!equipment && fields.some(({ label }) => label !== 'Current Weight')) {
+          equipment = document.createElement('h4'); equipment.textContent = 'Equipment settings'; list.before(equipment);
+        }
+        if (equipment) equipment.hidden = !fields.some(({ label }) => label !== 'Current Weight');
+        const current = fields.find(({ label }) => label === 'Current Weight');
+        const metric = article.querySelector('.routine-exercise-metrics > div:first-child');
+        metric.querySelector('span').textContent = current ? 'Current weight' : 'Current setting';
+        metric.querySelector('strong').textContent = current?.value || '—';
       });
     }
 
@@ -3224,23 +3359,53 @@
       activeArticle = article;
       const title = article.querySelector('h3').textContent.trim();
       editTitle.textContent = `Edit ${title}`;
-      editFields.replaceChildren();
-      getEditableValues(article).forEach(({ label, value }, index) => {
-        const field = document.createElement('label'),
-          input = document.createElement('input');
-        field.className = 'edit-field';
-        field.htmlFor = `editValue${index}`;
-        field.append(document.createTextNode(label));
-        input.id = `editValue${index}`;
-        input.type = 'text';
-        input.value = value;
-        input.autocomplete = 'off';
-        field.append(input);
-        editFields.append(field);
-      });
+      editorFields = exerciseFields(article);
+      editCustomName.value = ''; editSettingsStatus.textContent = '';
+      renderEditorFields();
       editDialog.showModal();
       positionDialog();
     }
+
+    function renderEditorFields() {
+      editFields.replaceChildren();
+      editorFields.forEach((entry, index) => {
+        const row = document.createElement('div'), field = document.createElement('label'),
+          input = document.createElement('input'), remove = document.createElement('button');
+        row.className = 'edit-field-row';
+        field.className = 'edit-field';
+        field.htmlFor = `editValue${index}`;
+        field.append(document.createTextNode(entry.label));
+        input.id = `editValue${index}`;
+        input.type = 'text';
+        input.value = entry.value;
+        input.autocomplete = 'off';
+        input.oninput = () => { entry.value = input.value; };
+        field.append(input); remove.type = 'button'; remove.textContent = 'Remove'; remove.setAttribute('aria-label', `Remove ${entry.label}`);
+        remove.onclick = () => { editorFields.splice(index, 1); renderEditorFields(); };
+        row.append(field, remove); editFields.append(row);
+      });
+    }
+    document.getElementById('editCustomAdd').onclick = () => {
+      const label = editCustomName.value.trim();
+      if (!label || label === fieldConfigKey || label.includes(':')) {
+        editSettingsStatus.textContent = 'Enter a setting name without a colon.'; return;
+      }
+      if (editorFields.some((field) => field.label.toLowerCase() === label.toLowerCase())) {
+        editSettingsStatus.textContent = 'That setting already exists.'; return;
+      }
+      editorFields.push({ label, value: '' }); editCustomName.value = ''; editSettingsStatus.textContent = '';
+      renderEditorFields(); [...editFields.querySelectorAll('input')].at(-1)?.focus();
+    };
+    document.getElementById('editRestoreDefaults').onclick = () => {
+      if (!activeArticle) return;
+      const defaults = defaultValues.get(activeArticle) || [];
+      const title = activeArticle.querySelector('h3').textContent.trim(), saved = savedDetails[title] || {};
+      editorFields = defaults.map(({ label, value }) => ({
+        label, value: editorFields.find((field) => field.label === label)?.value ?? saved[label] ?? value,
+      }));
+      editSettingsStatus.textContent = 'Default settings restored. Save Changes to keep them; custom settings will be removed.';
+      renderEditorFields();
+    };
 
     function positionDialog() {
       if (!editDialog.open) return;
@@ -3265,11 +3430,9 @@
       event.preventDefault();
       if (!activeArticle) return;
 
-      const title = activeArticle.querySelector('h3').textContent.trim(),
-        values = {};
-      getEditableValues(activeArticle).forEach(({ label }, index) => {
-        values[label] = editFields.querySelector(`#editValue${index}`).value.trim();
-      });
+      const title = activeArticle.querySelector('h3').textContent.trim(), values = {};
+      editorFields.forEach(({ label, value }) => { values[label] = value.trim(); });
+      values[fieldConfigKey] = JSON.stringify(editorFields.map(({ label, value }) => ({ label, value: value.trim() })));
       const nextDetails = { ...savedDetails, [title]: values };
       try {
         localStorage.setItem(detailsKey, JSON.stringify(nextDetails));
@@ -3281,6 +3444,7 @@
 
       savedDetails = nextDetails;
       renderDetails();
+      window.parent.refreshSharedRoutineSettings?.();
       window.parent.scheduleAutomaticBackup?.();
       editDialog.close();
       showNotice(`${title} settings saved.`);
@@ -3306,6 +3470,23 @@
       document.getElementById('routine-settings-help').hidden = tabs[i].id === 'tab-volume';
       window.scrollTo(0, 0);
     }
+    window.showOpeningWorkout = () => {
+      const preview = window.parent.routineOpeningPreview?.();
+      if (preview) {
+        const index = tabs.findIndex((tab) => tab.dataset.weekday === preview.weekday);
+        if (index >= 0) {
+          show(index);
+          const message = document.getElementById('routine-rest-message');
+          message.textContent = `Today is a rest day. Showing your next workout: ${panels[index].querySelector('h2')?.textContent || 'Workout'} on ${window.parent.dateLabel(preview.date)}.`;
+          document.getElementById('routine-rest').hidden = false;
+          return;
+        }
+      }
+      const today = new Date().toLocaleDateString('en-GB', { weekday: 'long' });
+      const index = tabs.findIndex((tab) => tab.dataset.weekday === today);
+      if (index >= 0) show(index);
+      else if (tabs.some((tab) => tab.dataset.weekday)) show(tabs.findIndex((tab) => tab.dataset.weekday));
+    };
     function showRest(weekday) {
       tabs.forEach((tab) => { tab.setAttribute('aria-selected', 'false'); tab.tabIndex = -1; });
       panels.forEach((panel) => { panel.hidden = true; });
@@ -3346,7 +3527,8 @@
     const today = new Date().toLocaleDateString('en-GB', { weekday: 'long' }),
       selected = tabs.findIndex((tab) => tab.dataset.weekday === today);
 
-    if (selected >= 0) show(selected);
+    if (window.parent.routineOpeningPreview?.()) window.showOpeningWorkout();
+    else if (selected >= 0) show(selected);
     else if (tabs.some((tab) => tab.dataset.weekday)) show(tabs.findIndex((tab) => tab.dataset.weekday));
     window.parent.setupResponsiveMenus?.(document);
     })();
@@ -3885,7 +4067,7 @@
       const mobileLayout = matchMedia("(max-width: 760px)");
       const editorPanels = {
         routine: { edit: "routineSettingsPanel", week: "routineWeekPanel" },
-        meals: { plans: "nutritionPlansPanel", phases: "dietPhasesPanel", ingredients: "nutritionIngredientsPanel", maintenance: "maintenanceHistoryPanel" },
+        meals: { plans: "nutritionPlansPanel", phases: "dietPhasesPanel", planner: "dietPhasePlannerPanel", ingredients: "nutritionIngredientsPanel", maintenance: "maintenanceHistoryPanel" },
       };
       let mobileTrackingTab = "strength";
       const pageScrollPositions = new Map();
@@ -3907,8 +4089,10 @@
         if (editor === "meals" && view === "ingredients" && !milestoneGroups.find((group) => group.type === "diet").items.length)
           view = "phases";
         Object.entries(panels).forEach(([key, id]) => { document.getElementById(id).hidden = key !== view; });
+        if (editor === "meals") document.getElementById("manageDietPhases").setAttribute("aria-controls",
+          view === "planner" ? panels.planner : panels.phases);
         document.querySelectorAll(`[data-editor="${editor}"]`).forEach((button) => {
-          const selected = button.dataset.editorView === view;
+          const selected = button.dataset.editorView === (editor === "meals" && view === "planner" ? "phases" : view);
           button.classList.toggle("active", selected);
           button.setAttribute("aria-selected", String(selected));
           button.tabIndex = selected ? 0 : -1;
@@ -4139,6 +4323,7 @@
       function switchPage(page) {
         rememberPageScroll();
         activePageScrollKey = pageScrollKey(page);
+        if (page === "routine" && typeof openRoutinePreview === "function") openRoutinePreview();
         if (trackerPage.dataset.page === "settings" && page !== "settings" && typeof applyScale === "function" && typeof data !== "undefined")
           applyScale(data.settings.scale);
         if (page === "routine" && !routinePage.hasAttribute("srcdoc")) {
@@ -4236,6 +4421,69 @@
       if (data.routineSplit === "full-body" && data.routine?.length && data.routine.length !== 3 &&
           data.routine.length <= 7) data.routineSplit = `full-body-${data.routine.length}`;
       const routineDetailsKey = "upper-lower-routine-details-v1";
+      const exerciseVariationFamilies = [
+        { family: "Hanging Leg Raises", default: "Hanging Leg Raises (Knees to Chest)",
+          variants: ["Hanging Leg Raises (Knees to Chest)", "Hanging Leg Raises (Straight Legs)"],
+          aliases: ["Hanging Leg Raises"] },
+        { family: "Pull-ups", default: "Pull-ups (Neutral Grip)",
+          variants: ["Pull-ups (Neutral Grip)", "Pull-ups (Overhand Grip)", "Pull-ups (Underhand Grip)"],
+          aliases: ["Pull-ups", "Pull-Ups", "Weighted Pull-Ups", "Weighted Pull-ups"] },
+        { family: "Lat Pulldown", default: "Lat Pulldown (Wide Grip)",
+          variants: ["Lat Pulldown (Wide Grip)", "Lat Pulldown (Neutral Grip)", "Lat Pulldown (Underhand Grip)", "Lat Pulldown (Close Grip)"],
+          aliases: ["Lat Pulldown"] },
+      ];
+      function exerciseVariationFamily(name) {
+        return exerciseVariationFamilies.find((family) => family.family === name || family.variants.includes(name) || family.aliases.includes(name));
+      }
+      function exerciseCanonicalName(name) {
+        const family = exerciseVariationFamily(name);
+        return family?.aliases.includes(name) ? family.default : name;
+      }
+      function exerciseVariationLabel(name) {
+        const family = exerciseVariationFamily(name);
+        return family && name.startsWith(`${family.family} (`) ? name.slice(family.family.length + 2, -1) : name;
+      }
+      function migrateExerciseVariations(target) {
+        let changed = false;
+        const rename = (name) => {
+          const next = exerciseCanonicalName(name);
+          if (next !== name) changed = true;
+          return next;
+        };
+        const migrateRoutine = (routine) => {
+          if (!Array.isArray(routine)) return;
+          routine.forEach((day) => {
+            if (!Array.isArray(day?.exercises)) return;
+            const seen = new Set();
+            day.exercises = day.exercises.filter((exercise) => {
+              if (!exercise) return true;
+              const original = exercise.name, id = exercise.trackerExercise;
+              exercise.name = rename(original);
+              if (id) exercise.trackerExercise = rename(id);
+              if (seen.has(exercise.name)) { changed = true; return false; }
+              seen.add(exercise.name);
+              return true;
+            });
+          });
+        };
+        (target.sessions || []).forEach((session) => { if (session?.exercise) session.exercise = rename(session.exercise); });
+        (target.oneRepMaxes || []).forEach((entry) => { if (entry?.exercise) entry.exercise = rename(entry.exercise); });
+        (target.goals || []).forEach((goal) => { if (goal?.exercise) goal.exercise = rename(goal.exercise); });
+        if (Array.isArray(target.exercises)) target.exercises = [...new Set(target.exercises.map(rename))];
+        if (Array.isArray(target.recordMaxExercises)) target.recordMaxExercises = [...new Set(target.recordMaxExercises.map(rename))];
+        for (const key of ["exerciseModes", "legacyStrengthMuscles", "routineSettings"]) {
+          if (!target[key] || typeof target[key] !== "object") continue;
+          const next = {};
+          Object.entries(target[key]).forEach(([name, value]) => {
+            const canonical = rename(name);
+            if (!Object.hasOwn(next, canonical) || name === canonical) next[canonical] = value;
+          });
+          target[key] = next;
+        }
+        migrateRoutine(target.routine);
+        (target.routines || []).forEach((entry) => migrateRoutine(entry?.routine));
+        return changed;
+      }
       let exerciseCatalog = [];
       let exerciseCatalogPromise;
       function loadExerciseCatalog() {
@@ -4244,7 +4492,10 @@
           return response.json();
         }).then((catalog) => {
           if (!Array.isArray(catalog)) throw Error("Invalid exercise catalog");
-          exerciseCatalog = catalog;
+          exerciseCatalog = catalog.map((exercise) => {
+            const name = exerciseCanonicalName(exercise.name), trackerExercise = exerciseCanonicalName(exercise.trackerExercise || name);
+            return { ...exercise, name, trackerExercise, id: exercise.id ? exerciseCanonicalName(exercise.id) : name };
+          });
           renderExerciseCatalog();
           return catalog;
         }).catch((error) => {
@@ -4262,6 +4513,14 @@
         nutritionOption(select, "", "Choose a predefined exercise");
         [...exerciseCatalog].sort((a, b) => a.name.localeCompare(b.name)).forEach((exercise) => nutritionOption(select, exercise.id || exercise.name, exercise.name));
         if ([...select.options].some((option) => option.value === selected)) select.value = selected;
+      }
+      function renderExerciseVariations(exercise) {
+        const select = $("routineExerciseVariation"), family = exerciseVariationFamily(exercise?.trackerExercise || exercise?.name);
+        select.replaceChildren();
+        if (!family) nutritionOption(select, "", "Standard / custom");
+        if (family) family.variants.forEach((name) => nutritionOption(select, name, exerciseVariationLabel(name)));
+        if (family) select.value = exerciseCanonicalName(exercise?.trackerExercise || exercise?.name);
+        select.parentElement.hidden = !family;
       }
       const splitLabels = {
         custom: [],
@@ -4499,7 +4758,7 @@
         set1: "Set 1", set2: "Set 2", set3: "Set 3", set4: "Set 4", set5: "Set 5", set6: "Set 6",
         bulk: "Bulk phases", cut: "Cut phases", phaseMaintenance: "Maintenance phases",
         overviewReady: "Ready to progress", overviewRecords: "Personal records", overviewPlateau: "Potential plateaus",
-        overviewNeutral: "Empty counts", overviewPhase: "Diet phase progress",
+        overviewNeutral: "Empty counts", overviewPhase: "Daily step goal progress",
       };
       const chartGroups = [
         ["Strength", ["overall", "upper", "lower", "core"]],
@@ -4520,10 +4779,41 @@
         const saved = localStorage.getItem(routineDetailsKey);
         return saved ? JSON.parse(saved) : data.routineSettings || {};
       }
+      const routineFieldConfigKey = "__vantage_fields__";
+      function routineFieldConfig(value) {
+        if (typeof value !== "string") return null;
+        try {
+          const fields = JSON.parse(value);
+          return Array.isArray(fields) && fields.every((field) => field && typeof field.label === "string" &&
+            !!field.label.trim() && typeof field.value === "string") &&
+            new Set(fields.map((field) => field.label.trim().toLowerCase())).size === fields.length ? fields : null;
+        } catch { return null; }
+      }
       function routineSettingsValid(value) {
         return value && typeof value === "object" && !Array.isArray(value) &&
           Object.values(value).every((fields) => fields && typeof fields === "object" && !Array.isArray(fields) &&
-            Object.values(fields).every((field) => typeof field === "string"));
+            Object.entries(fields).every(([label, field]) => typeof field === "string" &&
+              (label !== routineFieldConfigKey || routineFieldConfig(field) !== null)));
+      }
+      function routineShareEntry(entry, settings = routineSettings()) {
+        const names = new Set(entry.routine.flatMap((day) => day.exercises.map((exercise) => exercise.name)));
+        return { type: "vantage-routine", version: 1, name: entry.name, split: entry.split || "custom",
+          routine: structuredClone(entry.routine), weeks: structuredClone(entry.weeks || {}),
+          settings: Object.fromEntries(Object.entries(settings).filter(([name]) => names.has(name))) };
+      }
+      function routineImportEntry(file) {
+        if (!file || file.type !== "vantage-routine" || file.version !== 1 || typeof file.name !== "string" ||
+            !file.name.trim() || file.name.length > 100 || !routineValid(file.routine) || !routineSplitValid(file.split) ||
+            (file.weeks != null && !routineWeeksValid(file.weeks)) || (file.settings != null && !routineSettingsValid(file.settings)))
+          throw Error("Invalid routine sharing file.");
+        const names = new Set(file.routine.flatMap((day) => day.exercises.map((exercise) => exercise.name)));
+        if (Object.keys(file.settings || {}).some((name) => !names.has(name))) throw Error("The shared settings contain an unknown exercise.");
+        const id = routineLibraryId();
+        const entry = { id, name: file.name.trim(), split: file.split || "custom", routine: structuredClone(file.routine),
+          weeks: structuredClone(file.weeks || {}), settings: file.settings || {} };
+        const migrated = { routine: entry.routine, routineSettings: entry.settings };
+        migrateExerciseVariations(migrated); entry.routine = migrated.routine; entry.settings = migrated.routineSettings;
+        return entry;
       }
       function routineValid(value) {
         if (!Array.isArray(value)) return false;
@@ -4606,7 +4896,7 @@
           (value.accent == null || color(value.accent)) &&
           (value.weightUnit == null || ["kg", "lb"].includes(value.weightUnit)) &&
           (value.bodyWeightUnit == null || ["kg", "lb"].includes(value.bodyWeightUnit)) &&
-          (value.waterUnit == null || ["l", "gal"].includes(value.waterUnit)) &&
+          (value.waterUnit == null || ["l", "oz", "gal"].includes(value.waterUnit)) &&
           (value.bodyMeasurementFrequency == null || ["never", "daily", "weekly", "monthly"].includes(value.bodyMeasurementFrequency)) &&
           (value.muscleMeasurementFrequency == null || ["never", "daily", "weekly", "monthly"].includes(value.muscleMeasurementFrequency)) &&
           (value.scale == null || (Number.isFinite(value.scale) && value.scale >= 70 && value.scale <= 110)) &&
@@ -4964,8 +5254,12 @@
         if ($("settingsWeightUnit")) $("settingsWeightUnit").value = weightUnit();
         if ($("settingsBodyWeightUnit")) $("settingsBodyWeightUnit").value = bodyUnit();
         if ($("settingsWaterUnit")) $("settingsWaterUnit").value = waterUnit();
-        if ($("nutritionWaterUnit")) $("nutritionWaterUnit").textContent = waterUnit() === "gal" ? "US gallons" : "litres";
-        if ($("nutritionDayWater")) $("nutritionDayWater").setAttribute("aria-label", `Water (${waterUnit() === "gal" ? "US gallons" : "litres"})`);
+        const waterLabel = waterUnit() === "oz" ? "US fluid ounces" : "litres";
+        if ($("nutritionWaterUnit")) $("nutritionWaterUnit").textContent = waterLabel;
+        if ($("nutritionDayWater")) {
+          $("nutritionDayWater").setAttribute("aria-label", `Water (${waterLabel})`);
+          $("nutritionDayWater").max = waterUnit() === "oz" ? "3381.4" : "100";
+        }
         applyWeightUnitLabels();
         nutritionDefinitions().forEach(({ key }) => {
           document.documentElement.style.setProperty(`--macro-${key}`, macroColor(key));
@@ -5228,14 +5522,42 @@
           '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Routine</title></head><body>' +
           $("routineTemplate").innerHTML + "</body></html>";
       }
-      function setRoutineViewWeek(value) {
+      function setRoutineViewWeek(value, automatic = false) {
         if (!parseMilestoneDate(value)) return;
+        if (!automatic) routineOpeningPreview = null;
         routineViewDate = value;
         window.routineViewDate = value;
         renderRoutineTemplate();
         refreshRoutinePage();
       }
       window.setRoutineViewWeek = setRoutineViewWeek;
+      let routineOpeningPreview = null;
+      function routineRestPreview() {
+        if (fitnessWorkouts(today()).length) return null;
+        for (let offset = 1; offset <= 28; offset++) {
+          const date = fitnessDateOffset(today(), offset), days = fitnessWorkouts(date);
+          if (days.length) return { date, day: days[0], weekday: routineWeekday(days[0].day) };
+        }
+        return null;
+      }
+      function openRoutinePreview() {
+        const previous = routineOpeningPreview;
+        if (routineViewDate !== today() && routineViewDate !== previous?.date) return;
+        const preview = routineRestPreview();
+        if (previous && !preview && routineViewDate !== today()) {
+          routineViewDate = today(); window.routineViewDate = routineViewDate;
+          renderRoutineTemplate();
+          if (routinePage.hasAttribute("srcdoc")) refreshRoutinePage();
+        }
+        routineOpeningPreview = preview;
+        if (preview && routineWeekStart(preview.date) !== routineWeekStart(routineViewDate)) {
+          routineViewDate = preview.date; window.routineViewDate = routineViewDate;
+          renderRoutineTemplate();
+          if (routinePage.hasAttribute("srcdoc")) refreshRoutinePage();
+        }
+        if (routinePage.contentWindow?.showOpeningWorkout) routinePage.contentWindow.showOpeningWorkout();
+      }
+      window.routineOpeningPreview = () => routineOpeningPreview;
       function renderRoutineSettings() {
         renderExerciseCatalog();
         renderRoutineLibrary();
@@ -5256,12 +5578,15 @@
         if (!data.routines?.length) nutritionOption(select, "", "No saved routines");
         (data.routines || []).forEach((entry) => nutritionOption(select, entry.id, `${entry.name}${entry.id === data.activeRoutine ? " (Active)" : ""}`));
         if (data.activeRoutine) select.value = data.activeRoutine;
-        const active = (data.routines || []).find((entry) => entry.id === data.activeRoutine);
-        $("routineLibraryName").value = active?.name || "";
-        $("routineLibraryName").disabled = !active;
-        $("routineRename").disabled = !active;
-        $("routineDelete").disabled = !active;
-        $("routineDuplicate").disabled = !active;
+        renderRoutineLibrarySelection();
+      }
+      function renderRoutineLibrarySelection() {
+        const select = $("routineLibrary"), entry = (data.routines || []).find((item) => item.id === select.value);
+        $("routineLibraryName").value = entry?.name || "";
+        $("routineLibraryName").disabled = !entry;
+        $("routineRename").disabled = !entry;
+        $("routineDelete").disabled = !entry;
+        $("routineDuplicate").disabled = !entry;
         $("routineActivate").disabled = !select.value || select.value === data.activeRoutine;
       }
       function renderRoutineSplitDays() {
@@ -5346,6 +5671,7 @@
         $("routineExerciseDescription").value = exercise?.description || "";
         $("routineExerciseRecordMax").checked = !!exercise?.recordMax;
         $("routineExerciseUnilateral").checked = !!exercise?.unilateral;
+        renderExerciseVariations(exercise);
         $("routineDeleteExercise").disabled = !exercise;
         const index = day?.exercises.indexOf(exercise) ?? -1;
         $("routineExerciseUp").disabled = index <= 0;
@@ -5430,6 +5756,12 @@
         });
         return changed;
       }
+      function migrateLocalExerciseVariations() {
+        const raw = localStorage.getItem(routineDetailsKey);
+        if (!raw) return;
+        const settings = JSON.parse(raw), target = { routineSettings: settings };
+        if (migrateExerciseVariations(target)) localStorage.setItem(routineDetailsKey, JSON.stringify(target.routineSettings));
+      }
       function migrateBodyWeightToPounds(target) {
         if (target.bodyWeightUnit === "lb") return false;
         if (target.bodyWeightUnit && target.bodyWeightUnit !== "kg")
@@ -5441,19 +5773,21 @@
         return true;
       }
       const exercisesMigrated = migrateExerciseNames(data);
+      const variationsMigrated = migrateExerciseVariations(data);
+      migrateLocalExerciseVariations();
       const bodyWeightMigrated = migrateBodyWeightToPounds(data);
       const routineMigrated = migrateRoutineSplit(data);
       const routineLibraryBefore = JSON.stringify([data.routines, data.activeRoutine]);
       routineLibraryMigrate(data);
-      if (exercisesMigrated || bodyWeightMigrated || routineMigrated || routineLibraryBefore !== JSON.stringify([data.routines, data.activeRoutine])) save();
+      if (exercisesMigrated || variationsMigrated || bodyWeightMigrated || routineMigrated || routineLibraryBefore !== JSON.stringify([data.routines, data.activeRoutine])) save();
       const num = (x) => (x === "" || x == null ? null : Number(x));
       const fmt = (x) => (x == null ? "—" : Number(x).toFixed(1));
       const weightUnit = () => data.settings?.weightUnit || "kg";
       const workoutWeightUnit = () => weightUnit();
-      const waterUnit = () => data.settings?.waterUnit || "l";
-      const waterLitres = (amount, unit = waterUnit()) => amount == null ? null : unit === "gal" ? amount * 3.785411784 : amount;
-      const waterDisplay = (amount, unit = waterUnit()) => amount == null ? null : unit === "gal" ? amount / 3.785411784 : amount;
-      const waterText = (amount) => amount == null ? "—" : `${Number(waterDisplay(amount).toFixed(2)).toLocaleString("en-GB", { maximumFractionDigits: 2 })} ${waterUnit() === "gal" ? "gal" : "L"}`;
+      const waterUnit = () => data.settings?.waterUnit === "gal" ? "l" : data.settings?.waterUnit || "l";
+      const waterLitres = (amount, unit = waterUnit()) => amount == null ? null : unit === "oz" ? amount * 0.0295735295625 : unit === "gal" ? amount * 3.785411784 : amount;
+      const waterDisplay = (amount, unit = waterUnit()) => amount == null ? null : unit === "oz" ? amount / 0.0295735295625 : unit === "gal" ? amount / 3.785411784 : amount;
+      const waterText = (amount) => amount == null ? "—" : `${Number(waterDisplay(amount).toFixed(2)).toLocaleString("en-GB", { maximumFractionDigits: 2 })} ${waterUnit() === "oz" ? "oz" : "L"}`;
       const weightNumber = (value) => value == null ? "" : String(Number(value.toFixed(2)));
       function bodyUnit() { return data.settings?.bodyWeightUnit || data.settings?.weightUnit || "lb"; }
       const preferredUnit = (base = "kg") => base === "lb" ? bodyUnit() : weightUnit();
@@ -5474,7 +5808,7 @@
       const bodyWeightText = (value) => value == null ? "—" : `${fmt(displayWeight(value, "lb"))} ${preferredUnit("lb")}`;
       function applyWeightUnitLabels() {
         const labels = [
-          ["bodyWeight", "Body Weight"], ["dietPhaseGoalWeight", "Goal Weight"],
+          ["bodyWeight", "Body Weight"], ["dietPhaseGoalWeight", "Goal Weight"], ["dietPlannerGoal", "Goal weight"], ["dietPlannerWeight", "Body weight"],
           ["oneRepMaxWeight", "One-Rep Max"],
         ];
         labels.forEach(([id, label]) => {
@@ -5555,6 +5889,112 @@
       }
       function dietPhaseGoalKind(phase) {
         return phase?.kind || (phase?.key ? milestoneKind(phase.key) : null);
+      }
+      function dietPhasePlannerEstimate(profile = {}, measurements = [], logs = [], end = today(), activity = 1.375) {
+        const latest = measurements.filter((row) => row && parseMilestoneDate(row.date || "") && row.date <= end &&
+          Number.isFinite(row.weight) && row.weight > 0).sort(dateSort).at(-1);
+        const recent = maintenanceWindow(logs, measurements, end, "7");
+        if (recent?.estimate != null) return { calories: Math.round(recent.estimate), source: "recent logged calories and weight trend", weight: latest.weight };
+        const calculations = personalCalculations(profile, latest?.weight, end);
+        if (latest && calculations.bmr != null && Number.isFinite(activity) && activity > 0)
+          return { calories: Math.round(calculations.bmr * activity), source: "personal profile, latest weight and selected activity", weight: latest.weight };
+        return { calories: null, source: "Log weight measurements and save your height, date of birth and gender in Personal Profile to estimate maintenance calories. An adult profile and a recent weight reading are needed.", weight: latest?.weight ?? null };
+      }
+      function dietPhasePlanPreview({ start, current, goal, maintenance, rate = 0.5, rateUnit = "percent", breaks = true }) {
+        if (!parseMilestoneDate(start) || !Number.isFinite(current) || current <= 0 || !Number.isFinite(goal) || goal <= 0 ||
+            !Number.isFinite(maintenance) || maintenance <= 0 || !Number.isFinite(rate) || rate <= 0 ||
+            !["percent", "lb"].includes(rateUnit) || rate > (rateUnit === "percent" ? 2 : 10)) return null;
+        const phases = [], add = (name, kind, first, last, weekly = null, target = null) => {
+          const calories = Math.round(maintenance + (weekly || 0) * 500);
+          phases.push({ name, kind, start: first, end: last, weekly, target, calories: calories >= 1000 ? calories : null,
+            ...(weekly == null ? {} : { weeklyUnit: rateUnit, weeklyValue: rateUnit === "percent" ? Math.sign(weekly) * rate : weekly }) });
+        };
+        const maintenanceEnd = fitnessDateOffset(start, 13);
+        add("Goal Plan – Maintenance", "maintenance", start, maintenanceEnd);
+        const difference = goal - current;
+        if (Math.abs(difference) < 0.05) return phases;
+        const kind = difference < 0 ? "cut" : "bulk", direction = Math.sign(difference);
+        const weekly = Math.min(Math.abs(difference), rateUnit === "percent" ? current * rate / 100 : rate) * direction;
+        const weeks = Math.max(1, Math.ceil(Math.abs(difference) / Math.abs(weekly)));
+        if (weeks > 104) return null;
+        const block = kind === "cut" ? 8 : 12;
+        let cursor = fitnessDateOffset(maintenanceEnd, 1), remaining = weeks, index = 0, weight = current;
+        while (remaining > 0) {
+          const length = breaks ? Math.min(block, remaining) : remaining;
+          const end = fitnessDateOffset(cursor, length * 7 - 1);
+          const last = remaining === length;
+          const segment = last ? goal - weight : direction * Math.min(Math.abs(goal - weight), Math.abs(weekly) * length);
+          weight = last ? goal : weight + segment;
+          add(`Goal Plan – ${kind === "cut" ? "Cut" : "Bulk"} ${++index}`, kind, cursor, end, weekly, Number(weight.toFixed(2)));
+          remaining -= length;
+          cursor = fitnessDateOffset(end, 1);
+          if (remaining > 0 && breaks) {
+            const breakEnd = fitnessDateOffset(cursor, 6);
+            add(`Goal Plan – Diet Break ${index}`, "maintenance", cursor, breakEnd);
+            cursor = fitnessDateOffset(breakEnd, 1);
+          }
+        }
+        return phases;
+      }
+      function dietPlannerRateConvert(value, from, to, weight) {
+        if (value == null || from === to) return value;
+        if (!Number.isFinite(weight) || weight <= 0) return value;
+        return Number((from === "percent" ? weight * value / 100 : value / weight * 100).toFixed(2));
+      }
+      function dietPlannerGuideRows(kind = "bulk", weight = null, unit = "lb") {
+        const bulk = kind === "bulk", valid = Number.isFinite(weight) && weight > 0;
+        const strategies = bulk ? [
+          { strategy: "Lean Bulk", min: 0.18, max: 0.18, muscle: [60, 100], fat: [0, 40], label: "Minimal" },
+          { strategy: "Moderate Bulk", min: 0.35, max: 0.5, muscle: [30, 60], fat: [40, 70], label: "Moderate" },
+          { strategy: "Aggressive Bulk", min: 0.7, max: 0.7, plus: true, muscle: [35, 50], fat: [50, 65], label: "High" },
+        ] : [
+          { strategy: "Gentle Cut", min: 0.18, max: 0.18, muscle: [0, 20], fat: [80, 100] },
+          { strategy: "Moderate Cut", min: 0.5, max: 0.5, muscle: [0, 15], fat: [85, 100] },
+          { strategy: "Standard Cut", min: 0.71, max: 0.71, muscle: [5, 20], fat: [80, 95] },
+          { strategy: "Aggressive Cut", min: 1, max: 1, muscle: [10, 30], fat: [70, 90] },
+        ];
+        const number = (value) => Number(value.toFixed(2)).toLocaleString("en-GB", { maximumFractionDigits: 2 });
+        const span = (low, high, suffix = "", plus = false) => `${number(low)}${low === high ? "" : `–${number(high)}`}${plus ? "+" : ""}${suffix}`;
+        const pounds = (percent) => weight * percent / 100;
+        const amount = (percent) => unit === "kg" ? pounds(percent) / 2.2046226218 : pounds(percent);
+        const roundedCalories = (percent) => Math.round(pounds(percent) * 500 / 5) * 5;
+        const component = (row, key) => {
+          if (!valid) return `${span(...row[key], "%")} of weekly ${bulk ? "gain" : "loss"}`;
+          const min = amount(row.min) * row[key][0] / 100, max = amount(row.max) * row[key][1] / 100;
+          return span(min, max, ` ${unit}`, row.plus);
+        };
+        return strategies.map((row) => {
+          const percent = span(row.min, row.max, "% BW", row.plus);
+          const weekly = valid ? `${span(amount(row.min), amount(row.max), ` ${unit}`, row.plus)} (~${percent})` : `About ${percent}`;
+          const daily = valid ? `${bulk ? "+" : "−"}${span(roundedCalories(row.min), roundedCalories(row.max), " kcal", row.plus)}`
+            : `${bulk ? "Surplus" : "Deficit"} varies with weight`;
+          const muscle = component(row, "muscle"), fat = component(row, "fat");
+          return { strategy: row.strategy, daily, weekly, muscle: !valid && !bulk && row.muscle[0] === 0 && row.muscle[1] === 20
+            ? "Near 0 (0–20% of loss; possible recomp for newer lifters)" : muscle,
+            fat: valid && bulk && row.label ? `${row.label} (${fat})` : fat };
+        });
+      }
+      function dietPlannerActivitySuggestion(logs = [], end = today()) {
+        if (!parseMilestoneDate(end)) return null;
+        const start = fitnessDateOffset(end, -6), byDate = new Map();
+        logs.forEach((row) => {
+          if (row && parseMilestoneDate(row.date || "") && row.date >= start && row.date <= end &&
+              Number.isFinite(row.steps) && row.steps >= 0) byDate.set(row.date, row.steps);
+        });
+        if (byDate.size < 5) return null;
+        const average = Math.round([...byDate.values()].reduce((sum, steps) => sum + steps, 0) / byDate.size);
+        const value = average < 5000 ? "1.2" : average < 7500 ? "1.375" : average < 10000 ? "1.55" : "1.725";
+        const label = { "1.2": "Sedentary", "1.375": "Lightly Active", "1.55": "Moderately Active", "1.725": "Very Active" }[value];
+        return { value, label, average, days: byDate.size };
+      }
+      function dietPhasePlanConflicts(phases, starts = data.milestones, ends = data.milestoneEndDates) {
+        const from = phases[0]?.start, to = phases.at(-1)?.end;
+        return milestoneGroups.find((group) => group.type === "diet").items.flatMap(([key, name]) => {
+          const start = starts[key], end = ends[key];
+          if (!parseMilestoneDate(start || "") || start > to || (end && end < from)) return [];
+          if (!end && start < from) return [{ key, name, open: true }];
+          return [{ key, name, open: false }];
+        });
       }
       function dietPhaseGoalsValid(value, groups = milestoneGroups) {
         if (value == null) return true;
@@ -8235,6 +8675,7 @@
                 },
                 grid: { color: "#303030" },
               },
+              ...(axis.y1 ? { y1: { position: "right", grid: { drawOnChartArea: false }, ticks: { color: "#a3a3a3" }, ...axis.y1 } } : {}),
             },
           },
         });
@@ -8576,6 +9017,17 @@
         chevron.setAttribute("class", "workout-chevron");
         const path = document.createElementNS("http://www.w3.org/2000/svg", "path"); path.setAttribute("d", "m6 9 6 6 6-6"); chevron.append(path);
         toggle.append(titleWrap, chevron); toggle.setAttribute("aria-label", name); toggle.onclick = () => toggleWorkoutRow(tr); td.append(toggle);
+        if (exerciseVariationFamily(name)) {
+          const variation = document.createElement("button"); variation.type = "button"; variation.className = "workout-variation-link";
+          variation.textContent = "Change variation"; variation.setAttribute("aria-label", `Change variation for ${name}`);
+          variation.onclick = () => {
+            openRoutineEditor($("day").value);
+            const select = $("routineExerciseSelect");
+            if ([...select.options].some((option) => option.value === name)) { select.value = name; renderRoutineExerciseSettings(); }
+            $("routineExerciseVariation").focus();
+          };
+          td.append(variation);
+        }
         const columns = document.createElement("div"); columns.className = "workout-columns";
         ["Set", "Weight", weightedTimeExercises.has(name) || timeOnlyExercises.has(name) ? "Seconds" : "Reps", "Done"].forEach((text, index) => {
           const column = document.createElement("span"); column.textContent = text;
@@ -10210,6 +10662,7 @@
           reached: goals.filter((point) => point.steps >= point.goal).length, goals: goals.length, period, available: true };
       }
       function renderSteps() {
+        if (typeof updateDietPlannerActivity === "function") updateDietPlannerActivity();
         if (typeof renderJourneyGoals === "function") renderJourneyGoals();
         const days = $("stepsWindow").value;
         const todayKey = milestoneToday().toISOString().slice(0, 10);
@@ -10455,6 +10908,7 @@
         nutritionHistory();
         renderMaintenanceCalories();
         renderNutritionDashboard();
+        renderWaterWeight();
         renderDailyEnergy();
         renderSteps();
         renderStepsHistory();
@@ -11483,7 +11937,7 @@
         return `${rounded > 0 ? "+" : ""}${dashboardNumber(rounded, digits)} ${unit}`;
       }
       function dashboardTable(id, rows) {
-        const body = $(id); body.replaceChildren();
+        const body = typeof id === "string" ? $(id) : id; body.replaceChildren();
         if (!rows.length) { const tr = dashboardNode("tr"), td = dashboardNode("td", "muted", "No data in this period."); td.colSpan = 7; tr.append(td); body.append(tr); return; }
         rows.forEach((values) => {
           const tr = dashboardNode("tr");
@@ -12238,10 +12692,14 @@
       }
       function fitnessNotificationItems() {
         const date = today(), items = [];
-        const workouts = fitnessWorkouts(date).filter((day) => !routineWorkoutComplete(day, date));
+        const scheduled = fitnessWorkouts(date), workouts = scheduled.filter((day) => !routineWorkoutComplete(day, date));
         if (workouts.length) items.push({ type: "workout", title: "Workout scheduled", detail: `${workouts.map((day) => routineTitle(day) || "Workout").join(" · ")} is scheduled for today.`, tab: "strength" });
+        const completed = scheduled.filter((day) => routineWorkoutComplete(day, date));
+        if (completed.length) items.push({ type: "workout", title: "Workout logged", detail: `${completed.map((day) => routineTitle(day) || "Workout").join(" · ")} completed today.`, tab: "strength", logged: true });
         Object.entries(fitnessMeasurementTypes).forEach(([type, definition]) => {
-          if (fitnessMeasurementDue(date, type)) items.push({ type: "measurements", title: `${definition.title} due`,
+          if (fitnessMeasurementLogged(type, date)) items.push({ type: "measurements", title: `${definition.title} logged`,
+            detail: "Recorded today.", tab: "body", measurement: definition.tab, logged: true });
+          else if (fitnessMeasurementDue(date, type)) items.push({ type: "measurements", title: `${definition.title} due`,
             detail: `Log your ${definition.title.toLowerCase()} today.`, tab: "body", measurement: definition.tab });
         });
         const phases = milestoneGroups.find((group) => group.type === "diet").items;
@@ -12251,8 +12709,11 @@
             items.push({ type: "diet", title: "Upcoming diet phase", detail: `${name} begins in ${(parseMilestoneDate(start) - parseMilestoneDate(date)) / 86400000} day${fitnessDateOffset(date, 1) === start ? "" : "s"}.`, tab: "meals" });
         });
         const row = data.nutrition.daily.find((item) => item.date === date);
-        if (!row || !nutritionRecord(row)) items.push({ type: "meal", title: "Nutrition not logged", detail: "Log today's nutrition to keep your records up to date.", tab: "nutrition" });
-        if (!row || row.steps == null || !nutritionValue(row.steps, true)) items.push({ type: "measurements", title: "Steps not logged", detail: "Log today's steps or enable automatic tracking.", tab: "steps" });
+        if (row && nutritionRecord(row)) items.push({ type: "meal", title: "Nutrition logged", detail: "Today's nutrition has been recorded.", tab: "nutrition", logged: true });
+        else items.push({ type: "meal", title: "Nutrition not logged", detail: "Log today's nutrition to keep your records up to date.", tab: "nutrition" });
+        if (row?.steps != null && nutritionValue(row.steps, true)) items.push({ type: "measurements", title: "Steps logged", detail: `${nutritionFormat(row.steps, "steps")} steps recorded today.`, tab: "steps", logged: true });
+        else items.push({ type: "measurements", title: "Steps not logged", detail: "Log today's steps or enable automatic tracking.", tab: "steps" });
+        if (row?.water != null) items.push({ type: "meal", title: "Water logged", detail: `${waterText(row.water)} recorded today.`, tab: "nutrition", logged: true });
         let backup = null; try { backup = localStorage.getItem("vantage-last-backup"); } catch (error) { console.warn("Could not read backup time.", error); }
         if (backup && !Number.isNaN(new Date(backup).getTime()))
           items.push({ type: "backup", title: "Backup completed", detail: `Last saved ${new Date(backup).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}.`, tab: "settings" });
@@ -12265,6 +12726,8 @@
         items.forEach((item) => {
           const card = dashboardNode("button", "notification-item"), content = dashboardNode("div");
           card.type = "button"; const dot = fitnessDot(item.type === "backup" ? "meal" : item.type);
+          card.dataset.logged = String(!!item.logged);
+          if (item.logged) { dot.textContent = "✓"; dot.setAttribute("role", "img"); dot.setAttribute("aria-label", "Logged"); } else dot.setAttribute("aria-hidden", "true");
           content.append(dashboardNode("strong", "", item.title), dashboardNode("small", "", item.detail)); card.append(dot, content);
           card.onclick = () => {
             if (item.tab === "settings") switchPage("settings");
@@ -12279,6 +12742,7 @@
       }
       function renderStats() {
         const todayDate = milestoneToday();
+        renderWeeklyChangeGuides();
         const rows = data.body.filter((row) => {
           const date = parseMilestoneDate(row.date || "");
           return date && date <= todayDate;
@@ -12497,6 +12961,37 @@
         }
         $("muscleProgressionStatus").textContent = first.length ? `${first.length === 1 ? "First" : "Latest"} recorded measurement: ${dashboardDate(first.at(-1).date)}` : "No recorded measurements in this period.";
       }
+      function waterWeightRows(measurements = data.body, daily = data.nutrition.daily, end = today()) {
+        const weights = new Map(measurements.filter((row) => row && parseMilestoneDate(row.date || "") && row.date <= end &&
+          Number.isFinite(row.weight) && row.weight > 0).map((row) => [row.date, row.weight]));
+        const water = new Map(daily.filter((row) => row && parseMilestoneDate(row.date || "") && row.date <= end &&
+          Number.isFinite(row.water) && row.water >= 0).map((row) => [row.date, row.water]));
+        return [...new Set([...weights.keys(), ...water.keys()])].sort().map((date) => {
+          const weight = weights.get(date) ?? null, next = weights.get(fitnessDateOffset(date, 1)) ?? null;
+          return { date, water: water.get(date) ?? null, weight, change: weight != null && next != null ? next - weight : null };
+        });
+      }
+      function renderWaterWeight() {
+        const rows = waterWeightRows(), waterRows = rows.filter((row) => row.water != null);
+        const hasWeight = rows.some((row) => row.weight != null), hasWater = !!waterRows.length;
+        $("waterWeightChartContainer").hidden = !hasWeight || !hasWater;
+        $("waterWeightTableContainer").hidden = !hasWater;
+        if (hasWeight && hasWater) {
+          chart("waterWeightChart", rows.map((row) => row.date), [
+            { label: `Water (${waterUnit() === "oz" ? "oz" : "L"})`, data: rows.map((row) => waterDisplay(row.water)), borderColor: "#60a5fa", pointBackgroundColor: "#60a5fa", fill: false, spanGaps: false },
+            { label: `Weight (${bodyUnit()})`, data: rows.map((row) => displayWeight(row.weight, "lb")), borderColor: chartColor("weight"), pointBackgroundColor: chartColor("weight"), fill: false, spanGaps: false, yAxisID: "y1" },
+          ], false, undefined, { y: { beginAtZero: true, title: { display: true, text: `Water (${waterUnit() === "oz" ? "oz" : "L"})`, color: "#a3a3a3" } },
+            y1: { title: { display: true, text: `Weight (${bodyUnit()})`, color: "#a3a3a3" } } });
+        } else if (charts.waterWeightChart) { charts.waterWeightChart.destroy(); delete charts.waterWeightChart; }
+        dashboardTable("waterWeightRows", waterRows.slice().reverse().map((row) => [
+          dashboardDate(row.date), waterText(row.water), row.weight == null ? "—" : bodyWeightText(row.weight),
+          row.change == null ? "—" : formatStatsChange(row.change, "lb"),
+        ]));
+        $("waterWeightStatus").textContent = !hasWater ? "Log daily water intake in Nutrition to start comparing it with weight."
+          : !hasWeight ? "Log body weight to compare it with your water intake."
+            : !waterRows.some((row) => row.weight != null) ? "No water and weight readings share a date yet. Log both on the same day to compare them."
+              : "Same-day comparisons are shown where available. Next-day change is from that day's weight to the following day's weight; it does not establish that water caused the change.";
+      }
       function body() {
         const rows = [...data.body].sort(dateSort);
         $("bodyRows").innerHTML = "";
@@ -12574,6 +13069,7 @@
         }));
         $("bodyWeeklyToggle").textContent = bodyWeeklyAll ? "Show recent weeks" : "View all weeks";
         renderStats();
+        renderWaterWeight();
         renderMuscleMeasurements();
       }
       function render() {
@@ -13178,8 +13674,8 @@
         const selected = $("nutritionDayPlan").value;
         const day = $("nutritionDayPlanDay").value || nutritionDayForDate(date);
         const water = nutritionNumber($("nutritionDayWater").value);
-        if (water != null && (!Number.isFinite(water) || water < 0 || water > 100 || waterLitres(water) > 1000)) {
-          $("nutritionDayStatus").textContent = "Enter a non-negative water amount up to 100 in your selected unit."; return;
+        if (water != null && (!Number.isFinite(water) || water < 0 || waterLitres(water) > 100)) {
+          $("nutritionDayStatus").textContent = `Enter a non-negative water amount up to ${waterUnit() === "oz" ? "3,381.4 oz" : "100 litres"}.`; return;
         }
         let plan = selected ? nutritionPlanById(selected) : nutritionAutomaticPlan(date);
         if (mode === "plan" && nutritionUseSavedMeals && existing?.meals && (selected === existing.planId ||
@@ -13579,6 +14075,211 @@
         }
         addMilestone("diet", name, kind, $("dietPhaseAddStatus"), goals);
       });
+      let dietPlannerPhases = null, dietPlannerCreated = false, dietPlannerActivityManual = false;
+      $("dietPlannerStart").value = today();
+      function latestDietPlannerWeight() {
+        return data.body.filter((row) => row && parseMilestoneDate(row.date || "") && row.date <= today() &&
+          Number.isFinite(row.weight) && row.weight > 0).sort(dateSort).at(-1)?.weight ?? null;
+      }
+      function renderWeeklyChangeGuides() {
+        const weight = latestDietPlannerWeight();
+        ["dietPlannerGuideContent", "bodyWeeklyChangeGuideContent"].forEach((id) => {
+          const container = $(id);
+          if (!container.children.length) container.append($("weeklyChangeGuideTemplate").content.cloneNode(true));
+          container.querySelector("[data-guide-weight]").textContent = weight == null ? "Log your weight in Measurements to tailor weekly amounts and daily calories to you. Until then, these are general percentage ranges."
+            : `Tailored to your latest logged weight: ${bodyWeightText(weight)}. These are estimates, not personalized predictions.`;
+          ["bulk", "cut"].forEach((kind) => {
+            const rows = dietPlannerGuideRows(kind, weight, bodyUnit());
+            const body = container.querySelector(`[data-guide-${kind}]`);
+            dashboardTable(body, rows.map((row) => [row.strategy, row.daily, row.weekly, kind === "bulk" ? row.muscle : row.fat, kind === "bulk" ? row.fat : row.muscle]));
+            [...body.rows].forEach((row) => {
+              const heading = document.createElement("th"); heading.scope = "row"; heading.textContent = row.cells[0].textContent;
+              row.cells[0].replaceWith(heading);
+            });
+          });
+        });
+      }
+      function updateDietPlannerActivity() {
+        const suggestion = dietPlannerActivitySuggestion(data.nutrition.daily, today()), select = $("dietPlannerActivity");
+        if (suggestion && !dietPlannerActivityManual) select.value = suggestion.value;
+        $("dietPlannerActivityAuto").hidden = !suggestion || !dietPlannerActivityManual;
+        $("dietPlannerActivityHelp").textContent = suggestion
+          ? dietPlannerActivityManual ? `Using your selection. Automatic suggestion: ${suggestion.label} from ${suggestion.average.toLocaleString("en-GB")} average steps over ${suggestion.days} logged days.`
+            : `Automatically selected ${suggestion.label} from ${suggestion.average.toLocaleString("en-GB")} average steps over ${suggestion.days} logged days in the last 7 days. You can change it.`
+          : "Not enough recent step data to choose automatically (at least 5 days in the last 7). Choose your usual activity level.";
+      }
+      function updateDietPlannerRate() {
+        const input = $("dietPlannerRate"), unit = $("dietPlannerRateUnit").value, weight = latestDietPlannerWeight();
+        input.min = unit === "percent" ? "0.1" : "0.01"; input.max = unit === "percent" ? "2" : "10";
+        const value = num(input.value), ratio = value == null ? null : unit === "percent" ? value : weight ? value / weight * 100 : null;
+        const goal = storedWeight(num($("dietPlannerGoal").value), "lb");
+        const kind = goal != null && weight != null ? goal < weight ? "cut" : goal > weight ? "bulk" : "maintenance" : null;
+        const fast = ratio != null && (kind === "cut" ? ratio > 1 : kind === "bulk" ? ratio > 0.5 : ratio > 1);
+        $("dietPlannerRateHelp").textContent = "Faster loss can cost muscle and recovery; faster gain can add more fat. The guide compares slower and faster targets." +
+          (fast ? kind === "cut" ? " This loss rate may be aggressive; muscle loss, hunger and recovery issues can increase."
+            : kind === "bulk" ? " This gain rate may be aggressive; a larger share could be fat rather than muscle."
+              : " This rate may be aggressive; consider a slower change." : "");
+      }
+      function renderDietPlannerMeasurements(date = $("dietPlannerMeasurementDate").value || today(), profile = true) {
+        $("dietPlannerMeasurementDate").value = date;
+        $("dietPlannerMeasurementDate").max = today();
+        $("dietPlannerBirthDate").max = today();
+        const row = data.body.find((item) => item.date === date);
+        $("dietPlannerWeight").value = row?.weight == null ? "" : weightNumber(displayWeight(row.weight, "lb"));
+        $("dietPlannerNavel").value = row?.navel ?? "";
+        if (profile) {
+          const saved = data.settings.profile || {};
+          $("dietPlannerHeight").value = saved.height ?? "";
+          $("dietPlannerBirthDate").value = saved.birthDate || "";
+          $("dietPlannerGender").value = saved.gender || "";
+        }
+      }
+      function openDietPlannerMeasurements() {
+        $("dietPlannerMeasurementsPanel").hidden = false;
+        $("dietPlannerMeasurements").setAttribute("aria-expanded", "true");
+        renderDietPlannerMeasurements();
+      }
+      $("dietPlannerOpen").onclick = () => {
+        setEditorView("meals", "planner"); window.scrollTo(0, 0); $("dietPhasePlannerTitle").focus({ preventScroll: true });
+        updateDietPlannerActivity();
+        const estimate = dietPhasePlannerEstimate(data.settings.profile || {}, data.body, data.nutrition.daily, today(), Number($("dietPlannerActivity").value));
+        const known = num($("dietPlannerMaintenance").value) ?? maintenanceBaselineForPhase(currentDietPhase(milestoneToday())?.key);
+        if (!estimate.weight || (!known && !estimate.calories)) openDietPlannerMeasurements();
+      };
+      $("dietPlannerBack").onclick = () => { setEditorView("meals", "phases"); $("dietPlannerOpen").focus(); };
+      function renderDietPlanner() {
+        dietPlannerPhases = null;
+        dietPlannerCreated = false;
+        $("dietPlannerPreview").replaceChildren();
+      }
+      $("dietPlannerMeasurements").onclick = () => { openDietPlannerMeasurements(); $("dietPlannerMeasurementDate").focus(); };
+      $("dietPlannerGuide").onclick = () => {
+        const panel = $("dietPlannerGuidePanel"); panel.hidden = !panel.hidden;
+        $("dietPlannerGuide").setAttribute("aria-expanded", String(!panel.hidden));
+        if (!panel.hidden) renderWeeklyChangeGuides();
+      };
+      $("dietPlannerActivity").addEventListener("change", () => { dietPlannerActivityManual = true; updateDietPlannerActivity(); });
+      $("dietPlannerActivityAuto").onclick = () => { dietPlannerActivityManual = false; updateDietPlannerActivity(); renderDietPlanner(); };
+      $("dietPlannerRateUnit").onchange = () => {
+        const input = $("dietPlannerRate"), previous = input.dataset.unit || "percent", unit = $("dietPlannerRateUnit").value;
+        input.value = dietPlannerRateConvert(num(input.value), previous, unit, latestDietPlannerWeight()) ?? "";
+        input.dataset.unit = unit; updateDietPlannerRate(); renderDietPlanner();
+      };
+      $("dietPlannerRate").dataset.unit = "percent";
+      $("dietPlannerRate").addEventListener("input", updateDietPlannerRate);
+      $("dietPlannerGoal").addEventListener("input", updateDietPlannerRate);
+      updateDietPlannerRate();
+      $("dietPlannerMeasurementDate").onchange = () => {
+        if (parseMilestoneDate($("dietPlannerMeasurementDate").value)) renderDietPlannerMeasurements($("dietPlannerMeasurementDate").value, false);
+      };
+      $("dietPlannerMeasurementsForm").onsubmit = (event) => {
+        event.preventDefault();
+        const date = $("dietPlannerMeasurementDate").value, weight = num($("dietPlannerWeight").value),
+          navel = num($("dietPlannerNavel").value),
+          height = num($("dietPlannerHeight").value), birthDate = $("dietPlannerBirthDate").value, gender = $("dietPlannerGender").value;
+        if (!parseMilestoneDate(date) || date > today()) {
+          $("dietPlannerMeasurementsStatus").textContent = "Choose a valid date through today."; return;
+        }
+        if (weight == null && navel == null && height == null && !birthDate && !gender) {
+          $("dietPlannerMeasurementsStatus").textContent = "Enter at least one measurement or profile detail to save."; return;
+        }
+        if ((weight != null && weight <= 0) || (navel != null && navel <= 0)) {
+          $("dietPlannerMeasurementsStatus").textContent = "Enter a positive weight or navel."; return;
+        }
+        const previousBody = data.body, previousSettings = data.settings;
+        const body = previousBody.find((row) => row.date === date);
+        const profile = { ...(previousSettings.profile || {}) };
+        if (height != null) profile.height = height;
+        if (birthDate) profile.birthDate = birthDate;
+        if (gender) profile.gender = gender;
+        if (!personalProfileValid(profile) || (birthDate && personalAge(birthDate) == null)) {
+          $("dietPlannerMeasurementsStatus").textContent = "Enter a valid height (1–300 cm) and a date of birth through today."; return;
+        }
+        if (weight != null || navel != null) {
+          data.body = [...previousBody.filter((row) => row.date !== date), { ...body, date,
+            weight: weight == null ? body?.weight : storedWeight(weight, "lb"), navel: navel ?? body?.navel }];
+        }
+        if (height != null || birthDate || gender) data.settings = { ...previousSettings, profile };
+        try { save(); } catch (error) {
+          data.body = previousBody; data.settings = previousSettings;
+          $("dietPlannerMeasurementsStatus").textContent = `Could not save measurements: ${error.message}`; return;
+        }
+        if ($("bodyDate").value === date) {
+          const saved = data.body.find((row) => row.date === date);
+          if (weight != null) $("bodyWeight").value = weightNumber(displayWeight(saved.weight, "lb"));
+          if (navel != null) $("navel").value = saved.navel ?? "";
+        }
+        render(); renderPersonalProfile(); renderDietPlannerMeasurements(date); renderDietPlanner(); renderWeeklyChangeGuides(); updateDietPlannerRate();
+        $("dietPlannerMeasurementsStatus").textContent = "Saved to Measurements and Personal Profile where entered.";
+        $("dietPlannerStatus").textContent = "Measurements saved. Preview phases to use your updated data.";
+      };
+      ["dietPlannerMaintenance", "dietPlannerGoal", "dietPlannerStart", "dietPlannerRate", "dietPlannerActivity", "dietPlannerBreaks"].forEach((id) =>
+        $(id).addEventListener("change", renderDietPlanner));
+      function previewDietPlanner() {
+        renderDietPlanner();
+        const goal = storedWeight(num($("dietPlannerGoal").value), "lb"), start = $("dietPlannerStart").value;
+        const entered = num($("dietPlannerMaintenance").value), rate = num($("dietPlannerRate").value) ?? 0.5, rateUnit = $("dietPlannerRateUnit").value;
+        const estimate = dietPhasePlannerEstimate(data.settings.profile || {}, data.body, data.nutrition.daily, today(), Number($("dietPlannerActivity").value));
+        const todayWeight = data.body.some((row) => row.date === today() && Number.isFinite(row.weight) && row.weight > 0);
+        const known = entered ?? (todayWeight ? maintenanceBaselineForPhase(currentDietPhase(milestoneToday())?.key) ?? estimate.calories : null);
+        if (known == null || known <= 0) {
+          openDietPlannerMeasurements();
+          $("dietPlannerStatus").textContent = "Enter maintenance calories or log today's measurements to estimate them before continuing." +
+            (todayWeight ? ` ${estimate.source}` : " Use Log Measurements to enter today's body weight and any profile details needed for an estimate.");
+          return false;
+        }
+        if (goal == null || goal <= 0 || !parseMilestoneDate(start)) {
+          $("dietPlannerStatus").textContent = "Enter a positive goal weight and valid start date."; return false;
+        }
+        if (estimate.weight == null) {
+          openDietPlannerMeasurements();
+          $("dietPlannerStatus").textContent = "Log a body-weight measurement first so Vantage can compare it with your goal."; return false;
+        }
+        const phases = dietPhasePlanPreview({ start, current: estimate.weight, goal, maintenance: known, rate, rateUnit, breaks: $("dietPlannerBreaks").checked });
+        if (!phases) { $("dietPlannerStatus").textContent = "Choose a weekly change between 0.1% and 2%, or 0.01–10 lb/week, and a goal that can be reached within 104 weeks."; return false; }
+        const conflicts = dietPhasePlanConflicts(phases);
+        if (conflicts.some((item) => !item.open)) {
+          $("dietPlannerStatus").textContent = `The plan overlaps ${conflicts.filter((item) => !item.open).map((item) => item.name).join(", ")}. Choose another start date or edit those phases first.`; return false;
+        }
+        dietPlannerPhases = phases;
+        const source = entered != null ? "your entered maintenance calories" : maintenanceBaselineForPhase(currentDietPhase(milestoneToday())?.key) != null ? "your saved maintenance baseline" : estimate.source;
+        $("dietPlannerStatus").textContent = `Using ${Math.round(known).toLocaleString("en-GB")} kcal/day from ${source}. Starting weight: ${bodyWeightText(estimate.weight)}. The initial maintenance phase lasts 14 days to check whether this is your true maintenance.${conflicts.length ? ` Creating this plan will end ${conflicts.map((item) => item.name).join(", ")} on ${dateLabel(fitnessDateOffset(start, -1))} after confirmation.` : ""}`;
+        phases.forEach((phase) => {
+          const row = dashboardNode("p", "note");
+          row.textContent = `${phase.name}: ${dateLabel(phase.start)} – ${dateLabel(phase.end)} · ${phase.calories == null ? "Review weekly rate" : `${phase.calories.toLocaleString("en-GB")} kcal/day`}${phase.target != null ? ` · goal ${bodyWeightText(phase.target)}` : ""}`;
+          $("dietPlannerPreview").append(row);
+        });
+        return true;
+      }
+      $("dietPhasePlannerForm").onsubmit = (event) => {
+        event.preventDefault(); previewDietPlanner();
+      };
+      $("dietPlannerCreate").onclick = () => {
+        if (dietPlannerCreated) { $("dietPlannerStatus").textContent = "These phases were already created. Change your inputs to make another plan."; return; }
+        if (!dietPlannerPhases && !previewDietPlanner()) return;
+        const phases = dietPlannerPhases, conflicts = dietPhasePlanConflicts(phases);
+        if (conflicts.some((item) => !item.open)) { $("dietPlannerStatus").textContent = "The plan overlaps an existing phase. Preview again or edit those phases."; return; }
+        if (conflicts.length && !confirm(`End ${conflicts.map((item) => item.name).join(", ")} on ${dateLabel(fitnessDateOffset(phases[0].start, -1))} and create this plan?`)) return;
+        const previous = structuredClone(data), group = milestoneGroups.find((item) => item.type === "diet"), oldItems = structuredClone(group.items);
+        phases.forEach((phase) => {
+          let name = phase.name, suffix = 2;
+          while (group.items.some((item) => item[1] === name)) name = `${phase.name} (${suffix++})`;
+          const key = milestoneId();
+          group.items.push([key, name, phase.kind]);
+          data.milestones[key] = phase.start; data.milestoneEndDates[key] = phase.end;
+          if (phase.kind !== "maintenance") data.dietPhaseGoals[key] = { targetWeight: phase.target, weekly: phase.weeklyValue ?? phase.weekly,
+            ...(phase.weeklyUnit === "percent" ? { weeklyUnit: "percent" } : {}) };
+        });
+        conflicts.forEach((item) => { data.milestoneEndDates[item.key] = fitnessDateOffset(phases[0].start, -1); });
+        try { save(); } catch (error) {
+          data = previous; group.items = oldItems; data.milestoneGroups = milestoneGroups;
+          $("dietPlannerStatus").textContent = `Could not create phases: ${error.message}`; return;
+        }
+        renderMilestones(); renderNutrition(); refreshMealPlansPage(true); renderOverview(); renderStats();
+        $("dietPlannerStatus").textContent = `${phases.length} diet phases created. Review the dates and adjust them as your progress changes.`;
+        renderDietPlanner();
+        dietPlannerCreated = true;
+      };
       function addMilestone(type, name, kind, status, goals = {}) {
         const group = milestoneGroups.find((item) => item.type === type);
         const item = [milestoneId(), name];
@@ -13604,7 +14305,17 @@
       $("routineDaySelect").onchange = renderRoutineDaySettings;
       $("routineSplit").onchange = renderRoutineSplitDays;
       $("routineExerciseSelect").onchange = renderRoutineExerciseSettings;
-      $("routineLibrary").onchange = () => { $("routineActivate").disabled = !$("routineLibrary").value || $("routineLibrary").value === data.activeRoutine; };
+      $("routineExerciseVariation").onchange = () => {
+        const name = $("routineExerciseVariation").value;
+        if (!name) return;
+        $("routineExerciseName").value = name;
+        const catalog = exerciseCatalog.find((item) => item.name === name);
+        if (catalog) {
+          $("routineCatalogExercise").value = catalog.id || catalog.name;
+          if (catalog.description) $("routineExerciseDescription").value = catalog.description;
+        }
+      };
+      $("routineLibrary").onchange = renderRoutineLibrarySelection;
       function routineLibraryApply(entry) {
         data.activeRoutine = entry.id;
         data.routine = structuredClone(entry.routine); data.routineSplit = entry.split || "custom";
@@ -13614,7 +14325,7 @@
       }
       function routineLibraryCreate(copy = false) {
         const previous = structuredClone(data);
-        const source = (data.routines || []).find((entry) => entry.id === data.activeRoutine);
+        const source = (data.routines || []).find((entry) => entry.id === ($("routineLibrary").value || data.activeRoutine));
         if (copy && !source) return;
         const id = routineLibraryId();
         const entry = { id, name: copy ? `${source.name} Copy`.slice(0, 100) : "New Routine", split: copy ? source.split : "custom",
@@ -13628,6 +14339,58 @@
       }
       $("routineNew").onclick = () => routineLibraryCreate();
       $("routineDuplicate").onclick = () => routineLibraryCreate(true);
+      function refreshSharedRoutineSettings() {
+        data.routineSettings = routineSettings();
+      }
+      window.refreshSharedRoutineSettings = refreshSharedRoutineSettings;
+      $("routineExport").onclick = async () => {
+        const entry = (data.routines || []).find((item) => item.id === $("routineLibrary").value);
+        if (!entry) { $("routineLibraryStatus").textContent = "Choose a saved routine to export."; return; }
+        const filename = `vantage-routine-${entry.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "routine"}.json`;
+        const content = JSON.stringify(routineShareEntry(entry), null, 2);
+        const blob = new Blob([content], { type: "application/json" });
+        try {
+          if (window.Capacitor?.isNativePlatform?.()) {
+            if (!window.Capacitor.Plugins?.VantageBackup?.save) throw Error("The Android save dialog is unavailable.");
+            const result = await window.Capacitor.Plugins.VantageBackup.save({ filename, content });
+            if (result.cancelled) { $("routineLibraryStatus").textContent = "Export canceled."; return; }
+          } else if (window.vantageDesktop?.routineExport) {
+            const result = await window.vantageDesktop.routineExport(filename, content);
+            if (result.cancelled) { $("routineLibraryStatus").textContent = "Export canceled."; return; }
+          } else if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) && typeof navigator.share === "function" &&
+              typeof File === "function" && navigator.canShare?.({ files: [new File([blob], filename, { type: "application/json" })] })) {
+            try { await navigator.share({ files: [new File([blob], filename, { type: "application/json" })] }); }
+            catch (error) { if (error.name === "AbortError") { $("routineLibraryStatus").textContent = "Export canceled."; return; } throw error; }
+          } else downloadBackup(blob, filename);
+          $("routineLibraryStatus").textContent = `${entry.name} exported for sharing.`;
+        } catch (error) { $("routineLibraryStatus").textContent = `Could not export routine: ${error.message}`; }
+      };
+      $("routineImport").onclick = () => $("routineImportFile").click();
+      $("routineImportFile").onchange = async (event) => {
+        const file = event.target.files[0]; event.target.value = "";
+        if (!file) return;
+        try {
+          const { settings, ...entry } = routineImportEntry(JSON.parse(await file.text()));
+          const currentSettings = routineSettings(), conflicts = Object.keys(settings).filter((name) => Object.hasOwn(currentSettings, name));
+          if (conflicts.length && !confirm(`Import ${entry.name} and replace the saved settings for ${conflicts.join(", ")}? Existing workout logs are kept.`)) return;
+          if (data.routines?.some((item) => item.name === entry.name)) {
+            let suffix = 2;
+            while (data.routines.some((item) => item.name === `${entry.name} (${suffix})`)) suffix++;
+            entry.name = `${entry.name.slice(0, 90)} (${suffix})`;
+          }
+          const previous = structuredClone(data), nextSettings = { ...currentSettings, ...settings };
+          data.routines = [...(data.routines || []), entry];
+          if (!data.activeRoutine) routineLibraryApply(entry);
+          localStorage.setItem(routineDetailsKey, JSON.stringify(nextSettings));
+          data.routineSettings = nextSettings;
+          try { save(); } catch (error) {
+            data = previous; localStorage.setItem(routineDetailsKey, JSON.stringify(currentSettings)); throw error;
+          }
+          refreshRoutineData(); refreshRoutinePage(); renderRoutineSettings();
+          $("routineLibrary").value = entry.id; renderRoutineLibrarySelection();
+          $("routineLibraryStatus").textContent = `${entry.name} imported.${entry.id === data.activeRoutine ? " It is now active." : " Choose Make Active to use it."}`;
+        } catch (error) { $("routineLibraryStatus").textContent = `Could not import routine: ${error.message}`; }
+      };
       $("routineActivate").onclick = () => {
         const id = $("routineLibrary").value, entry = (data.routines || []).find((item) => item.id === id);
         if (!entry || id === data.activeRoutine) return;
@@ -13639,21 +14402,24 @@
         }
       };
       $("routineRename").onclick = () => {
-        const name = $("routineLibraryName").value.trim(), entry = (data.routines || []).find((item) => item.id === data.activeRoutine);
+        const name = $("routineLibraryName").value.trim(), entry = (data.routines || []).find((item) => item.id === $("routineLibrary").value);
         if (!entry || !name) { $("routineLibraryStatus").textContent = "Enter a routine name."; return; }
         const previous = entry.name; entry.name = name;
         try { save(); } catch (error) { entry.name = previous; $("routineLibraryStatus").textContent = "Could not rename routine: " + error.message; return; }
-        renderRoutineLibrary(); $("routineLibraryStatus").textContent = "Routine name saved.";
+        renderRoutineLibrary(); $("routineLibrary").value = entry.id; renderRoutineLibrarySelection();
+        $("routineLibraryStatus").textContent = "Routine name saved.";
       };
       $("routineDelete").onclick = () => {
-        const entry = (data.routines || []).find((item) => item.id === data.activeRoutine);
+        const entry = (data.routines || []).find((item) => item.id === $("routineLibrary").value);
         if (!entry || !confirm(`Delete ${entry.name}? Saved workout logs are kept.`)) return;
         const previous = structuredClone(data);
         data.routines = data.routines.filter((item) => item.id !== entry.id);
-        const next = data.routines[0];
-        data.activeRoutine = null;
-        if (next) { data.activeRoutine = next.id; data.routine = structuredClone(next.routine); data.routineSplit = next.split || "custom"; data.routineWeeks = structuredClone(next.weeks || {}); }
-        else { data.routine = []; data.routineSplit = "custom"; data.routineWeeks = {}; }
+        if (data.activeRoutine === entry.id) {
+          const next = data.routines[0];
+          data.activeRoutine = null;
+          if (next) { data.activeRoutine = next.id; data.routine = structuredClone(next.routine); data.routineSplit = next.split || "custom"; data.routineWeeks = structuredClone(next.weeks || {}); }
+          else { data.routine = []; data.routineSplit = "custom"; data.routineWeeks = {}; }
+        }
         try { save(); } catch (error) {
           data = previous; renderRoutineSettings(); $("routineLibraryStatus").textContent = "Could not delete routine: " + error.message; return;
         }
@@ -13699,6 +14465,7 @@
         $("routineExerciseDescription").value = exercise.description || "";
         $("routineExerciseRecordMax").checked = !!exercise.recordMax;
         $("routineExerciseUnilateral").checked = !!exercise.unilateral;
+        renderExerciseVariations(exercise);
       };
       $("routineSaveSplit").onclick = () => {
         const split = $("routineSplit").value;
@@ -13790,23 +14557,25 @@
         const targetDay = next.find((item) => item.day === dayName);
         const old = targetDay.exercises.find((exercise) => exercise.name === selected);
         const catalog = exerciseCatalog.find((item) => (item.id || item.name) === $("routineCatalogExercise").value);
+        const oldFamily = exerciseVariationFamily(old?.trackerExercise || old?.name);
+        const changingVariation = old && old.name !== name && oldFamily && oldFamily.variants.includes(name);
         const exercise = { ...(old || catalog || { fields: [{ label: "Current Weight", value: "" }] }),
           name, trackerExercise: old?.trackerExercise && old.name === name ? old.trackerExercise :
-            catalog && catalog.name === name ? catalog.trackerExercise || catalog.id || name : name,
+            changingVariation ? name : catalog && catalog.name === name ? catalog.trackerExercise || catalog.id || name : name,
           sets, min, max, unit: $("routineExerciseUnit").value,
           mode: $("routineExerciseMode").value,
           muscles: $("routineExerciseMuscles").value.trim(),
           primaryMuscles: $("routineExercisePrimary").value.split(",").map((value) => value.trim()).filter(Boolean),
           description: $("routineExerciseDescription").value.trim(), recordMax: $("routineExerciseRecordMax").checked,
           unilateral: $("routineExerciseUnilateral").checked };
-        if (catalog && !old) exercise.fields = structuredClone(catalog.fields || []);
+        if (catalog && (!old || changingVariation) && catalog.name === name) exercise.fields = structuredClone(catalog.fields || []);
         delete exercise.id;
-        data.recordMaxExercises = (data.recordMaxExercises || []).filter((item) => item !== (old?.trackerExercise || old?.name));
+        data.recordMaxExercises = (data.recordMaxExercises || []).filter((item) => changingVariation || item !== (old?.trackerExercise || old?.name));
         if (exercise.recordMax) data.recordMaxExercises.push(exercise.trackerExercise || name);
         if (old) targetDay.exercises[targetDay.exercises.indexOf(old)] = exercise;
         else targetDay.exercises.push(exercise);
         data.routine = next;
-        if (old && old.name !== name) {
+        if (old && old.name !== name && !changingVariation) {
           const oldName = old.trackerExercise || old.name;
           data.sessions = data.sessions.map((session) => session.exercise === oldName ? { ...session, exercise: name } : session);
           if (data.oneRepMaxes) data.oneRepMaxes = data.oneRepMaxes.map((entry) => entry.exercise === oldName ? { ...entry, exercise: name } : entry);
@@ -13852,6 +14621,7 @@
           if (d.type === "upper-lower-routine") {
             if (d.version !== 1 || !routineSettingsValid(d.settings)) throw Error("Invalid routine backup format");
             if (!confirm("Replace your current workout settings with this routine backup?")) return;
+            const migrated = { routineSettings: d.settings }; migrateExerciseVariations(migrated); d.settings = migrated.routineSettings;
             localStorage.setItem(routineDetailsKey, JSON.stringify(d.settings));
             data.routineSettings = d.settings;
             save();
@@ -13896,6 +14666,7 @@
                 !Number.isFinite(value) || value <= 0 || value > 1440))) throw Error("Invalid workout durations");
           if (!confirm("Replace your current data with this backup?")) return;
           migrateExerciseNames(d);
+          migrateExerciseVariations(d);
           migrateBodyWeightToPounds(d);
           const routine = d.routineSettings ?? routineSettings();
           const routineDefinition = d.routine ?? data.routine ?? [];

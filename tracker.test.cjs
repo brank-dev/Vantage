@@ -64,10 +64,12 @@ vm.runInContext([
   section("      function workoutSetDone(", "      function previousWorkoutWeight("),
   section("      const weightUnit =", "      function applyWeightUnitLabels("),
   section("      const base =", "      let data;"),
+  section("      const exerciseVariationFamilies =", "      let exerciseCatalog ="),
   section("      function routineWeekStart(", "      function routinePartId("),
   section("      function latestExerciseSession(", "      function renderWorkoutDays("),
   section("      const splitLabels =", "      const chartDefaults ="),
   section("      const chartDefaults =", "      function routineSettings("),
+  section("      const routineFieldConfigKey =", "      function routineSettingsValid("),
   section("      function routineSettingsValid(", "      function settingsValid("),
   section("      function settingsValid(", "      function personalProfileValid("),
   section("      const strengthGroupColors =", "      const muscleFields ="),
@@ -92,8 +94,9 @@ vm.runInContext([
   section("      function averageWeeklyWeightChange(", "      function renderOverview("),
   section("      function renderOverviewWorkout(", "      function renderOverview("),
   section("      const fitnessEventColors =", "      function renderStats("),
+  section("      function waterWeightRows(", "      function renderWaterWeight("),
   section("      const backupName =", "      let autoBackupName =") + "\nglobalThis.backupName = backupName; globalThis.backupDate = backupDate; globalThis.backupExpired = backupExpired;",
-  "\nglobalThis.waterLitres = waterLitres; globalThis.waterDisplay = waterDisplay; globalThis.muscleFields = ['chest', 'shoulders'];",
+  "\nglobalThis.waterLitres = waterLitres; globalThis.waterDisplay = waterDisplay; globalThis.waterText = waterText; globalThis.waterUnit = waterUnit; globalThis.muscleFields = ['chest', 'shoulders'];",
 ].join("\n"), context);
 
 const today = "2026-12-19";
@@ -104,11 +107,109 @@ test("water and journal data validate and preserve their independent records", (
   assert.equal(context.fitnessJournalValid([{ id: "entry", date: "invalid", text: "Note", category: "Training" }]), false);
   assert.equal(context.waterLitres(1, "gal"), 3.785411784);
   assert.equal(context.waterDisplay(3.785411784, "gal"), 1);
+  assert.equal(context.waterLitres(16, "oz"), 0.473176473);
+  assert.equal(context.waterDisplay(0.473176473, "oz"), 16);
+  assert.equal(context.settingsValid({ waterUnit: "oz" }), true);
   assert.equal(context.nutritionRecord({ water: 2 }), false);
   assert.equal(context.nutritionRecord({ water: 2, totals: { calories: 2000 } }), true);
   assert.equal(context.dailyHistoryWithout({ date: today, water: 2, steps: 100 }, "nutrition").steps, 100);
   assert.equal(context.dailyHistoryWithout({ date: today, water: 2, steps: 100 }, "nutrition").water, undefined);
   assert.equal(context.dailyHistoryWithout({ date: today, water: 2, steps: 100 }, "steps").water, 2);
+});
+
+test("routine sharing excludes personal data and validates editable settings", () => {
+  const routine = [{ day: "Monday", exercises: [{ name: "Bench", sets: 3, min: 8, max: 12 }] }];
+  const settings = { Bench: { "Current Weight": "40", "__vantage_fields__": JSON.stringify([{ label: "Handle", value: "2" }]) }, Other: { Seat: "3" } };
+  const shared = context.routineShareEntry({ name: "Shared", split: "custom", routine, weeks: {} }, settings);
+  assert.deepEqual(Object.keys(shared.settings), ["Bench"]);
+  assert.equal(shared.type, "vantage-routine");
+  assert.equal(context.routineSettingsValid(settings), true);
+  assert.equal(context.routineSettingsValid({ Bench: { "__vantage_fields__": "invalid" } }), false);
+  assert.equal(context.routineSettingsValid({ Bench: { "__vantage_fields__": JSON.stringify([{ label: "Seat", value: "3" }, { label: "seat", value: "4" }]) } }), false);
+  assert.equal(context.routineImportEntry(shared).name, "Shared");
+  assert.throws(() => context.routineImportEntry({ ...shared, settings: { Other: {} } }), /unknown exercise/);
+  const legacy = context.routineImportEntry({ ...shared, routine: [{ day: "Monday", exercises: [{ name: "Pull-ups", sets: 3, min: 8, max: 12 }] }],
+    settings: { "Pull-ups": { "Current Weight": "5" } } });
+  assert.equal(legacy.routine[0].exercises[0].name, "Pull-ups (Neutral Grip)");
+  assert.equal(legacy.settings["Pull-ups (Neutral Grip)"]["Current Weight"], "5");
+});
+
+test("legacy exercise variations migrate history, routines and settings without mixing explicit variants", () => {
+  const target = {
+    sessions: [{ exercise: "Hanging Leg Raises" }, { exercise: "Pull-ups" }, { exercise: "Pull-ups (Overhand Grip)" }],
+    exercises: ["Hanging Leg Raises", "Pull-ups", "Pull-ups (Neutral Grip)"],
+    routine: [{ exercises: [{ name: "Hanging Leg Raises", trackerExercise: "Hanging Leg Raises" }, { name: "Pull-Ups", trackerExercise: "Pull-ups" }] }],
+    routineSettings: { "Hanging Leg Raises": { Seat: "2" }, "Pull-Ups": { "Current Weight": "10" } },
+    exerciseModes: { "Pull-ups": "bodyweight-load", "Hanging Leg Raises": "optional-reps" },
+    goals: [{ exercise: "Pull-ups" }],
+  };
+  assert.equal(context.migrateExerciseVariations(target), true);
+  assert.deepEqual(target.sessions.map((row) => row.exercise), ["Hanging Leg Raises (Knees to Chest)", "Pull-ups (Neutral Grip)", "Pull-ups (Overhand Grip)"]);
+  assert.deepEqual(Array.from(target.exercises), ["Hanging Leg Raises (Knees to Chest)", "Pull-ups (Neutral Grip)"]);
+  assert.equal(target.routine[0].exercises[1].name, "Pull-ups (Neutral Grip)");
+  assert.equal(target.routineSettings["Hanging Leg Raises (Knees to Chest)"].Seat, "2");
+  assert.equal(target.exerciseModes["Pull-ups (Neutral Grip)"], "bodyweight-load");
+  assert.equal(target.goals[0].exercise, "Pull-ups (Neutral Grip)");
+  assert.equal(context.migrateExerciseVariations(target), false);
+});
+
+test("diet phase planning starts with maintenance and adds breaks only when needed", () => {
+  const plan = context.dietPhasePlanPreview({ start: date(1), current: 180, goal: 170, maintenance: 2400, rate: 0.5, breaks: true });
+  assert.equal(plan[0].kind, "maintenance");
+  assert.equal(plan[0].end, date(14));
+  assert.equal(plan[1].kind, "cut");
+  assert.equal(plan[1].start, date(15));
+  assert.equal(plan[1].target, 172.8);
+  assert.equal(plan.some((phase) => phase.name.includes("Diet Break")), true);
+  assert.equal(plan.at(-1).target, 170);
+  assert.equal(plan[1].weekly, -0.9);
+  assert.equal(plan[1].weeklyUnit, "percent");
+  assert.equal(plan[1].weeklyValue, -0.5);
+  const bulk = context.dietPhasePlanPreview({ start: date(1), current: 150, goal: 160, maintenance: 2300, rate: 1, breaks: false });
+  assert.equal(bulk[1].kind, "bulk");
+  assert.equal(bulk[1].weekly, 1.5);
+  assert.equal(bulk.some((phase) => phase.name.includes("Diet Break")), false);
+  assert.equal(context.dietPhasePlanPreview({ start: date(1), current: 150, goal: 150, maintenance: 2300 }).length, 1);
+  assert.equal(context.dietPhasePlanPreview({ start: date(1), current: 150, goal: 0, maintenance: 2300 }), null);
+  const pounds = context.dietPhasePlanPreview({ start: date(1), current: 180, goal: 170, maintenance: 2400, rate: 0.25, rateUnit: "lb", breaks: false });
+  assert.equal(pounds[1].weekly, -0.25);
+  assert.equal(pounds[1].weeklyUnit, "lb");
+  assert.equal(context.dietPlannerRateConvert(0.5, "percent", "lb", 180), 0.9);
+  assert.equal(context.dietPlannerRateConvert(0.9, "lb", "percent", 180), 0.5);
+  const guide = context.dietPlannerGuideRows("bulk");
+  assert.equal(guide[0].strategy, "Lean Bulk");
+  assert.equal(guide[0].daily, "Surplus varies with weight");
+  assert.equal(guide[0].weekly, "About 0.18% BW");
+  assert.equal(guide[0].muscle, "60–100% of weekly gain");
+  assert.equal(guide[0].fat, "0–40% of weekly gain");
+  const tailored = context.dietPlannerGuideRows("bulk", 180);
+  assert.equal(tailored[0].daily, "+160 kcal");
+  assert.equal(tailored[0].weekly, "0.32 lb (~0.18% BW)");
+  assert.equal(tailored[0].muscle, "0.19–0.32 lb");
+  const cut = context.dietPlannerGuideRows("cut", 180);
+  assert.equal(cut[0].daily, "−160 kcal");
+  assert.equal(cut[1].weekly, "0.9 lb (~0.5% BW)");
+  assert.equal(cut[2].fat, "1.02–1.21 lb");
+  assert.equal(cut[3].muscle, "0.18–0.54 lb");
+  assert.equal(context.dietPlannerGuideRows("cut", 180, "kg")[1].weekly, "0.41 kg (~0.5% BW)");
+});
+
+test("activity suggestions require five recent step days and use their average", () => {
+  const logs = Array.from({ length: 7 }, (_, index) => ({ date: date(13 + index), steps: 8000 }));
+  assert.equal(context.dietPlannerActivitySuggestion(logs.slice(0, 4), today), null);
+  assert.equal(context.dietPlannerActivitySuggestion(logs.slice(0, 5), today).value, "1.55");
+  assert.equal(context.dietPlannerActivitySuggestion(logs, today).label, "Moderately Active");
+  assert.equal(context.dietPlannerActivitySuggestion(logs.map((row) => ({ ...row, steps: 4000 })), today).label, "Sedentary");
+  assert.equal(context.dietPlannerActivitySuggestion(logs.map((row) => ({ ...row, steps: 6000 })), today).label, "Lightly Active");
+  assert.equal(context.dietPlannerActivitySuggestion(logs.map((row) => ({ ...row, steps: 11000 })), today).label, "Very Active");
+});
+
+test("water and weight compare same-day readings and only adjacent-day changes", () => {
+  const rows = context.waterWeightRows([{ date: date(18), weight: 170 }, { date: date(19), weight: 171 }, { date: date(21), weight: 169 }],
+    [{ date: date(17), water: 0 }, { date: date(18), water: 2 }, { date: date(19), water: 3 }], date(21));
+  assert.deepEqual(Array.from(rows, (row) => [row.date, row.water, row.weight, row.change]), [
+    [date(17), 0, null, null], [date(18), 2, 170, 1], [date(19), 3, 171, null], [date(21), null, 169, null],
+  ]);
 });
 
 test("data quality excludes missing steps and dated backups retain only the last 30 days", () => {

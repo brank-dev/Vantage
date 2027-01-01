@@ -74,6 +74,16 @@ ipcMain.handle("vantage:backup-export", async (event, content) => {
   if (/^vantage-backup-\d{4}-\d{2}-\d{2}\.json$/.test(path.basename(result.filePath))) pruneBackups(path.dirname(result.filePath));
   return { cancelled: false };
 });
+ipcMain.handle("vantage:routine-export", async (event, filename, content) => {
+  if (typeof filename !== "string" || !/^vantage-routine-[a-z0-9-]+\.json$/.test(filename) || typeof content !== "string")
+    throw Error("Invalid routine file.");
+  const result = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender), {
+    title: "Export routine for sharing", defaultPath: filename, filters: [{ name: "JSON routine", extensions: ["json"] }],
+  });
+  if (result.canceled || !result.filePath) return { cancelled: true };
+  fs.writeFileSync(result.filePath, content, "utf8");
+  return { cancelled: false };
+});
 ipcMain.handle("vantage:backup-disable", () => {
   try { fs.unlinkSync(backupConfig); } catch (error) { if (error.code !== "ENOENT") throw error; }
 });
